@@ -8,6 +8,11 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.hibernate.exception.ConstraintViolationException;
+
+
 import java.time.LocalDate;
 import java.time.ZoneId;
 
@@ -15,6 +20,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Locale;
 
 @Repository
 @Transactional(readOnly = true)
@@ -211,7 +217,44 @@ public class JpaQuarterlyReportRepositoryAdapter
 
         entity.writeSequence++;
 
-        repository.flush();
+        
+try {
+
+    repository.flush();
+
+} catch (DataIntegrityViolationException exception) {
+
+    Throwable cause = exception;
+
+    while (cause != null) {
+
+        if (cause instanceof ConstraintViolationException violation) {
+
+            String constraint = violation.getConstraintName();
+
+            if (constraint != null) {
+
+                String normalized =
+                        constraint.toUpperCase(Locale.ROOT);
+
+                if ("23505".equals(violation.getSQLState())
+                        && (normalized.contains("UK_REPORT_REVISION_NUMBER")
+                        || normalized.contains("UK_REVIEW_REPORT_REVISION"))) {
+
+                    throw new OptimisticLockingFailureException(
+                            "La scheda e' stata modificata da un'altra transazione",
+                            exception
+                    );
+                }
+            }
+        }
+
+        cause = cause.getCause();
+    }
+
+    throw exception;
+}
+
 
         return toStored(entity);
     }

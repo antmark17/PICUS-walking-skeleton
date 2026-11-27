@@ -1347,6 +1347,120 @@ class QuarterlyReportServiceTest {
                 }
         }
 
+// TEST 27 - Protezione della versione delle correzioni non inviate
+
+@Test
+void bancoCannotInferUnsubmittedCorrectionVersion() {
+
+    loginOperator(firstOperatorId);
+
+    ReportSummaryDto draft =
+            service.createDraft(2026, 4);
+
+    ReportDetailDto saved =
+            service.saveDraft(
+                    draft.id(),
+                    emptyCommand(draft.version(), 10)
+            );
+
+    ReportDetailDto submitted =
+            service.submit(
+                    draft.id(),
+                    saved.summary().version(),
+                    true
+            );
+
+    loginBanco();
+
+    ReportSummaryDto reviewing =
+            service.startReview(
+                    draft.id(),
+                    submitted.summary().version()
+            );
+
+    service.returnForCorrection(
+            draft.id(),
+            reviewing.version(),
+            CorrectionReason.STATISTICHE_INCOERENTI
+    );
+
+    // L'operatore modifica la scheda senza reinviarla.
+
+    loginOperator(firstOperatorId);
+
+    ReportDetailDto correction =
+            service.getMine(draft.id());
+
+    ReportDetailDto modified =
+            service.saveDraft(
+                    draft.id(),
+                    emptyCommand(
+                            correction.summary().version(),
+                            999
+                    )
+            );
+
+    long currentVersion =
+            modified.summary().version();
+
+    long wrongVersion =
+            currentVersion + 100;
+
+    loginBanco();
+
+    ReportDetailDto visible =
+            service.getReceived(draft.id());
+
+    assertEquals(
+            ReportStatus.DA_CORREGGERE,
+            visible.summary().status()
+    );
+
+    assertNull(
+            visible.summary().version()
+    );
+
+    assertEquals(
+            10,
+            visible.statistics()
+                    .totalDistinctBeneficiaries()
+    );
+
+    // Nessuna transizione deve essere consentita,
+    // indipendentemente dalla versione fornita.
+
+    for (long version : new long[]{
+            currentVersion,
+            wrongVersion
+    }) {
+
+        assertThrowsExactly(
+                IllegalStateException.class,
+                () -> service.startReview(
+                        draft.id(),
+                        version
+                )
+        );
+
+        assertThrowsExactly(
+                IllegalStateException.class,
+                () -> service.returnForCorrection(
+                        draft.id(),
+                        version,
+                        CorrectionReason.STATISTICHE_INCOERENTI
+                )
+        );
+
+        assertThrowsExactly(
+                IllegalStateException.class,
+                () -> service.verify(
+                        draft.id(),
+                        version
+                )
+        );
+    }
+}
+
         // =============================================
         // METODI DI SUPPORTO
         // =============================================

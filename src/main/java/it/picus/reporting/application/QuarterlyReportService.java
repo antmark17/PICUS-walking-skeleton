@@ -30,1145 +30,1174 @@ import java.util.*;
 
 @Service
 @Transactional(readOnly = true)
-public class QuarterlyReportService
-                implements QuarterlyReportUseCases {
+public class QuarterlyReportService implements QuarterlyReportUseCases {
 
-        private static final ZoneId REPORTING_ZONE = ZoneId.of("Europe/Rome");
+    private static final ZoneId REPORTING_ZONE =
+            ZoneId.of("Europe/Rome");
 
-        private final QuarterlyReportRepository repository;
+    private final QuarterlyReportRepository repository;
 
-        private final CurrentActorProvider actorProvider;
+    private final CurrentActorProvider actorProvider;
 
-        private final OperatorDirectory operatorDirectory;
+    private final OperatorDirectory operatorDirectory;
 
-        private final OrganizationLookup organizationLookup;
+    private final OrganizationLookup organizationLookup;
 
-        private final ObjectProvider<MeasureLookup> measureLookups;
+    private final ObjectProvider<MeasureLookup> measureLookups;
 
-        private final ObjectProvider<MunicipalityLookup> municipalityLookups;
+    private final ObjectProvider<MunicipalityLookup> municipalityLookups;
 
-        private final ObjectProvider<CompletedActivityLookup> completedActivityLookups;
+    private final ObjectProvider<CompletedActivityLookup> completedActivityLookups;
 
-        private final QuarterlyReportExporter reportExporter;
+    private final QuarterlyReportExporter reportExporter;
 
-        private final Clock clock;
+    private final Clock clock;
 
-        public QuarterlyReportService(
-                        QuarterlyReportRepository repository,
-                        CurrentActorProvider actorProvider,
-                        OperatorDirectory operatorDirectory,
-                        OrganizationLookup organizationLookup,
-                        ObjectProvider<MeasureLookup> measureLookups,
-                        ObjectProvider<MunicipalityLookup> municipalityLookups,
-                        ObjectProvider<CompletedActivityLookup> completedActivityLookups,
-                        QuarterlyReportExporter reportExporter,
-                        @Qualifier("reportingClock") Clock clock) {
+    public QuarterlyReportService(
+            QuarterlyReportRepository repository,
+            CurrentActorProvider actorProvider,
+            OperatorDirectory operatorDirectory,
+            OrganizationLookup organizationLookup,
+            ObjectProvider<MeasureLookup> measureLookups,
+            ObjectProvider<MunicipalityLookup> municipalityLookups,
+            ObjectProvider<CompletedActivityLookup> completedActivityLookups,
+            QuarterlyReportExporter reportExporter,
+            @Qualifier("reportingClock") Clock clock) {
 
-                this.repository = repository;
-                this.actorProvider = actorProvider;
-                this.operatorDirectory = operatorDirectory;
-                this.organizationLookup = organizationLookup;
-                this.measureLookups = measureLookups;
-                this.municipalityLookups = municipalityLookups;
-                this.completedActivityLookups = completedActivityLookups;
-                this.reportExporter = reportExporter;
-                this.clock = clock;
+        this.repository = repository;
+        this.actorProvider = actorProvider;
+        this.operatorDirectory = operatorDirectory;
+        this.organizationLookup = organizationLookup;
+        this.measureLookups = measureLookups;
+        this.municipalityLookups = municipalityLookups;
+        this.completedActivityLookups = completedActivityLookups;
+        this.reportExporter = reportExporter;
+        this.clock = clock;
+    }
+
+    // =============================================
+    // OPERATORE - CREAZIONE SCHEDA
+    // =============================================
+
+    @Override
+    @Transactional
+    public ReportSummaryDto createDraft(
+            int year,
+            int quarter) {
+
+        UUID operatorId = requireOperator();
+
+        ReportingPeriod period =
+                new ReportingPeriod(year, quarter);
+
+        Optional<StoredQuarterlyReport> existing =
+                repository.findByOperatorAndPeriod(
+                        operatorId,
+                        period);
+
+        if (existing.isPresent()) {
+            return ReportingDtoMapper.operatorSummary(
+                    existing.get());
         }
 
-        // =============================================
-        // OPERATORE - CREAZIONE SCHEDA
-        // =============================================
+        QuarterlyReport draft = QuarterlyReport.createDraft(
+                UUID.randomUUID(),
+                operatorId,
+                period,
+                now());
 
-        @Override
-        @Transactional
-        public ReportSummaryDto createDraft(
-                        int year,
-                        int quarter) {
+        return ReportingDtoMapper.operatorSummary(
+                repository.create(draft));
+    }
 
-                UUID operatorId = requireOperator();
+    // =============================================
+    // OPERATORE - ELENCO E DETTAGLIO
+    // =============================================
 
-                ReportingPeriod period = new ReportingPeriod(year, quarter);
+    @Override
+    public List<ReportSummaryDto> listMine() {
 
-                Optional<StoredQuarterlyReport> existing = repository.findByOperatorAndPeriod(
-                                operatorId,
-                                period);
+        UUID operatorId = requireOperator();
 
-                if (existing.isPresent()) {
-                        return ReportingDtoMapper.operatorSummary(
-                                        existing.get());
-                }
+        return repository.findByOperatorId(operatorId)
+                .stream()
+                .map(ReportingDtoMapper::operatorSummary)
+                .toList();
+    }
 
-                QuarterlyReport draft = QuarterlyReport.createDraft(
-                                UUID.randomUUID(),
-                                operatorId,
-                                period,
-                                now());
+    @Override
+    public ReportDetailDto getMine(UUID reportId) {
 
-                return ReportingDtoMapper.operatorSummary(
-                                repository.create(draft));
+        UUID operatorId = requireOperator();
+
+        return ReportingDtoMapper.operatorDetail(
+                requireOwnedReport(reportId, operatorId));
+    }
+
+    // =============================================
+    // OPERATORE - SALVATAGGIO BOZZA
+    // =============================================
+
+    @Override
+    @Transactional
+    public ReportDetailDto saveDraft(
+            UUID reportId,
+            SaveQuarterlyReportCommand command) {
+
+        UUID operatorId = requireOperator();
+
+        StoredQuarterlyReport stored =
+                requireOwnedReport(reportId, operatorId);
+
+        Objects.requireNonNull(command, "command");
+
+        requireVersion(stored, command.expectedVersion());
+
+        QuarterlyReport report = stored.report();
+
+        requireEditable(report);
+
+        Map<UUID, ReportActivity> existingActivities =
+                new HashMap<>();
+
+        for (ReportActivity activity : report.activities()) {
+            existingActivities.put(
+                    activity.id(),
+                    activity);
         }
 
-        // =============================================
-        // OPERATORE - ELENCO E DETTAGLIO
-        // =============================================
+        List<ReportActivity> updatedActivities =
+                new ArrayList<>();
 
-        @Override
-        public List<ReportSummaryDto> listMine() {
+        Set<UUID> manualIds = new HashSet<>();
 
-                UUID operatorId = requireOperator();
+        // Attivita' registrate manualmente
 
-                return repository.findByOperatorId(operatorId)
-                                .stream()
-                                .map(ReportingDtoMapper::operatorSummary)
-                                .toList();
+        for (ManualActivityInput input : command.manualActivities()) {
+
+            ReportActivity existing = null;
+
+            if (input.id() != null) {
+
+                existing = existingActivities.get(
+                        input.id());
+
+                if (existing == null
+                        || existing.origin() != ActivityOrigin.DIRECT) {
+
+                    throw new IllegalArgumentException(
+                            "Attivita' manuale non valida");
+                }
+
+                if (!manualIds.add(input.id())) {
+
+                    throw new IllegalArgumentException(
+                            "Attivita' manuale duplicata");
+                }
+            }
+
+            updatedActivities.add(
+                    createManualActivity(
+                            report.id(),
+                            input,
+                            existing));
         }
 
-        @Override
-        public ReportDetailDto getMine(UUID reportId) {
+        // Aggiornamenti delle attivita' importate
 
-                UUID operatorId = requireOperator();
+        Map<UUID, ImportedActivityUpdate> importedUpdates =
+                new HashMap<>();
 
-                return ReportingDtoMapper.operatorDetail(
-                                requireOwnedReport(reportId, operatorId));
+        for (ImportedActivityUpdate update :
+                command.importedActivityUpdates()) {
+
+            ReportActivity existing = existingActivities.get(
+                    update.activityId());
+
+            if (existing == null
+                    || existing.origin() != ActivityOrigin.PICUS) {
+
+                throw new IllegalArgumentException(
+                        "Attivita' importata non valida");
+            }
+
+            if (importedUpdates.putIfAbsent(
+                    update.activityId(),
+                    update) != null) {
+
+                throw new IllegalArgumentException(
+                        "Aggiornamento attivita' duplicata");
+            }
         }
 
-        // =============================================
-        // OPERATORE - SALVATAGGIO BOZZA
-        // =============================================
+        // Le attivita' importate non vengono eliminate
+        // semplicemente perche' assenti dal comando
 
-        @Override
-        @Transactional
-        public ReportDetailDto saveDraft(
-                        UUID reportId,
-                        SaveQuarterlyReportCommand command) {
+        for (ReportActivity activity : report.activities()) {
 
-                UUID operatorId = requireOperator();
+            if (activity.origin() == ActivityOrigin.PICUS) {
 
-                StoredQuarterlyReport stored = requireOwnedReport(reportId, operatorId);
+                ImportedActivityUpdate update =
+                        importedUpdates.get(activity.id());
 
-                Objects.requireNonNull(command, "command");
-
-                requireVersion(stored, command.expectedVersion());
-
-                QuarterlyReport report = stored.report();
-
-                requireEditable(report);
-
-                Map<UUID, ReportActivity> existingActivities = new HashMap<>();
-
-                for (ReportActivity activity : report.activities()) {
-                        existingActivities.put(
-                                        activity.id(),
-                                        activity);
-                }
-
-                List<ReportActivity> updatedActivities = new ArrayList<>();
-
-                Set<UUID> manualIds = new HashSet<>();
-
-                // Attivita' registrate manualmente
-
-                for (ManualActivityInput input : command.manualActivities()) {
-
-                        ReportActivity existing = null;
-
-                        if (input.id() != null) {
-
-                                existing = existingActivities.get(
-                                                input.id());
-
-                                if (existing == null
-                                                || existing.origin() != ActivityOrigin.DIRECT) {
-
-                                        throw new IllegalArgumentException(
-                                                        "Attivita' manuale non valida");
-                                }
-
-                                if (!manualIds.add(input.id())) {
-
-                                        throw new IllegalArgumentException(
-                                                        "Attivita' manuale duplicata");
-                                }
-                        }
-
-                        updatedActivities.add(
-                                        createManualActivity(
-                                                        report.id(),
-                                                        input,
-                                                        existing));
-                }
-
-                // Aggiornamenti delle attivita' importate
-
-                Map<UUID, ImportedActivityUpdate> importedUpdates = new HashMap<>();
-
-                for (ImportedActivityUpdate update : command.importedActivityUpdates()) {
-
-                        ReportActivity existing = existingActivities.get(
-                                        update.activityId());
-
-                        if (existing == null
-                                        || existing.origin() != ActivityOrigin.PICUS) {
-
-                                throw new IllegalArgumentException(
-                                                "Attivita' importata non valida");
-                        }
-
-                        if (importedUpdates.putIfAbsent(
-                                        update.activityId(),
-                                        update) != null) {
-
-                                throw new IllegalArgumentException(
-                                                "Aggiornamento attivita' duplicato");
-                        }
-                }
-
-                // Le attivita' importate non vengono eliminate
-                // semplicemente perche' assenti dal comando
-
-                for (ReportActivity activity : report.activities()) {
-
-                        if (activity.origin() == ActivityOrigin.PICUS) {
-
-                                ImportedActivityUpdate update = importedUpdates.get(activity.id());
-
-                                updatedActivities.add(
-                                                update == null
-                                                                ? activity
-                                                                : updateImportedActivity(
-                                                                                activity,
-                                                                                update));
-                        }
-                }
-
-                Instant timestamp = now();
-
-                QuarterlyReport updated = report.saveDraft(
-
-                                updatedActivities,
-
-                                ReportingDtoMapper.toDomain(
-                                                command.statistics()),
-
-                                command.note(),
-
-                                today(timestamp),
-
-                                timestamp);
-
-                return ReportingDtoMapper.operatorDetail(
-                                repository.save(
-                                                updated,
-                                                stored.version()));
+                updatedActivities.add(
+                        update == null
+                                ? activity
+                                : updateImportedActivity(
+                                        activity,
+                                        update));
+            }
         }
 
-        // =============================================
-        // OPERATORE - IMPORTAZIONE APPUNTAMENTI PICUS
-        // =============================================
+        Instant timestamp = now();
 
-        @Override
-        public List<CompletedActivityDto> listImportableActivities(
-                        UUID reportId) {
+        QuarterlyReport updated = report.saveDraft(
+                updatedActivities,
+                ReportingDtoMapper.toDomain(
+                        command.statistics()),
+                command.note(),
+                today(timestamp),
+                timestamp);
 
-                UUID operatorId = requireOperator();
+        return ReportingDtoMapper.operatorDetail(
+                repository.save(
+                        updated,
+                        stored.version()));
+    }
 
-                StoredQuarterlyReport stored = requireOwnedReport(reportId, operatorId);
+    // =============================================
+    // OPERATORE - IMPORTAZIONE APPUNTAMENTI PICUS
+    // =============================================
 
-                QuarterlyReport report = stored.report();
+    @Override
+    public List<CompletedActivityDto> listImportableActivities(
+            UUID reportId) {
 
-                requireEditable(report);
+        UUID operatorId = requireOperator();
 
-                Set<UUID> existingAppointments = existingAppointmentIds(report);
+        StoredQuarterlyReport stored =
+                requireOwnedReport(reportId, operatorId);
 
-                return availableCompletedActivities(report, now())
+        QuarterlyReport report = stored.report();
 
-                                .stream()
+        requireEditable(report);
 
-                                .filter(activity -> !existingAppointments.contains(
-                                                activity.appointmentId()))
+        Set<UUID> existingAppointments =
+                existingAppointmentIds(report);
 
-                                .toList();
+        return availableCompletedActivities(report, now())
+                .stream()
+                .filter(activity -> !existingAppointments.contains(
+                        activity.appointmentId()))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public ImportResultDto importActivities(
+            UUID reportId,
+            ImportActivitiesCommand command) {
+
+        UUID operatorId = requireOperator();
+
+        StoredQuarterlyReport stored =
+                requireOwnedReport(reportId, operatorId);
+
+        Objects.requireNonNull(command, "command");
+
+        requireVersion(stored, command.expectedVersion());
+
+        QuarterlyReport report = stored.report();
+
+        requireEditable(report);
+
+        Instant timestamp = now();
+
+        Set<UUID> existingAppointments =
+                existingAppointmentIds(report);
+
+        List<UUID> imported = new ArrayList<>();
+
+        List<UUID> skipped = new ArrayList<>();
+
+        List<ImportActivityInput> pending = new ArrayList<>();
+
+        for (ImportActivityInput selection : command.activities()) {
+
+            if (existingAppointments.contains(
+                    selection.appointmentId())) {
+
+                skipped.add(selection.appointmentId());
+
+            } else {
+
+                pending.add(selection);
+            }
         }
 
-        @Override
-        @Transactional
-        public ImportResultDto importActivities(
-                        UUID reportId,
-                        ImportActivitiesCommand command) {
+        // Nessuna modifica se tutti gli appuntamenti
+        // risultano gia' importati.
 
-                UUID operatorId = requireOperator();
+        if (pending.isEmpty()) {
 
-                StoredQuarterlyReport stored = requireOwnedReport(reportId, operatorId);
-
-                Objects.requireNonNull(command, "command");
-
-                requireVersion(stored, command.expectedVersion());
-
-                QuarterlyReport report = stored.report();
-
-                requireEditable(report);
-
-                Instant timestamp = now();
-
-                Set<UUID> existingAppointments = existingAppointmentIds(report);
-
-                List<UUID> imported = new ArrayList<>();
-
-                List<UUID> skipped = new ArrayList<>();
-
-                List<ImportActivityInput> pending = new ArrayList<>();
-
-                for (ImportActivityInput selection : command.activities()) {
-
-                        if (existingAppointments.contains(
-                                        selection.appointmentId())) {
-
-                                skipped.add(selection.appointmentId());
-
-                        } else {
-
-                                pending.add(selection);
-                        }
-                }
-
-                // Nessuna modifica se tutti gli appuntamenti
-                // risultano gia' importati.
-
-                if (pending.isEmpty()) {
-
-                        return new ImportResultDto(
-                                        ReportingDtoMapper.operatorDetail(stored),
-                                        imported,
-                                        skipped);
-                }
-
-                Map<UUID, CompletedActivityDto> available = new HashMap<>();
-
-                for (CompletedActivityDto activity : availableCompletedActivities(
-                                report,
-                                timestamp)) {
-
-                        available.put(
-                                        activity.appointmentId(),
-                                        activity);
-                }
-
-                List<ReportActivity> updatedActivities = new ArrayList<>(report.activities());
-
-                for (ImportActivityInput selection : pending) {
-
-                        CompletedActivityDto appointment = available.get(selection.appointmentId());
-
-                        if (appointment == null) {
-
-                                throw new IllegalArgumentException(
-                                                "Appuntamento non disponibile per l'importazione");
-                        }
-
-                        ReportActivity activity = createImportedActivity(
-                                        report.id(),
-                                        appointment,
-                                        selection);
-
-                        updatedActivities.add(activity);
-
-                        imported.add(appointment.appointmentId());
-                }
-
-                QuarterlyReport updated = report.saveDraft(
-
-                                updatedActivities,
-
-                                report.statistics(),
-
-                                report.note(),
-
-                                today(timestamp),
-
-                                timestamp);
-
-                StoredQuarterlyReport saved = repository.save(
-                                updated,
-                                stored.version());
-
-                return new ImportResultDto(
-
-                                ReportingDtoMapper.operatorDetail(saved),
-
-                                imported,
-
-                                skipped);
+            return new ImportResultDto(
+                    ReportingDtoMapper.operatorDetail(stored),
+                    imported,
+                    skipped);
         }
 
-        // =============================================
-        // OPERATORE - INVIO E REINVIO
-        // =============================================
+        Map<UUID, CompletedActivityDto> available =
+                new HashMap<>();
 
-        @Override
-        @Transactional
-        public ReportDetailDto submit(
-                        UUID reportId,
-                        long expectedVersion,
-                        boolean accuracyConfirmed) {
+        for (CompletedActivityDto activity :
+                availableCompletedActivities(
+                        report,
+                        timestamp)) {
 
-                UUID operatorId = requireOperator();
-
-                StoredQuarterlyReport stored = requireOwnedReport(reportId, operatorId);
-
-                requireVersion(stored, expectedVersion);
-
-                QuarterlyReport submitted = stored.report().submit(
-                                accuracyConfirmed,
-                                now());
-
-                return ReportingDtoMapper.operatorDetail(
-                                repository.save(
-                                                submitted,
-                                                expectedVersion));
+            available.put(
+                    activity.appointmentId(),
+                    activity);
         }
 
-        // =============================================
-        // BANCO - ELENCO RENDICONTAZIONI
-        // =============================================
+        List<ReportActivity> updatedActivities =
+                new ArrayList<>(report.activities());
 
-        @Override
-        public List<ReportInboxItemDto> listReceived(
-                        ReportFilter filter) {
+        for (ImportActivityInput selection : pending) {
 
-                requireRole(ActorRole.BANCO);
+            CompletedActivityDto appointment =
+                    available.get(selection.appointmentId());
 
-                Objects.requireNonNull(filter, "filter");
+            if (appointment == null) {
 
-                ReportingPeriod period = new ReportingPeriod(
-                                filter.year(),
-                                filter.quarter());
+                throw new IllegalArgumentException(
+                        "Appuntamento non disponibile per l'importazione");
+            }
 
-                Map<UUID, StoredQuarterlyReport> periodReports = new HashMap<>();
+            ReportActivity activity = createImportedActivity(
+                    report.id(),
+                    appointment,
+                    selection);
 
-                for (StoredQuarterlyReport stored : repository.findAll()) {
+            updatedActivities.add(activity);
 
-                        if (stored.report().period().equals(period)) {
-
-                                periodReports.put(
-                                                stored.report().operatorId(),
-                                                stored);
-                        }
-                }
-
-                Map<UUID, OperatorSummary> operators = new HashMap<>();
-
-                // Operatori attivi abilitabili alla rendicontazione
-
-                for (OperatorSummary operator : operatorDirectory.listActive()) {
-
-                        if (operator.active()
-                                        && operator.personalAccountEligible()) {
-
-                                operators.put(operator.id(), operator);
-                        }
-                }
-
-                // Mantiene visibili le schede gia' inviate
-                // anche da operatori successivamente disattivati
-
-                for (StoredQuarterlyReport stored : periodReports.values()) {
-
-                        if (stored.report()
-                                        .latestSubmittedRevision()
-                                        .isPresent()) {
-
-                                UUID operatorId = stored.report().operatorId();
-
-                                operatorDirectory.findById(operatorId)
-                                                .ifPresent(operator -> operators.putIfAbsent(
-                                                                operatorId,
-                                                                operator));
-                        }
-                }
-
-                List<ReportInboxItemDto> result = new ArrayList<>();
-
-                for (OperatorSummary operator : operators.values()) {
-
-                        if (filter.operatorId() != null
-                                        && !filter.operatorId()
-                                                        .equals(operator.id())) {
-
-                                continue;
-                        }
-
-                        ReportInboxItemDto item = toInboxItem(
-                                        operator,
-                                        period,
-                                        periodReports.get(operator.id()));
-
-                        if (filter.receiptState() != null
-                                        && filter.receiptState() != item.receiptState()) {
-
-                                continue;
-                        }
-
-                        if (filter.status() != null
-                                        && filter.status() != item.reportStatus()) {
-
-                                continue;
-                        }
-
-                        result.add(item);
-                }
-
-                return result.stream()
-                                .sorted(
-                                                Comparator
-                                                                .comparing((ReportInboxItemDto item) -> item
-                                                                                .operatorLastName())
-                                                                .thenComparing(item -> item.operatorFirstName())
-                                                                .thenComparing(item -> item.operatorId()))
-                                .toList();
+            imported.add(appointment.appointmentId());
         }
 
-        // =============================================
-        // BANCO - DETTAGLIO REVISIONE INVIATA
-        // =============================================
+        QuarterlyReport updated = report.saveDraft(
+                updatedActivities,
+                report.statistics(),
+                report.note(),
+                today(timestamp),
+                timestamp);
 
-        @Override
-        public ReportDetailDto getReceived(UUID reportId) {
+        StoredQuarterlyReport saved = repository.save(
+                updated,
+                stored.version());
 
-                requireRole(ActorRole.BANCO);
+        return new ImportResultDto(
+                ReportingDtoMapper.operatorDetail(saved),
+                imported,
+                skipped);
+    }
 
-                StoredQuarterlyReport stored = requireSubmittedReport(reportId);
+    // =============================================
+    // OPERATORE - INVIO E REINVIO
+    // =============================================
 
-                return ReportingDtoMapper.bancoDetail(stored);
+    @Override
+    @Transactional
+    public ReportDetailDto submit(
+            UUID reportId,
+            long expectedVersion,
+            boolean accuracyConfirmed) {
+
+        UUID operatorId = requireOperator();
+
+        StoredQuarterlyReport stored =
+                requireOwnedReport(reportId, operatorId);
+
+        requireVersion(stored, expectedVersion);
+
+        QuarterlyReport submitted = stored.report().submit(
+                accuracyConfirmed,
+                now());
+
+        return ReportingDtoMapper.operatorDetail(
+                repository.save(
+                        submitted,
+                        expectedVersion));
+    }
+
+    // =============================================
+    // BANCO - ELENCO RENDICONTAZIONI
+    // =============================================
+
+    @Override
+    public List<ReportInboxItemDto> listReceived(
+            ReportFilter filter) {
+
+        requireRole(ActorRole.BANCO);
+
+        Objects.requireNonNull(filter, "filter");
+
+        ReportingPeriod period = new ReportingPeriod(
+                filter.year(),
+                filter.quarter());
+
+        Map<UUID, StoredQuarterlyReport> periodReports =
+                new HashMap<>();
+
+        for (StoredQuarterlyReport stored : repository.findAll()) {
+
+            if (stored.report().period().equals(period)) {
+
+                periodReports.put(
+                        stored.report().operatorId(),
+                        stored);
+            }
         }
 
-        // =============================================
-        // OPERATORE / BANCO - STORICO REVISIONI
-        // =============================================
+        Map<UUID, OperatorSummary> operators =
+                new HashMap<>();
 
-        @Override
-        public List<ReportRevisionDto> listRevisions(
-                        UUID reportId) {
+        // Operatori attivi abilitabili alla rendicontazione
 
-                AuthenticatedActor actor = actorProvider.currentActor();
+        for (OperatorSummary operator :
+                operatorDirectory.listActive()) {
 
-                StoredQuarterlyReport stored;
+            if (operator.active()
+                    && operator.personalAccountEligible()) {
 
-                if (actor.role() == ActorRole.OPERATORE) {
-
-                        stored = requireOwnedReport(
-                                        reportId,
-                                        requireOperator());
-
-                } else if (actor.role() == ActorRole.BANCO) {
-
-                        stored = requireSubmittedReport(reportId);
-
-                } else {
-
-                        throw new AccessDeniedException(
-                                        "Accesso allo storico non consentito");
-                }
-
-                return stored.report().revisions()
-                                .stream()
-                                .map(ReportingDtoMapper::toDto)
-                                .toList();
+                operators.put(operator.id(), operator);
+            }
         }
 
-        // =============================================
-        // BANCO - PRESA IN CARICO
-        // =============================================
+        // Mantiene visibili le schede gia' inviate
+        // anche da operatori successivamente disattivati
 
-        @Override
-        @Transactional
-        public ReportSummaryDto startReview(
-                        UUID reportId,
-                        long expectedVersion) {
+        for (StoredQuarterlyReport stored : periodReports.values()) {
 
-                requireRole(ActorRole.BANCO);
+            if (stored.report()
+                    .latestSubmittedRevision()
+                    .isPresent()) {
 
-                StoredQuarterlyReport stored = requireSubmittedReport(reportId);
-
-                requireVersion(stored, expectedVersion);
-
-                QuarterlyReport updated = stored.report().startReview(now());
-
-                return ReportingDtoMapper.bancoSummary(
-                                repository.save(
-                                                updated,
-                                                expectedVersion));
-        }
-
-        // =============================================
-        // BANCO - RICHIESTA DI CORREZIONE
-        // =============================================
-
-        @Override
-        @Transactional
-        public ReportSummaryDto returnForCorrection(
-                        UUID reportId,
-                        long expectedVersion,
-                        CorrectionReason reason) {
-
-                AuthenticatedActor actor = requireRole(ActorRole.BANCO);
-
-                StoredQuarterlyReport stored = requireSubmittedReport(reportId);
-
-                requireVersion(stored, expectedVersion);
-
-                QuarterlyReport updated = stored.report().returnForCorrection(
-                                actor.username(),
-                                reason,
-                                now());
-
-                return ReportingDtoMapper.bancoSummary(
-                                repository.save(
-                                                updated,
-                                                expectedVersion));
-        }
-
-        // =============================================
-        // BANCO - VERIFICA DEFINITIVA
-        // =============================================
-
-        @Override
-        @Transactional
-        public ReportSummaryDto verify(
-                        UUID reportId,
-                        long expectedVersion) {
-
-                AuthenticatedActor actor = requireRole(ActorRole.BANCO);
-
-                StoredQuarterlyReport stored = requireSubmittedReport(reportId);
-
-                requireVersion(stored, expectedVersion);
-
-                QuarterlyReport verified = stored.report().verify(
-                                actor.username(),
-                                now());
-
-                return ReportingDtoMapper.bancoSummary(
-                                repository.save(
-                                                verified,
-                                                expectedVersion));
-        }
-
-        // =============================================
-        // OPERATORE / BANCO - ESPORTAZIONE
-        // =============================================
-
-        @Override
-        public ExportedReport export(
-                        UUID reportId,
-                        ReportExportFormat format) {
-
-                AuthenticatedActor actor = actorProvider.currentActor();
-
-                StoredQuarterlyReport stored;
-
-                ReportDetailDto detail;
-
-                Integer revisionNumber;
-
-                if (actor.role() == ActorRole.OPERATORE) {
-
-                        stored = requireOwnedReport(
-                                        reportId,
-                                        requireOperator());
-
-                        detail = ReportingDtoMapper.operatorDetail(
-                                        stored);
-
-                        boolean editable = stored.report().status() == ReportStatus.BOZZA
-                                        || stored.report().status() == ReportStatus.DA_CORREGGERE;
-
-                        revisionNumber = editable
-                                        ? null
-                                        : stored.report()
-                                                        .latestSubmittedRevision()
-                                                        .orElseThrow()
-                                                        .revisionNumber();
-
-                } else if (actor.role() == ActorRole.BANCO) {
-
-                        stored = requireSubmittedReport(reportId);
-
-                        detail = ReportingDtoMapper.bancoDetail(
-                                        stored);
-
-                        revisionNumber = stored.report()
-                                        .latestSubmittedRevision()
-                                        .orElseThrow()
-                                        .revisionNumber();
-
-                } else {
-
-                        throw new AccessDeniedException(
-                                        "Esportazione non consentita");
-                }
-
-                UUID operatorId = stored.report().operatorId();
-
-                String operatorName = operatorDirectory
-                                .findById(operatorId)
-
-                                .map(operator -> operator.firstName()
-                                                + " "
-                                                + operator.lastName())
-
-                                .orElse(operatorId.toString());
-
-                return reportExporter.export(
-                                detail,
-                                operatorName,
-                                revisionNumber,
-                                format);
-        }
-
-        // =============================================
-        // SUPPORTO - AUTORIZZAZIONE E OWNERSHIP
-        // =============================================
-
-        private AuthenticatedActor requireRole(
-                        ActorRole expectedRole) {
-
-                AuthenticatedActor actor = actorProvider.currentActor();
-
-                if (actor.role() != expectedRole) {
-
-                        throw new AccessDeniedException(
-                                        "Ruolo non autorizzato");
-                }
-
-                return actor;
-        }
-
-        private UUID requireOperator() {
-
-                AuthenticatedActor actor = requireRole(ActorRole.OPERATORE);
-
-                UUID operatorId = actor.operatorId()
-                                .orElseThrow(() -> new AccessDeniedException(
-                                                "Operatore non identificato"));
+                UUID operatorId =
+                        stored.report().operatorId();
 
                 operatorDirectory.findById(operatorId)
-                                .filter(operator -> operator != null
-                                                && operator.active()
-                                                && operator.personalAccountEligible())
-                                .orElseThrow(() -> new AccessDeniedException(
-                                                "Operatore non abilitato"));
-
-                return operatorId;
+                        .ifPresent(operator -> operators.putIfAbsent(
+                                operatorId,
+                                operator));
+            }
         }
 
-        private StoredQuarterlyReport requireOwnedReport(
-                        UUID reportId,
-                        UUID operatorId) {
+        List<ReportInboxItemDto> result =
+                new ArrayList<>();
 
-                return repository.findById(reportId)
+        for (OperatorSummary operator : operators.values()) {
 
-                                .filter(stored -> stored.report()
-                                                .operatorId()
-                                                .equals(operatorId))
+            if (filter.operatorId() != null
+                    && !filter.operatorId().equals(operator.id())) {
 
-                                .orElseThrow(ReportNotFoundException::new);
+                continue;
+            }
+
+            ReportInboxItemDto item = toInboxItem(
+                    operator,
+                    period,
+                    periodReports.get(operator.id()));
+
+            if (filter.receiptState() != null
+                    && filter.receiptState() != item.receiptState()) {
+
+                continue;
+            }
+
+            if (filter.status() != null
+                    && filter.status() != item.reportStatus()) {
+
+                continue;
+            }
+
+            result.add(item);
         }
 
-        private StoredQuarterlyReport requireSubmittedReport(
-                        UUID reportId) {
+        return result.stream()
+                .sorted(
+                        Comparator
+                                .comparing((ReportInboxItemDto item) ->
+                                        item.operatorLastName())
+                                .thenComparing(item ->
+                                        item.operatorFirstName())
+                                .thenComparing(item ->
+                                        item.operatorId()))
+                .toList();
+    }
 
-                return repository.findById(reportId)
+    // =============================================
+    // BANCO - DETTAGLIO REVISIONE INVIATA
+    // =============================================
 
-                                .filter(stored -> stored.report()
-                                                .latestSubmittedRevision()
-                                                .isPresent())
+    @Override
+    public ReportDetailDto getReceived(UUID reportId) {
 
-                                .orElseThrow(ReportNotFoundException::new);
+        requireRole(ActorRole.BANCO);
+
+        StoredQuarterlyReport stored =
+                requireSubmittedReport(reportId);
+
+        return ReportingDtoMapper.bancoDetail(stored);
+    }
+
+    // =============================================
+    // OPERATORE / BANCO - STORICO REVISIONI
+    // =============================================
+
+    @Override
+    public List<ReportRevisionDto> listRevisions(
+            UUID reportId) {
+
+        AuthenticatedActor actor =
+                actorProvider.currentActor();
+
+        StoredQuarterlyReport stored;
+
+        if (actor.role() == ActorRole.OPERATORE) {
+
+            stored = requireOwnedReport(
+                    reportId,
+                    requireOperator());
+
+        } else if (actor.role() == ActorRole.BANCO) {
+
+            stored = requireSubmittedReport(reportId);
+
+        } else {
+
+            throw new AccessDeniedException(
+                    "Accesso allo storico non consentito");
         }
 
-        private void requireVersion(
-                        StoredQuarterlyReport stored,
-                        long expectedVersion) {
+        return stored.report().revisions()
+                .stream()
+                .map(ReportingDtoMapper::toDto)
+                .toList();
+    }
 
-                if (expectedVersion < 0) {
+    // =============================================
+    // BANCO - PRESA IN CARICO
+    // =============================================
 
-                        throw new IllegalArgumentException(
-                                        "Versione non valida");
-                }
+    @Override
+    @Transactional
+    public ReportSummaryDto startReview(
+            UUID reportId,
+            long expectedVersion) {
 
-                if (stored.version() != expectedVersion) {
+        requireRole(ActorRole.BANCO);
 
-                        throw new OptimisticLockingFailureException(
-                                        "La scheda e' stata modificata. Ricaricare i dati.");
-                }
+        StoredQuarterlyReport stored =
+                requireSubmittedReport(reportId);
+
+        requireReviewState(stored, ReportStatus.INVIATA);
+
+        requireVersion(stored, expectedVersion);
+
+        QuarterlyReport updated =
+                stored.report().startReview(now());
+
+        return ReportingDtoMapper.bancoSummary(
+                repository.save(
+                        updated,
+                        expectedVersion));
+    }
+
+    // =============================================
+    // BANCO - RICHIESTA DI CORREZIONE
+    // =============================================
+
+    @Override
+    @Transactional
+    public ReportSummaryDto returnForCorrection(
+            UUID reportId,
+            long expectedVersion,
+            CorrectionReason reason) {
+
+        AuthenticatedActor actor =
+                requireRole(ActorRole.BANCO);
+
+        StoredQuarterlyReport stored =
+                requireSubmittedReport(reportId);
+
+        requireReviewState(stored, ReportStatus.IN_VERIFICA);
+
+        requireVersion(stored, expectedVersion);
+
+        QuarterlyReport updated =
+                stored.report().returnForCorrection(
+                        actor.username(),
+                        reason,
+                        now());
+
+        return ReportingDtoMapper.bancoSummary(
+                repository.save(
+                        updated,
+                        expectedVersion));
+    }
+
+    // =============================================
+    // BANCO - VERIFICA DEFINITIVA
+    // =============================================
+
+    @Override
+    @Transactional
+    public ReportSummaryDto verify(
+            UUID reportId,
+            long expectedVersion) {
+
+        AuthenticatedActor actor =
+                requireRole(ActorRole.BANCO);
+
+        StoredQuarterlyReport stored =
+                requireSubmittedReport(reportId);
+
+        requireReviewState(stored, ReportStatus.IN_VERIFICA);
+
+        requireVersion(stored, expectedVersion);
+
+        QuarterlyReport verified = stored.report().verify(
+                actor.username(),
+                now());
+
+        return ReportingDtoMapper.bancoSummary(
+                repository.save(
+                        verified,
+                        expectedVersion));
+    }
+
+    // =============================================
+    // OPERATORE / BANCO - ESPORTAZIONE
+    // =============================================
+
+    @Override
+    public ExportedReport export(
+            UUID reportId,
+            ReportExportFormat format) {
+
+        AuthenticatedActor actor =
+                actorProvider.currentActor();
+
+        StoredQuarterlyReport stored;
+
+        ReportDetailDto detail;
+
+        Integer revisionNumber;
+
+        if (actor.role() == ActorRole.OPERATORE) {
+
+            stored = requireOwnedReport(
+                    reportId,
+                    requireOperator());
+
+            detail = ReportingDtoMapper.operatorDetail(
+                    stored);
+
+            boolean editable =
+                    stored.report().status() == ReportStatus.BOZZA
+                            || stored.report().status()
+                            == ReportStatus.DA_CORREGGERE;
+
+            revisionNumber = editable
+                    ? null
+                    : stored.report()
+                            .latestSubmittedRevision()
+                            .orElseThrow()
+                            .revisionNumber();
+
+        } else if (actor.role() == ActorRole.BANCO) {
+
+            stored = requireSubmittedReport(reportId);
+
+            detail = ReportingDtoMapper.bancoDetail(
+                    stored);
+
+            revisionNumber = stored.report()
+                    .latestSubmittedRevision()
+                    .orElseThrow()
+                    .revisionNumber();
+
+        } else {
+
+            throw new AccessDeniedException(
+                    "Esportazione non consentita");
         }
 
-        private void requireEditable(
-                        QuarterlyReport report) {
+        UUID operatorId = stored.report().operatorId();
 
-                if (report.status() != ReportStatus.BOZZA
-                                && report.status() != ReportStatus.DA_CORREGGERE) {
+        String operatorName = operatorDirectory
+                .findById(operatorId)
+                .map(operator -> operator.firstName()
+                        + " "
+                        + operator.lastName())
+                .orElse(operatorId.toString());
 
-                        throw new IllegalStateException(
-                                        "La scheda non e' modificabile");
-                }
+        return reportExporter.export(
+                detail,
+                operatorName,
+                revisionNumber,
+                format);
+    }
+
+    // =============================================
+    // SUPPORTO - AUTORIZZAZIONE E OWNERSHIP
+    // =============================================
+
+    private AuthenticatedActor requireRole(
+            ActorRole expectedRole) {
+
+        AuthenticatedActor actor =
+                actorProvider.currentActor();
+
+        if (actor.role() != expectedRole) {
+
+            throw new AccessDeniedException(
+                    "Ruolo non autorizzato");
         }
 
-        // =============================================
-        // SUPPORTO - ATTIVITA' MANUALI
-        // =============================================
+        return actor;
+    }
 
-        private ReportActivity createManualActivity(
-                        UUID reportId,
-                        ManualActivityInput input,
-                        ReportActivity existing) {
+    private UUID requireOperator() {
 
-                UUID activityId = existing == null
-                                ? UUID.randomUUID()
-                                : existing.id();
+        AuthenticatedActor actor =
+                requireRole(ActorRole.OPERATORE);
 
-                UUID measureId = Objects.requireNonNull(
-                                input.measureId(),
-                                "measureId");
+        UUID operatorId = actor.operatorId()
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Operatore non identificato"));
 
-                String measureDescription;
+        operatorDirectory.findById(operatorId)
+                .filter(operator -> operator != null
+                        && operator.active()
+                        && operator.personalAccountEligible())
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Operatore non abilitato"));
 
-                if (existing != null
-                                && existing.measureId().equals(measureId)) {
+        return operatorId;
+    }
 
-                        measureDescription = existing.measureDescription();
+    private StoredQuarterlyReport requireOwnedReport(
+            UUID reportId,
+            UUID operatorId) {
 
-                } else {
+        return repository.findById(reportId)
+                .filter(stored -> stored.report()
+                        .operatorId()
+                        .equals(operatorId))
+                .orElseThrow(ReportNotFoundException::new);
+    }
 
-                        measureDescription = requireMeasure(measureId).description();
-                }
+    private StoredQuarterlyReport requireSubmittedReport(
+            UUID reportId) {
 
-                String municipality = resolveMunicipality(
-                                input.municipality(),
-                                existing);
+        return repository.findById(reportId)
+                .filter(stored -> stored.report()
+                        .latestSubmittedRevision()
+                        .isPresent())
+                .orElseThrow(ReportNotFoundException::new);
+    }
 
-                UUID organizationId = input.organizationId();
+    private void requireReviewState(
+            StoredQuarterlyReport stored,
+            ReportStatus expectedStatus) {
 
-                if (organizationId != null
-                                && !organizationLookup.existsById(
-                                                organizationId)) {
+        if (stored.report().status() != expectedStatus) {
 
-                        throw new IllegalArgumentException(
-                                        "Organizzazione non valida");
-                }
+            throw new IllegalStateException(
+                    "Operazione non consentita nello stato corrente della scheda");
+        }
+    }
 
-                return new ReportActivity(
-                                activityId,
-                                reportId,
-                                input.date(),
-                                Objects.requireNonNull(input.startTime())
-                                                .truncatedTo(ChronoUnit.SECONDS),
-                                Objects.requireNonNull(input.endTime())
-                                                .truncatedTo(ChronoUnit.SECONDS),
-                                measureId,
-                                measureDescription,
-                                municipality,
-                                input.mode(),
-                                ActivityOrigin.DIRECT,
-                                organizationId,
-                                null,
-                                null,
-                                input.beneficiariesCount(),
-                                input.beneficiaryType());
+    private void requireVersion(
+            StoredQuarterlyReport stored,
+            long expectedVersion) {
+
+        if (expectedVersion < 0) {
+
+            throw new IllegalArgumentException(
+                    "Versione non valida");
         }
 
-        private MeasureSummaryDto requireMeasure(UUID measureId) {
+        if (stored.version() != expectedVersion) {
 
-                MeasureLookup lookup = measureLookups.getIfAvailable();
+            throw new OptimisticLockingFailureException(
+                    "La scheda e' stata modificata. Ricaricare i dati.");
+        }
+    }
 
-                if (lookup == null) {
+    private void requireEditable(
+            QuarterlyReport report) {
 
-                        throw new IllegalStateException(
-                                        "Catalogo delle misure non disponibile");
-                }
+        if (report.status() != ReportStatus.BOZZA
+                && report.status() != ReportStatus.DA_CORREGGERE) {
 
-                return lookup.findById(measureId)
-                                .filter(measure -> measure != null
-                                                && measure.id().equals(measureId)
-                                                && measure.active())
-                                .orElseThrow(() -> new IllegalArgumentException(
-                                                "Misura inesistente o non attiva"));
+            throw new IllegalStateException(
+                    "La scheda non e' modificabile");
+        }
+    }
+
+    // =============================================
+    // SUPPORTO - ATTIVITA' MANUALI
+    // =============================================
+
+    private ReportActivity createManualActivity(
+            UUID reportId,
+            ManualActivityInput input,
+            ReportActivity existing) {
+
+        UUID activityId = existing == null
+                ? UUID.randomUUID()
+                : existing.id();
+
+        UUID measureId = Objects.requireNonNull(
+                input.measureId(),
+                "measureId");
+
+        String measureDescription;
+
+        if (existing != null
+                && existing.measureId().equals(measureId)) {
+
+            measureDescription = existing.measureDescription();
+
+        } else {
+
+            measureDescription =
+                    requireMeasure(measureId).description();
         }
 
-        private String resolveMunicipality(
-                        String municipality,
-                        ReportActivity existing) {
+        String municipality = resolveMunicipality(
+                input.municipality(),
+                existing);
 
-                if (municipality == null || municipality.isBlank()) {
-                        return null;
-                }
+        UUID organizationId = input.organizationId();
 
-                if (existing != null
-                                && existing.municipality() != null
-                                && existing.municipality()
-                                                .equals(municipality.strip())) {
+        if (organizationId != null
+                && !organizationLookup.existsById(
+                        organizationId)) {
 
-                        return existing.municipality();
-                }
-
-                MunicipalityLookup lookup = municipalityLookups.getIfAvailable();
-
-                if (lookup == null) {
-
-                        throw new IllegalStateException(
-                                        "Elenco dei comuni non disponibile");
-                }
-
-                return lookup.findCanonicalName(municipality)
-                                .orElseThrow(() -> new IllegalArgumentException(
-                                                "Comune non riconosciuto"));
+            throw new IllegalArgumentException(
+                    "Organizzazione non valida");
         }
 
-        // =============================================
-        // SUPPORTO - ATTIVITA' IMPORTATE
-        // =============================================
+        return new ReportActivity(
+                activityId,
+                reportId,
+                input.date(),
+                Objects.requireNonNull(input.startTime())
+                        .truncatedTo(ChronoUnit.SECONDS),
+                Objects.requireNonNull(input.endTime())
+                        .truncatedTo(ChronoUnit.SECONDS),
+                measureId,
+                measureDescription,
+                municipality,
+                input.mode(),
+                ActivityOrigin.DIRECT,
+                organizationId,
+                null,
+                null,
+                input.beneficiariesCount(),
+                input.beneficiaryType());
+    }
 
-        private ReportActivity updateImportedActivity(
-                        ReportActivity existing,
-                        ImportedActivityUpdate update) {
+    private MeasureSummaryDto requireMeasure(UUID measureId) {
 
-                return new ReportActivity(
-                                existing.id(),
-                                existing.reportId(),
-                                existing.date(),
-                                existing.startTime(),
-                                existing.endTime(),
-                                existing.measureId(),
-                                existing.measureDescription(),
-                                existing.municipality(),
-                                existing.mode(),
-                                existing.origin(),
-                                existing.organizationId(),
-                                existing.requestId(),
-                                existing.appointmentId(),
-                                update.beneficiariesCount(),
-                                update.beneficiaryType());
+        MeasureLookup lookup =
+                measureLookups.getIfAvailable();
+
+        if (lookup == null) {
+
+            throw new IllegalStateException(
+                    "Catalogo delle misure non disponibile");
         }
 
-        // =============================================
-        // SUPPORTO - DASHBOARD BANCO
-        // =============================================
+        return lookup.findById(measureId)
+                .filter(measure -> measure != null
+                        && measure.id().equals(measureId)
+                        && measure.active())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Misura inesistente o non attiva"));
+    }
 
-        private ReportInboxItemDto toInboxItem(
-                        OperatorSummary operator,
-                        ReportingPeriod period,
-                        StoredQuarterlyReport stored) {
+    private String resolveMunicipality(
+            String municipality,
+            ReportActivity existing) {
 
-                if (stored == null) {
+        if (municipality == null || municipality.isBlank()) {
 
-                        return new ReportInboxItemDto(
-                                        operator.id(),
-                                        operator.firstName(),
-                                        operator.lastName(),
-                                        period.year(),
-                                        period.quarter(),
-                                        ReportInboxItemDto.ReceiptState.MISSING,
-                                        null,
-                                        null,
-                                        null,
-                                        null);
-                }
-
-                QuarterlyReport report = stored.report();
-
-                Optional<ReportRevision> revision = report.latestSubmittedRevision();
-
-                if (revision.isEmpty()) {
-
-                        return new ReportInboxItemDto(
-                                        operator.id(),
-                                        operator.firstName(),
-                                        operator.lastName(),
-                                        period.year(),
-                                        period.quarter(),
-                                        ReportInboxItemDto.ReceiptState.NOT_SUBMITTED,
-                                        report.id(),
-                                        ReportStatus.BOZZA,
-                                        null,
-                                        null);
-                }
-
-                Long visibleVersion = report.status() == ReportStatus.DA_CORREGGERE
-                                ? null
-                                : stored.version();
-
-                return new ReportInboxItemDto(
-                                operator.id(),
-                                operator.firstName(),
-                                operator.lastName(),
-                                period.year(),
-                                period.quarter(),
-                                ReportInboxItemDto.ReceiptState.RECEIVED,
-                                report.id(),
-                                report.status(),
-                                revision.get().submittedAt(),
-                                visibleVersion);
+            return null;
         }
 
-        // =============================================
-        // SUPPORTO - IMPORTAZIONE APPUNTAMENTI PICUS
-        // =============================================
+        if (existing != null
+                && existing.municipality() != null
+                && existing.municipality()
+                        .equals(municipality.strip())) {
 
-        private Set<UUID> existingAppointmentIds(
-                        QuarterlyReport report) {
-
-                Set<UUID> result = new HashSet<>();
-
-                for (ReportActivity activity : report.activities()) {
-
-                        if (activity.appointmentId() != null) {
-
-                                result.add(activity.appointmentId());
-                        }
-                }
-
-                return result;
+            return existing.municipality();
         }
 
-        private List<CompletedActivityDto> availableCompletedActivities(
-                        QuarterlyReport report,
-                        Instant timestamp) {
+        MunicipalityLookup lookup =
+                municipalityLookups.getIfAvailable();
 
-                LocalDate from = report.period().startDate();
+        if (lookup == null) {
 
-                LocalDate to = report.period().endDate();
-
-                LocalDate currentDate = today(timestamp);
-
-                if (currentDate.isBefore(from)) {
-
-                        return List.of();
-                }
-
-                if (currentDate.isBefore(to)) {
-
-                        to = currentDate;
-                }
-
-                CompletedActivityLookup lookup = completedActivityLookups.getIfAvailable();
-
-                if (lookup == null) {
-
-                        throw new IllegalStateException(
-                                        "Servizio appuntamenti non disponibile");
-                }
-
-                List<CompletedActivityDto> completed = lookup.listForOperator(
-                                report.operatorId(),
-                                from,
-                                to);
-
-                List<CompletedActivityDto> result = new ArrayList<>();
-
-                Set<UUID> seen = new HashSet<>();
-
-                for (CompletedActivityDto activity : completed) {
-
-                        if (!report.period().contains(activity.date())
-                                        || activity.date().isAfter(currentDate)) {
-
-                                continue;
-                        }
-
-                        if (!seen.add(activity.appointmentId())) {
-
-                                throw new IllegalStateException(
-                                                "Il servizio appuntamenti ha restituito duplicati");
-                        }
-
-                        result.add(activity);
-                }
-
-                return result.stream()
-                                .sorted(
-                                                Comparator
-                                                                .comparing((CompletedActivityDto activity) -> activity
-                                                                                .date())
-                                                                .thenComparing(activity -> activity.startTime())
-                                                                .thenComparing(activity -> activity.appointmentId()))
-                                .toList();
+            throw new IllegalStateException(
+                    "Elenco dei comuni non disponibile");
         }
 
-        private ReportActivity createImportedActivity(
-                        UUID reportId,
-                        CompletedActivityDto appointment,
-                        ImportActivityInput selection) {
+        return lookup.findCanonicalName(municipality)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Comune non riconosciuto"));
+    }
 
-                if (!appointment.hasRequiredDetails()) {
+    // =============================================
+    // SUPPORTO - ATTIVITA' IMPORTATE
+    // =============================================
 
-                        throw new IllegalArgumentException(
-                                        "L'appuntamento contiene informazioni incomplete");
-                }
+    private ReportActivity updateImportedActivity(
+            ReportActivity existing,
+            ImportedActivityUpdate update) {
 
-                String municipality = resolveMunicipality(
-                                appointment.municipality().orElse(null),
-                                null);
+        return new ReportActivity(
+                existing.id(),
+                existing.reportId(),
+                existing.date(),
+                existing.startTime(),
+                existing.endTime(),
+                existing.measureId(),
+                existing.measureDescription(),
+                existing.municipality(),
+                existing.mode(),
+                existing.origin(),
+                existing.organizationId(),
+                existing.requestId(),
+                existing.appointmentId(),
+                update.beneficiariesCount(),
+                update.beneficiaryType());
+    }
 
-                UUID organizationId = appointment.requestingOptId().orElse(null);
+    // =============================================
+    // SUPPORTO - DASHBOARD BANCO
+    // =============================================
 
-                if (organizationId != null
-                                && !organizationLookup.existsById(
-                                                organizationId)) {
+    private ReportInboxItemDto toInboxItem(
+            OperatorSummary operator,
+            ReportingPeriod period,
+            StoredQuarterlyReport stored) {
 
-                        throw new IllegalArgumentException(
-                                        "Organizzazione dell'appuntamento non valida");
-                }
+        if (stored == null) {
 
-                return new ReportActivity(
-
-                                UUID.randomUUID(),
-
-                                reportId,
-
-                                appointment.date(),
-
-                                appointment.startTime()
-                                                .truncatedTo(ChronoUnit.SECONDS),
-
-                                appointment.endTime()
-                                                .orElseThrow()
-                                                .truncatedTo(ChronoUnit.SECONDS),
-
-                                appointment.measureId(),
-
-                                appointment.measureDescription(),
-
-                                municipality,
-
-                                appointment.mode(),
-
-                                ActivityOrigin.PICUS,
-
-                                organizationId,
-
-                                appointment.requestId(),
-
-                                appointment.appointmentId(),
-
-                                selection.beneficiariesCount(),
-
-                                selection.beneficiaryType());
+            return new ReportInboxItemDto(
+                    operator.id(),
+                    operator.firstName(),
+                    operator.lastName(),
+                    period.year(),
+                    period.quarter(),
+                    ReportInboxItemDto.ReceiptState.MISSING,
+                    null,
+                    null,
+                    null,
+                    null);
         }
 
-        // =============================================
-        // SUPPORTO - DATE E TIMESTAMP
-        // =============================================
+        QuarterlyReport report = stored.report();
 
-        private Instant now() {
+        Optional<ReportRevision> revision =
+                report.latestSubmittedRevision();
 
-                return clock.instant()
-                                .truncatedTo(ChronoUnit.MICROS);
+        if (revision.isEmpty()) {
+
+            return new ReportInboxItemDto(
+                    operator.id(),
+                    operator.firstName(),
+                    operator.lastName(),
+                    period.year(),
+                    period.quarter(),
+                    ReportInboxItemDto.ReceiptState.NOT_SUBMITTED,
+                    report.id(),
+                    ReportStatus.BOZZA,
+                    null,
+                    null);
         }
 
-        private LocalDate today(Instant timestamp) {
+        Long visibleVersion =
+                report.status() == ReportStatus.DA_CORREGGERE
+                        ? null
+                        : stored.version();
 
-                return LocalDate.ofInstant(
-                                timestamp,
-                                REPORTING_ZONE);
+        return new ReportInboxItemDto(
+                operator.id(),
+                operator.firstName(),
+                operator.lastName(),
+                period.year(),
+                period.quarter(),
+                ReportInboxItemDto.ReceiptState.RECEIVED,
+                report.id(),
+                report.status(),
+                revision.get().submittedAt(),
+                visibleVersion);
+    }
+
+    // =============================================
+    // SUPPORTO - IMPORTAZIONE APPUNTAMENTI PICUS
+    // =============================================
+
+    private Set<UUID> existingAppointmentIds(
+            QuarterlyReport report) {
+
+        Set<UUID> result = new HashSet<>();
+
+        for (ReportActivity activity : report.activities()) {
+
+            if (activity.appointmentId() != null) {
+
+                result.add(activity.appointmentId());
+            }
         }
+
+        return result;
+    }
+
+    private List<CompletedActivityDto> availableCompletedActivities(
+            QuarterlyReport report,
+            Instant timestamp) {
+
+        LocalDate from = report.period().startDate();
+
+        LocalDate to = report.period().endDate();
+
+        LocalDate currentDate = today(timestamp);
+
+        if (currentDate.isBefore(from)) {
+
+            return List.of();
+        }
+
+        if (currentDate.isBefore(to)) {
+
+            to = currentDate;
+        }
+
+        CompletedActivityLookup lookup =
+                completedActivityLookups.getIfAvailable();
+
+        if (lookup == null) {
+
+            throw new IllegalStateException(
+                    "Servizio appuntamenti non disponibile");
+        }
+
+        List<CompletedActivityDto> completed =
+                lookup.listForOperator(
+                        report.operatorId(),
+                        from,
+                        to);
+
+        List<CompletedActivityDto> result =
+                new ArrayList<>();
+
+        Set<UUID> seen = new HashSet<>();
+
+        for (CompletedActivityDto activity : completed) {
+
+            if (!report.period().contains(activity.date())
+                    || activity.date().isAfter(currentDate)) {
+
+                continue;
+            }
+
+            if (!seen.add(activity.appointmentId())) {
+
+                throw new IllegalStateException(
+                        "Il servizio appuntamenti ha restituito duplicati");
+            }
+
+            result.add(activity);
+        }
+
+        return result.stream()
+                .sorted(
+                        Comparator
+                                .comparing((CompletedActivityDto activity) ->
+                                        activity.date())
+                                .thenComparing(activity ->
+                                        activity.startTime())
+                                .thenComparing(activity ->
+                                        activity.appointmentId()))
+                .toList();
+    }
+
+    private ReportActivity createImportedActivity(
+            UUID reportId,
+            CompletedActivityDto appointment,
+            ImportActivityInput selection) {
+
+        if (!appointment.hasRequiredDetails()) {
+
+            throw new IllegalArgumentException(
+                    "L'appuntamento contiene informazioni incomplete");
+        }
+
+        String municipality = resolveMunicipality(
+                appointment.municipality().orElse(null),
+                null);
+
+        UUID organizationId =
+                appointment.requestingOptId().orElse(null);
+
+        if (organizationId != null
+                && !organizationLookup.existsById(
+                        organizationId)) {
+
+            throw new IllegalArgumentException(
+                    "Organizzazione dell'appuntamento non valida");
+        }
+
+        return new ReportActivity(
+                UUID.randomUUID(),
+                reportId,
+                appointment.date(),
+                appointment.startTime()
+                        .truncatedTo(ChronoUnit.SECONDS),
+                appointment.endTime()
+                        .orElseThrow()
+                        .truncatedTo(ChronoUnit.SECONDS),
+                appointment.measureId(),
+                appointment.measureDescription(),
+                municipality,
+                appointment.mode(),
+                ActivityOrigin.PICUS,
+                organizationId,
+                appointment.requestId(),
+                appointment.appointmentId(),
+                selection.beneficiariesCount(),
+                selection.beneficiaryType());
+    }
+
+    // =============================================
+    // SUPPORTO - DATE E TIMESTAMP
+    // =============================================
+
+    private Instant now() {
+
+        return clock.instant()
+                .truncatedTo(ChronoUnit.MICROS);
+    }
+
+    private LocalDate today(Instant timestamp) {
+
+        return LocalDate.ofInstant(
+                timestamp,
+                REPORTING_ZONE);
+    }
 }
