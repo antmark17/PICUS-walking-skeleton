@@ -25,16 +25,19 @@ public final class SpringSecurityActorProvider
         if (authentication == null
                 || !authentication.isAuthenticated()
                 || !(authentication.getPrincipal()
-                        instanceof PicusUserPrincipal principal)) {
+                        instanceof PicusUserPrincipal principal)
+                || !principal.isEnabled()) {
+
             throw new AccessDeniedException(
-                    "Nessun attore PICUS autenticato"
+                    "Nessun attore PICUS autenticato e abilitato"
             );
         }
 
         return new AuthenticatedActor(
                 principal.username(),
                 principal.role(),
-                Optional.ofNullable(principal.organizationId())
+                Optional.ofNullable(principal.organizationId()),
+                Optional.ofNullable(principal.operatorId())
         );
     }
 }

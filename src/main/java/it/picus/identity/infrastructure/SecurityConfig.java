@@ -1,6 +1,9 @@
 
 package it.picus.identity.infrastructure;
 
+import it.picus.identity.infrastructure.persistence.OperatorAccountService;
+import it.picus.operators.api.OperatorDirectory;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -10,6 +13,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
@@ -23,35 +27,62 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-        HttpSecurity http,
-        RoleBasedAuthenticationSuccessHandler successHandler
+            HttpSecurity http,
+            RoleBasedAuthenticationSuccessHandler successHandler,
+            OperatorDirectory operatorDirectory,
+            OperatorAccountService operatorAccounts
     ) throws Exception {
+
         return http
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers(
-                    "/login", "/error",
-                    "/css/**", "/js/**",
-                    "/images/**", "/assets/**"
-                ).permitAll()
-                .requestMatchers("/opt/**").hasRole("OPT")
-                .requestMatchers("/banco/**").hasRole("BANCO")
-                .anyRequest().authenticated()
-            )
-            .csrf(Customizer.withDefaults())
-            .formLogin(form -> form
-                .loginPage("/login")
-                .loginProcessingUrl("/login")
-                .successHandler(successHandler)
-                .failureUrl("/login?error")
-                .permitAll()
-            )
-            .logout(logout -> logout
-                .logoutUrl("/logout")
-                .logoutSuccessUrl("/login?logout")
-                .invalidateHttpSession(true)
-                .clearAuthentication(true)
-                .deleteCookies("JSESSIONID")
-            )
-            .build();
+
+                .addFilterBefore(
+                        new OperatorSessionValidationFilter(
+                                operatorDirectory,
+                                operatorAccounts
+                        ),
+                        AuthorizationFilter.class
+                )
+
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                "/login",
+                                "/error",
+                                "/css/**",
+                                "/js/**",
+                                "/images/**",
+                                "/assets/**"
+                        ).permitAll()
+
+                        .requestMatchers("/opt/**")
+                        .hasRole("OPT")
+
+                        .requestMatchers("/banco/**")
+                        .hasRole("BANCO")
+
+                        .requestMatchers("/operator/**")
+                        .hasRole("OPERATORE")
+
+                        .anyRequest().authenticated()
+                )
+
+                .csrf(Customizer.withDefaults())
+
+                .formLogin(form -> form
+                        .loginPage("/login")
+                        .loginProcessingUrl("/login")
+                        .successHandler(successHandler)
+                        .failureUrl("/login?error")
+                        .permitAll()
+                )
+
+                .logout(logout -> logout
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/login?logout")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID")
+                )
+
+                .build();
     }
 }

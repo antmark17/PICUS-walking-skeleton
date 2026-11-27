@@ -4,16 +4,15 @@ package it.picus.organizations.domain;
 import java.util.UUID;
 
 /**
- * Identificativi stabili delle organizzazioni
- * sintetiche del Walking Skeleton PICUS.
+ * Classe mantenuta per compatibilita con la baseline.
  */
 public final class DemoOrganizationIds {
 
     public static final UUID OPT_A =
-            UUID.fromString("88000000-0000-4000-8000-00000000000a");
+            it.picus.organizations.api.DemoOrganizationIds.OPT_A;
 
     public static final UUID OPT_B =
-            UUID.fromString("88000000-0000-4000-8000-00000000000b");
+            it.picus.organizations.api.DemoOrganizationIds.OPT_B;
 
     private DemoOrganizationIds() {
         throw new AssertionError("Classe di sole costanti");

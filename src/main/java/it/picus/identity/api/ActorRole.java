@@ -1,6 +1,11 @@
+
 package it.picus.identity.api;
 
-/** Ruoli minimi usati dal primo MVP; gli operatori non sono ancora implementati. */
+/**
+ * Ruoli degli attori autenticati nel sistema PICUS.
+ */
 public enum ActorRole {
-    BANCO, OPT
+    BANCO,
+    OPT,
+    OPERATORE
 }
