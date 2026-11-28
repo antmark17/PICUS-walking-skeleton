@@ -1,0 +1,178 @@
+package it.picus.requests.application;
+
+import it.picus.catalog.application.DemoCatalogSeed;
+import it.picus.identity.api.*;
+import it.picus.matching.api.*;
+import it.picus.organizations.domain.DemoOrganizationIds;
+import it.picus.providers.api.*;
+import it.picus.requests.api.*;
+import it.picus.requests.domain.RequestStatus;
+import java.time.*;
+import java.util.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.annotation.Transactional;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
+
+@SpringBootTest
+@Transactional
+class ProposalFlowIntegrationTest {
+    @Autowired ProposalUseCases proposals;
+    @Autowired RequestUseCases requests;
+    @Autowired ProviderOfferUseCases offers;
+    @Autowired MatchingUseCases matching;
+    @Autowired AcceptedAssignmentLookup assignments;
+    @MockitoBean CurrentActorProvider actors;
+    private UUID requestId;
+    private ProviderOfferView offer;
+
+    @BeforeEach void setup() {
+        optB(); var submitted = offers.submitOffer(offerCommand(9, 12));
+        banco(); offer = offers.approve(submitted.id(), submitted.version());
+        optA(); requestId = requests.submitRequestForMeasure(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT);
+        banco(); requests.startProcessing(requestId);
+    }
+    @Test void proposalHasRealRecipientPersistentInboxAndPrivateBancoDecisionSnapshot() {
+        assertEquals(0, proposals.getForRequest(requestId).currentCycle());
+        ProposalView proposal = propose(0);
+        assertEquals(ProposalStatus.PENDING, proposal.status());
+        assertEquals(DemoOrganizationIds.OPT_B, proposal.recipient().id());
+        assertTrue(assignments.findAccepted(requestId).isEmpty());
+        var history = proposals.getForRequest(requestId);
+        assertEquals(1, history.currentCycle());
+        assertEquals(proposal.id(), history.activeProposalId().orElseThrow());
+        assertTrue(history.proposals().getFirst().incompleteSearchAcknowledged());
+        assertFalse(history.proposals().getFirst().missingAtSelection().contains(MatchingDependency.SEARCH_ATTEMPTS));
+        assertEquals(List.of(RequestEventType.REQUEST_SUBMITTED, RequestEventType.PROCESSING_STARTED,
+                RequestEventType.SEARCH_CYCLE_STARTED, RequestEventType.PROPOSAL_CREATED), history.events().stream().map(RequestEventView::type).toList());
+        assertEquals(List.of(1L, 2L, 3L, 4L), history.events().stream().map(RequestEventView::sequence).toList());
+        optB();
+        assertEquals(1, proposals.countPendingIncoming());
+        assertEquals(proposal.id(), proposals.listIncoming().getFirst().id());
+        assertTrue(proposals.getProposalHistory(proposal.id()).getFirst().reasonCode().isEmpty());
+        optA();
+        assertTrue(proposals.listIncoming().isEmpty());
+        assertThrows(ProposalNotFoundException.class, () -> proposals.getProposal(proposal.id()));
+        assertThrows(ProposalNotFoundException.class, () -> proposals.getProposalHistory(proposal.id()));
+        assertThrows(AccessDeniedException.class, () -> proposals.getForRequest(requestId));
+    }
+    @Test void acceptanceCreatesOneActiveAssignmentWithoutCompletingRequest() {
+        ProposalView pending = propose(0);
+        assertThrows(ProposalConflictException.class, () -> propose(1));
+        optB(); var accepted = proposals.accept(pending.id(), pending.version());
+        assertEquals(ProposalStatus.ACCEPTED, accepted.status());
+        assertEquals(0, proposals.countPendingIncoming());
+        assertEquals(accepted.id(), assignments.findAccepted(requestId).orElseThrow().id());
+        assertThrows(ProposalConflictException.class, () -> proposals.accept(pending.id(), pending.version()));
+        banco();
+        assertThrows(ProposalConflictException.class, () -> propose(1));
+        assertThrows(ProposalConflictException.class, () -> proposals.restartSearch(requestId, 1, ProposalReason.AVAILABILITY_RECHECK));
+        assertThrows(ProposalConflictException.class, () -> proposals.withdraw(accepted.id(), accepted.version(), ProposalReason.NO_RESPONSE));
+        assertEquals(RequestStatus.IN_ELABORAZIONE, requests.getForBanco(requestId).status());
+        assertEquals(1, proposals.getForRequest(requestId).events().stream().filter(event -> event.type() == RequestEventType.PROPOSAL_ACCEPTED).count());
+    }
+    @Test void declinedProviderStaysExcludedUntilBancoExplicitlyStartsNewCycle() {
+        ProposalView pending = propose(0);
+        optB(); proposals.decline(pending.id(), pending.version(), ProposalReason.PROVIDER_UNAVAILABLE);
+        banco();
+        assertTrue(matching.findCandidates(requestId).candidates().isEmpty());
+        assertFalse(matching.findCandidates(requestId).missingDependencies().contains(MatchingDependency.SEARCH_ATTEMPTS));
+        assertEquals(1, proposals.getForRequest(requestId).currentCycle());
+        assertThrows(ProposalConflictException.class, () -> propose(1));
+        assertEquals(2, proposals.restartSearch(requestId, 1, ProposalReason.AVAILABILITY_RECHECK));
+        assertThrows(ProposalConflictException.class, () -> propose(1));
+        ProposalView again = propose(2);
+        assertEquals(2, again.cycle());
+        var history = proposals.getForRequest(requestId);
+        assertEquals(List.of(ProposalStatus.DECLINED, ProposalStatus.PENDING), history.proposals().stream().map(value -> value.proposal().status()).toList());
+        assertEquals(List.of(1L, 2L), history.proposals().stream().map(value -> value.proposal().cycle()).toList());
+        assertEquals(RequestStatus.IN_ELABORAZIONE, requests.getForBanco(requestId).status());
+    }
+    @Test void withdrawHasNoAutomaticTimeoutAndRejectsEveryLateAnswer() {
+        ProposalView pending = propose(0);
+        assertEquals(ProposalStatus.PENDING, proposals.getProposal(pending.id()).status());
+        var withdrawn = proposals.withdraw(pending.id(), pending.version(), ProposalReason.NO_RESPONSE);
+        optB();
+        assertEquals(0, proposals.countPendingIncoming());
+        assertThrows(ProposalConflictException.class, () -> proposals.accept(pending.id(), pending.version()));
+        assertThrows(ProposalConflictException.class, () -> proposals.accept(withdrawn.id(), withdrawn.version()));
+        assertThrows(ProposalConflictException.class, () -> proposals.decline(withdrawn.id(), withdrawn.version(), ProposalReason.CANNOT_TAKE_ASSIGNMENT));
+        banco();
+        assertTrue(proposals.getForRequest(requestId).activeProposalId().isEmpty());
+        assertTrue(matching.findCandidates(requestId).candidates().isEmpty());
+    }
+    @Test void wrongActorsAndUnrecognizedOrganizationsCannotSendOrAnswer() {
+        ProposalView pending = propose(0);
+        assertThrows(AccessDeniedException.class, () -> proposals.accept(pending.id(), pending.version()));
+        optA();
+        assertThrows(AccessDeniedException.class, () -> propose(1));
+        assertThrows(AccessDeniedException.class, () -> proposals.withdraw(pending.id(), pending.version(), ProposalReason.NO_RESPONSE));
+        assertThrows(AccessDeniedException.class, () -> proposals.restartSearch(requestId, 1, ProposalReason.BANCO_REASSESSMENT));
+        assertThrows(ProposalNotFoundException.class, () -> proposals.accept(pending.id(), pending.version()));
+        assertThrows(ProposalNotFoundException.class, () -> proposals.decline(pending.id(), pending.version(), ProposalReason.CANNOT_TAKE_ASSIGNMENT));
+        when(actors.currentActor()).thenReturn(new AuthenticatedActor("unknown", ActorRole.OPT, Optional.of(UUID.randomUUID())));
+        assertThrows(AccessDeniedException.class, proposals::listIncoming);
+    }
+    @Test void partialSearchAndStaleCycleOrOfferRequireExplicitReviewBeforeAnyWrite() {
+        assertThrows(ProposalIntegrationException.class, () -> proposals.propose(requestId,
+                new ProposeCommand(offer.id(), offer.version(), 0, ProposalSelectionReason.FOLLOW_RECOMMENDATION, false)));
+        assertThrows(ProposalConflictException.class, () -> proposals.propose(requestId,
+                new ProposeCommand(offer.id(), offer.version() + 1, 0, ProposalSelectionReason.FOLLOW_RECOMMENDATION, true)));
+        assertThrows(ProposalConflictException.class, () -> propose(1));
+        assertThrows(ProposalConflictException.class, () -> proposals.propose(requestId,
+                new ProposeCommand(UUID.randomUUID(), 0, 0, ProposalSelectionReason.FOLLOW_RECOMMENDATION, true)));
+        var history = proposals.getForRequest(requestId);
+        assertTrue(history.proposals().isEmpty()); assertEquals(0, history.currentCycle()); assertEquals(2, history.events().size());
+    }
+    @Test void choosingOutsideOrderRequiresExplicitReasonAndStoresItOnlyForBanco() {
+        optA(); var pendingA = offers.submitOffer(offerCommand(9, 12));
+        banco(); offers.approve(pendingA.id(), pendingA.version());
+        assertEquals(DemoOrganizationIds.OPT_A, matching.findCandidates(requestId).candidates().getFirst().provider().id());
+        assertThrows(ProposalConflictException.class, () -> propose(0));
+        var selected = proposals.propose(requestId, new ProposeCommand(offer.id(), offer.version(), 0,
+                ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, true));
+        var decision = proposals.getForRequest(requestId).proposals().getFirst();
+        assertEquals(2, decision.selectedRank());
+        assertEquals(ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, decision.selectionReason());
+        optB(); assertTrue(proposals.getProposalHistory(selected.id()).getFirst().reasonCode().isEmpty());
+    }
+    @Test void anOfferChangedAfterProposalCannotBeAcceptedUsingOldTerms() {
+        ProposalView pending = propose(0);
+        optB(); var changed = offers.updateMine(offer.id(), offer.version(), offerCommand(14, 16));
+        assertThrows(ProposalConflictException.class, () -> proposals.accept(pending.id(), pending.version()));
+        banco(); offer = offers.approve(changed.id(), changed.version());
+        optB(); assertThrows(ProposalConflictException.class, () -> proposals.accept(pending.id(), pending.version()));
+        banco(); proposals.withdraw(pending.id(), pending.version(), ProposalReason.OFFER_CHANGED);
+        proposals.restartSearch(requestId, 1, ProposalReason.AVAILABILITY_RECHECK);
+        var renewed = propose(2);
+        optB(); assertEquals(ProposalStatus.ACCEPTED, proposals.accept(renewed.id(), renewed.version()).status());
+    }
+    @Test void invalidReasonsAndUnapprovedOffersCannotBeUsed() {
+        optA(); var unapproved = offers.submitOffer(offerCommand(9, 12));
+        banco();
+        assertThrows(ProposalConflictException.class, () -> proposals.propose(requestId,
+                new ProposeCommand(unapproved.id(), unapproved.version(), 0, ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, true)));
+        ProposalView pending = propose(0);
+        assertThrows(IllegalArgumentException.class, () -> proposals.withdraw(pending.id(), pending.version(), null));
+        optB();
+        assertThrows(IllegalArgumentException.class, () -> proposals.decline(pending.id(), pending.version(), null));
+        assertThrows(IllegalArgumentException.class, () -> proposals.decline(pending.id(), pending.version(), ProposalReason.REQUEST_COMPLETED));
+        assertEquals(ProposalStatus.PENDING, proposals.getProposal(pending.id()).status());
+    }
+    private ProposalView propose(long cycle) {
+        return proposals.propose(requestId, new ProposeCommand(offer.id(), offer.version(), cycle, ProposalSelectionReason.FOLLOW_RECOMMENDATION, true));
+    }
+    private ProviderOfferCommand offerCommand(int start, int end) {
+        return new ProviderOfferCommand(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT, Set.of(DeliveryMode.REMOTE), null,
+                List.of(new WeeklyAvailability(DayOfWeek.MONDAY, LocalTime.of(start, 0), LocalTime.of(end, 0))), List.of());
+    }
+    private void optA() { opt(DemoOrganizationIds.OPT_A); }
+    private void optB() { opt(DemoOrganizationIds.OPT_B); }
+    private void opt(UUID id) { when(actors.currentActor()).thenReturn(new AuthenticatedActor("opt-" + id, ActorRole.OPT, Optional.of(id))); }
+    private void banco() { when(actors.currentActor()).thenReturn(new AuthenticatedActor("banco", ActorRole.BANCO, Optional.empty())); }
+}

@@ -103,7 +103,7 @@ class JpaServiceRequestRepositoryAdapterTest {
     }
 
     @Test
-    void thirtyPersistedSamplesContainOnlyWalkingSkeletonColumns() {
+    void thirtyHistoricalSamplesArePreservedWithOnlyCatalogReferenceAdded() {
         for (int index = 0; index < 30; index++) {
             repository.save(ServiceRequest.create(
                     UUID.randomUUID(),
@@ -126,6 +126,7 @@ class JpaServiceRequestRepositoryAdapterTest {
                                 "ID",
                                 "ORGANIZATION_ID",
                                 "MISURA_RICHIESTA",
+                                "MEASURE_ID",
                                 "STATUS",
                                 "CREATED_AT",
                                 "UPDATED_AT"),

@@ -4,6 +4,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import it.picus.catalog.api.MeasureLookup;
+import it.picus.catalog.api.MeasureUnavailableException;
+import it.picus.catalog.api.MeasureView;
+
 import it.picus.identity.api.ActorRole;
 import it.picus.identity.api.AuthenticatedActor;
 import it.picus.identity.api.CurrentActorProvider;
@@ -12,6 +16,9 @@ import it.picus.requests.api.RequestUseCases;
 import it.picus.requests.api.RequestView;
 import it.picus.requests.domain.ServiceRequest;
 import it.picus.requests.domain.ServiceRequestRepository;
+import it.picus.requests.domain.RequestEvent;
+import it.picus.requests.domain.RequestEventRepository;
+import it.picus.requests.api.RequestEventType;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,26 +29,56 @@ public class RequestService implements RequestUseCases {
     private final ServiceRequestRepository repository;
     private final CurrentActorProvider currentActorProvider;
     private final OrganizationLookup organizationLookup;
+    private final MeasureLookup measureLookup;
+    private final RequestEventRepository events;
 
     public RequestService(
             ServiceRequestRepository repository,
             CurrentActorProvider currentActorProvider,
-            OrganizationLookup organizationLookup) {
+            OrganizationLookup organizationLookup,
+            MeasureLookup measureLookup,
+            RequestEventRepository events) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.currentActorProvider = Objects.requireNonNull(currentActorProvider, "currentActorProvider");
         this.organizationLookup = Objects.requireNonNull(organizationLookup, "organizationLookup");
+        this.measureLookup = Objects.requireNonNull(measureLookup, "measureLookup");
+        this.events = Objects.requireNonNull(events, "events");
     }
 
     @Override
     @Transactional
     public UUID submitRequest(String misuraRichiesta) {
+        UUID organizationId = requireKnownOpt();
+        MeasureView measure = measureLookup.findByName(misuraRichiesta)
+                .filter(MeasureView::active).orElseThrow(MeasureUnavailableException::new);
+        return saveNewRequest(organizationId, measure);
+    }
+
+    @Override
+    @Transactional
+    public UUID submitRequestForMeasure(UUID measureId) {
+        UUID organizationId = requireKnownOpt();
+        if (measureId == null) throw new MeasureUnavailableException();
+        MeasureView measure = measureLookup.findById(measureId)
+                .filter(MeasureView::active).orElseThrow(MeasureUnavailableException::new);
+        return saveNewRequest(organizationId, measure);
+    }
+
+    private UUID requireKnownOpt() {
         UUID organizationId = currentOptOrganizationId();
         if (!organizationLookup.existsById(organizationId)) {
             throw new AccessDeniedException("Organizzazione OPT non riconosciuta");
         }
 
-        ServiceRequest request = ServiceRequest.create(organizationId, misuraRichiesta);
-        return repository.save(request).getId();
+        return organizationId;
+    }
+
+    private UUID saveNewRequest(UUID organizationId, MeasureView measure) {
+        ServiceRequest request = ServiceRequest.createForMeasure(organizationId, measure.id(), measure.name());
+        UUID id = repository.save(request).getId();
+        AuthenticatedActor actor = currentActor();
+        events.append(RequestEvent.create(id, RequestEventType.REQUEST_SUBMITTED, id, actor.username(), actor.role().name(), request.getCreatedAt(), null));
+        return id;
     }
 
     @Override
@@ -82,11 +119,12 @@ public class RequestService implements RequestUseCases {
     @Transactional
     public void startProcessing(UUID id) {
         Objects.requireNonNull(id, "id");
-        requireBanco();
-        ServiceRequest request = repository.findById(id)
+        AuthenticatedActor actor = requireBanco();
+        ServiceRequest request = repository.findByIdForUpdate(id)
                 .orElseThrow(() -> new RequestNotFoundException(id));
         request.startProcessing();
         repository.save(request);
+        events.append(RequestEvent.create(id, RequestEventType.PROCESSING_STARTED, id, actor.username(), actor.role().name(), request.getUpdatedAt(), null));
     }
 
     private UUID currentOptOrganizationId() {
@@ -98,22 +136,25 @@ public class RequestService implements RequestUseCases {
                 .orElseThrow(() -> new AccessDeniedException("Identita OPT senza organizzazione"));
     }
 
-    private void requireBanco() {
-        if (currentActor().role() != ActorRole.BANCO) {
+    private AuthenticatedActor requireBanco() {
+        AuthenticatedActor actor = currentActor();
+        if (actor.role() != ActorRole.BANCO) {
             throw new AccessDeniedException("Operazione consentita soltanto al Banco");
         }
+        return actor;
     }
 
     private AuthenticatedActor currentActor() {
         return Objects.requireNonNull(currentActorProvider.currentActor(), "currentActor");
     }
 
-    private static RequestView toView(ServiceRequest request) {
+    static RequestView toView(ServiceRequest request) {
         return new RequestView(
                 request.getId(),
                 request.getOrganizationId(),
                 request.getMisuraRichiesta(),
                 request.getStatus(),
-                request.getCreatedAt());
+                request.getCreatedAt(),
+                request.getMeasureId());
     }
 }

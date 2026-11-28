@@ -183,6 +183,14 @@ The initial request status is:
 DA_VALUTARE
 ```
 
+The development catalog is now persisted and initially contains
+`Sostegno psicologico`, `Sostegno scolastico` and `Orientamento ai servizi`.
+Only active measures appear in the form. Names, descriptions and remote
+compatibility are demonstration data, pending confirmation of the official catalog.
+Set `picus.catalog.demo-enabled=false` to prevent seeding missing demo records;
+existing records are retained. Restarting does not overwrite Banco catalog edits.
+See [G2 catalog integration](docs/G2-STEP-02-CATALOG.md) for services and schema changes.
+
 The request organization is derived from the authenticated user.
 
 ### Step 3 — Login as BANCO
