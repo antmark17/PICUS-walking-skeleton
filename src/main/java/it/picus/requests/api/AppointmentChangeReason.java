@@ -1,0 +1,3 @@
+package it.picus.requests.api;
+
+public enum AppointmentChangeReason { SCHEDULE_ISSUE, LOCATION_OR_CONTACT_ISSUE, PROVIDER_UNAVAILABLE, OPT_WITHDRAWAL, BANCO_OPERATIONAL_REVIEW }

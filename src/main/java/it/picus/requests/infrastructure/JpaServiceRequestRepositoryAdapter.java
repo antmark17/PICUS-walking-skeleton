@@ -7,11 +7,17 @@ import java.util.UUID;
 import it.picus.requests.domain.ServiceRequest;
 import it.picus.requests.domain.ServiceRequestRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.LockModeType;
 
 @Repository
 public class JpaServiceRequestRepositoryAdapter implements ServiceRequestRepository {
     private final SpringDataServiceRequestRepository repository;
     private final ServiceRequestMapper mapper;
+    @PersistenceContext private EntityManager entityManager;
 
     public JpaServiceRequestRepositoryAdapter(
             SpringDataServiceRequestRepository repository,
@@ -29,6 +35,15 @@ public class JpaServiceRequestRepositoryAdapter implements ServiceRequestReposit
     @Override
     public Optional<ServiceRequest> findById(UUID id) {
         return repository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<ServiceRequest> findByIdForUpdate(UUID id) {
+        return repository.findLocked(id).map(entity -> {
+            entityManager.refresh(entity, LockModeType.PESSIMISTIC_WRITE);
+            return mapper.toDomain(entity);
+        });
     }
 
     @Override

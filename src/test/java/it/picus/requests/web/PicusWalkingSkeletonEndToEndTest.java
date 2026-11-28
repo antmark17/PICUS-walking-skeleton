@@ -59,7 +59,7 @@ class PicusWalkingSkeletonEndToEndTest {
         MvcResult create = mvc.perform(post("/opt/requests")
                         .session(optA)
                         .with(csrf())
-                        .param("misuraRichiesta", "Misura A"))
+                        .param("misuraRichiesta", "Sostegno psicologico"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
 
@@ -73,7 +73,7 @@ class PicusWalkingSkeletonEndToEndTest {
 
         mvc.perform(get(OPT_DETAIL_PREFIX + id).session(optA))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Misura A")))
+                .andExpect(content().string(containsString("Sostegno psicologico")))
                 .andExpect(content().string(containsString("Da valutare")));
 
         // Banco: vede la richiesta e ne avvia davvero l'elaborazione.
