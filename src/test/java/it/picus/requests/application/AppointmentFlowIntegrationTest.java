@@ -137,4 +137,51 @@ class AppointmentFlowIntegrationTest extends AbstractAppointmentScenario {
         assertThrows(AppointmentNotFoundException.class, () -> appointments.signalChange(published.id(), published.version(), AppointmentChangeType.CANCEL, AppointmentChangeReason.OPT_WITHDRAWAL));
         assertTrue(appointments.listPublishedMine().isEmpty());
     }
+
+    @Test void reschedulingPendingAppointmentPreservesPredecessor() {
+        var created = create(first, remote(10, 11)).appointment();
+
+        optB();
+        var change = appointments.signalChange(
+                created.id(),
+                created.version(),
+                AppointmentChangeType.RESCHEDULE,
+                AppointmentChangeReason.SCHEDULE_ISSUE);
+
+        banco();
+
+        var revised = appointments.reviseForChange(
+                change.id(),
+                change.version(),
+                created.version(),
+                remote(14, 15)).appointment();
+
+        assertNotEquals(created.id(), revised.id());
+        assertEquals(created.id(), revised.predecessorId().orElseThrow());
+
+        var previous = appointments.getForBanco(created.id()).appointment();
+
+        assertEquals(AppointmentStatus.SUPERSEDED, previous.status());
+        assertEquals(created.details(), previous.details());
+        assertEquals(AppointmentStatus.PENDING_CONFIRMATION, revised.status());
+        assertEquals(LocalTime.of(14, 0), revised.details().startTime());
+
+        assertEquals(AppointmentChangeStatus.RESOLVED,
+                appointments.listChangesForBanco(created.id()).getFirst().status());
+
+        assertThrows(AppointmentConflictException.class,
+                () -> create(first, remote(15, 16)));
+
+        assertThrows(AppointmentConflictException.class,
+                () -> appointments.publish(revised.id(), revised.version()));
+
+        optB();
+        var confirmed = appointments.confirm(revised.id(), revised.version());
+
+        banco();
+        var published = appointments.publish(
+                confirmed.id(), confirmed.version()).appointment();
+
+        assertEquals(AppointmentStatus.PUBLISHED, published.status());
+    }
 }

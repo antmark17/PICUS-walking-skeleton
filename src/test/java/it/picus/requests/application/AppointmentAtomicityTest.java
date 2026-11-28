@@ -61,4 +61,55 @@ class AppointmentAtomicityTest extends AbstractAppointmentScenario {
         JpaRequestEventRepositoryAdapter target = AopTestUtils.getUltimateTargetObject(events);
         doThrow(new DataAccessResourceFailureException("Errore audit simulato nel test")).when(target).append(any());
     }
+
+    @Test void failureOnDraftReschedulingPreservesOriginalAppointment() {
+        var pending = create(first, remote(10, 11)).appointment();
+
+        optB();
+        var change = appointments.signalChange(
+                pending.id(),
+                pending.version(),
+                AppointmentChangeType.RESCHEDULE,
+                AppointmentChangeReason.SCHEDULE_ISSUE);
+
+        banco();
+        int count = proposals.getForRequest(first.requestId()).events().size();
+
+        JpaRequestEventRepositoryAdapter target =
+                AopTestUtils.getUltimateTargetObject(events);
+
+        doAnswer(call -> {
+            it.picus.requests.domain.RequestEvent event = call.getArgument(0);
+
+            if (event.type() == RequestEventType.APPOINTMENT_CHANGE_RESOLVED) {
+                throw new DataAccessResourceFailureException(
+                        "Errore audit simulato nel test");
+            }
+
+            return call.callRealMethod();
+        }).when(target).append(any());
+
+        assertThrows(DataAccessResourceFailureException.class,
+                () -> appointments.reviseForChange(
+                        change.id(),
+                        change.version(),
+                        pending.version(),
+                        remote(12, 13)));
+
+        var original = appointments.getForBanco(pending.id()).appointment();
+
+        assertEquals(AppointmentStatus.PENDING_CONFIRMATION, original.status());
+        assertEquals(pending.details(), original.details());
+        assertEquals(pending.version(), original.version());
+
+        assertEquals(1, appointments.listForBanco().stream()
+                .filter(a -> a.requestId().equals(first.requestId()))
+                .count());
+
+        assertEquals(AppointmentChangeStatus.OPEN,
+                appointments.listChangesForBanco(pending.id()).getFirst().status());
+
+        assertEquals(count,
+                proposals.getForRequest(first.requestId()).events().size());
+    }
 }

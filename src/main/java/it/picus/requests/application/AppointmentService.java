@@ -85,7 +85,7 @@ public class AppointmentService implements AppointmentUseCases {
         var change = lockChange(changeId, changeVersion);
         if (change.status() != AppointmentChangeStatus.OPEN || change.type() != AppointmentChangeType.RESCHEDULE) throw new AppointmentConflictException("Segnalazione non compatibile con la revisione dei dettagli");
         if (locked.appointment().details().equals(details)) throw new IllegalArgumentException("Nessun dettaglio modificato: usare il rigetto motivato");
-        var revised = revise(locked, details, actor);
+        var revised = revise(locked, details, actor, true);
         saveChange(change.decide(AppointmentChangeStatus.RESOLVED, ChangeDecisionReason.DETAILS_REVISED, clock.instant()),
                 RequestEventType.APPOINTMENT_CHANGE_RESOLVED, actor);
         return queries.result(revised);
@@ -108,12 +108,16 @@ public class AppointmentService implements AppointmentUseCases {
     @Override public List<AppointmentChangeView> listMyChanges(UUID id) { return queries.listMyChanges(id); }
 
     private Appointment revise(Locked locked, AppointmentDetails details, AuthenticatedActor actor) {
+        return revise(locked, details, actor, false);
+    }
+
+    private Appointment revise(Locked locked, AppointmentDetails details, AuthenticatedActor actor, boolean forceReplacement) {
         if (details == null) throw new IllegalArgumentException("Dettagli obbligatori");
         Appointment current = locked.appointment();
         if (!current.active()) throw new AppointmentConflictException("Appuntamento sostituito o non piu attivo");
         var validated = validate(locked.request(), locked.assignment(), details);
         if (current.details().equals(details)) return current;
-        if (current.status() == AppointmentStatus.PENDING_CONFIRMATION) {
+        if (current.status() == AppointmentStatus.PENDING_CONFIRMATION && !forceReplacement) {
             return save(current.editPending(details, validated.municipalityName(), validated.offerVersion()), RequestEventType.APPOINTMENT_DETAILS_UPDATED, actor);
         }
         Appointment next = Appointment.create(locked.request(), locked.assignment(), details, validated.municipalityName(),
