@@ -22,4 +22,16 @@ public record ReportActivityDto(
         BeneficiaryType beneficiaryType
 
 ) {
+
+    public boolean hasKnownDuration() {
+
+        return endTime != null;
+    }
+
+    public boolean requiresEndTimeCompletion() {
+
+        return origin == ActivityOrigin.PICUS
+
+                && endTime == null;
+    }
 }

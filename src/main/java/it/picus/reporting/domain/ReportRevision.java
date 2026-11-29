@@ -66,12 +66,14 @@ public record ReportRevision(
 
         for (ReportActivity activity : activities) {
 
-            if (!reportId.equals(activity.reportId())) {
+                if (!reportId.equals(activity.reportId())) {
 
-                throw new IllegalArgumentException(
-                        "Attivita' appartenente a un'altra scheda"
-                );
+                    throw new IllegalArgumentException(
+                            "Attivita' appartenente a un'altra scheda"
+                    );
+                }
+
+                activity.validateForSubmission();
             }
-        }
     }
 }

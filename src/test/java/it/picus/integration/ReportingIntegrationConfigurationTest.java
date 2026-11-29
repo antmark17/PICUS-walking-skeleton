@@ -62,6 +62,7 @@ class ReportingIntegrationConfigurationTest {
         assertEquals(Optional.of("Comune A"), item.municipality());
         assertEquals(Optional.of(opt), item.requestingOptId());
         assertTrue(item.endTime().isEmpty());
+        assertTrue(item.isImportableInDraft());
         assertFalse(item.hasRequiredDetails());
         verify(requests).listForOperator(op, day, day.plusDays(1));
         assertThrows(IllegalArgumentException.class, () -> lookup.listForOperator(op, day, day.minusDays(1)));
