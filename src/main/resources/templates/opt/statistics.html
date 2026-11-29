@@ -19,25 +19,24 @@
 <form class="g3-form g3-opt-stat-filters" method="get" th:action="@{/opt/statistics}" data-opt-stat-filter>
 <div class="g3-fields g3-opt-stat-period"><label>Anno<input name="year" type="number" min="1" max="9999" th:value="${statsForm.year()}" required></label>
 <label>Trimestre<select name="quarter"><option th:each="q : ${#numbers.sequence(1,4)}" th:value="${q}" th:text="|${q}° trimestre|" th:selected="${q.toString() == statsForm.quarter()}"></option></select></label>
-<label>Misura<select name="measureId"><option value="">Tutte le misure</option><option th:each="entry : ${measureNames}" th:value="${entry.key}" th:text="${entry.value}" th:selected="${entry.key.toString() == statsForm.measureId()}"></option></select></label></div>
+<label>Misura<select name="measureId"><option value="">Tutte le misure</option><option th:each="entry : ${measureNames}" th:value="${entry.key}" th:text="${eligibleMeasureNames.containsKey(entry.key) ? entry.value : entry.value + ' · non rendicontabile'}" th:selected="${entry.key.toString() == statsForm.measureId()}"></option></select></label></div>
 <button class="secondary-button" type="submit" data-opt-filter-submit>Filtra</button>
-<button class="primary-button g3-opt-compile" type="submit" name="compile" value="true" data-opt-compile th:disabled="${!statisticsAvailable or #strings.isEmpty(statsForm.measureId())}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m16 3 5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15Z"/></svg>Compila / aggiorna conteggi</button></form>
+<button class="primary-button g3-opt-compile" type="submit" name="compile" value="true" data-opt-compile th:disabled="${!canCompile}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m16 3 5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15Z"/></svg>Compila / aggiorna conteggi</button></form>
+<p class="g3-muted" role="status" th:if="${statisticsAvailable and !#strings.isEmpty(statsForm.measureId()) and !canCompile}">La misura non è rendicontabile nel periodo selezionato. Scegli un altro trimestre o misura.</p>
 <div class="g3-stack"><p class="g3-empty" th:if="${#lists.isEmpty(statisticsRows)}">Nessun conteggio salvato per i filtri selezionati.</p>
 <article class="g3-item" th:each="r : ${statisticsRows}"><h3 th:text="|${measureNames[r.measureId()]} · T${r.quarter()} ${r.year()}|"></h3><p th:text="|Beneficiari unici: ${r.statistics().totalDistinctBeneficiaries()}|"></p><a th:href="@{/opt/statistics/{id}(id=${r.id()})}" class="secondary-button">Consulta o modifica</a></article></div>
 </section></div>
-<section class="dashboard-panel" th:if="${showEditor}" id="opt-stat-editor"><h2>Compila / aggiorna conteggi</h2><p class="g3-muted">Le categorie possono sovrapporsi.</p>
+<section class="dashboard-panel" th:if="${showEditor and canCompile}" id="opt-stat-editor"><h2>Compila / aggiorna conteggi</h2><p class="g3-muted">Le categorie possono sovrapporsi.</p>
 <form class="g3-form" method="post" th:action="@{/opt/statistics}"><input type="hidden" name="expectedVersion" th:value="${statsForm.expectedVersion()}">
 <div class="g3-fields">
-<label th:if="${statsForm.expectedVersion().isEmpty()}">Misura<select name="measureId" required><option value="">Seleziona</option><option th:each="entry : ${measureNames}" th:value="${entry.key}" th:text="${entry.value}" th:selected="${entry.key.toString() == statsForm.measureId()}"></option></select>
-</label>
-<div th:unless="${statsForm.expectedVersion().isEmpty()}">
+<div>
 <p>Misura della registrazione</p>
 <p th:text="${selectedMeasureName}">
 </p><input type="hidden" name="measureId" th:value="${statsForm.measureId()}">
 </div>
-<label>Anno<input name="year" th:readonly="${!statsForm.expectedVersion().isEmpty()}" type="number" min="1" max="9999" th:value="${statsForm.year()}" required>
+<label>Anno<input name="year" readonly type="number" min="1" max="9999" th:value="${statsForm.year()}" required>
 </label>
-<label>Trimestre<input name="quarter" th:readonly="${!statsForm.expectedVersion().isEmpty()}" type="number" min="1" max="4" th:value="${statsForm.quarter()}" required>
+<label>Trimestre<input name="quarter" readonly type="number" min="1" max="4" th:value="${statsForm.quarter()}" required>
 </label>
 </div>
 <div class="g3-fields">
@@ -59,7 +58,7 @@
 </label>
 <label>Nuclei familiari (facoltativo)<input type="number" min="0" step="1" name="familyUnits" th:value="${statsForm.familyUnits()}" >
 </label>
-</div><div class="g3-inline"><a class="secondary-button" th:href="@{/opt/statistics(year=${statsForm.year()},quarter=${statsForm.quarter()},measureId=${statsForm.measureId()})}">Annulla</a><button class="primary-button" th:disabled="${!statisticsAvailable}">Salva conteggi</button></div>
+</div><div class="g3-inline"><a class="secondary-button" th:href="@{/opt/statistics(year=${statsForm.year()},quarter=${statsForm.quarter()},measureId=${statsForm.measureId()})}">Annulla</a><button class="primary-button" th:disabled="${!canCompile}">Salva conteggi</button></div>
 </form>
 </section>
 </div>

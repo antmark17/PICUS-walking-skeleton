@@ -55,6 +55,7 @@ public class BancoReportsController {
         var all=stats.listForBanco(new OptStatisticsFilter(y,q,null,null));
         var rows=all.stream().filter(r->organizationId==null||r.organizationId().equals(organizationId)).filter(r->measureId==null||r.measureId().equals(measureId)).toList();
         var names=new LinkedHashMap<UUID,String>();var measureNames=new LinkedHashMap<UUID,String>();catalog.listForBanco().forEach(m->measureNames.put(m.id(),m.name()));
+        organizations.listKnown().forEach(o->names.put(o.id(),o.name()));
         all.forEach(r->{names.putIfAbsent(r.organizationId(),organizations.lookup(r.organizationId()).map(o->o.name()).orElse(r.organizationId().toString()));measureNames.putIfAbsent(r.measureId(),measures.findById(r.measureId()).map(m->m.name()).orElse(r.measureId().toString()));});
         model.addAttribute("rows",rows);model.addAttribute("organizationNames",names);model.addAttribute("measureNames",measureNames);model.addAttribute("year",y);model.addAttribute("quarter",q);model.addAttribute("organizationId",organizationId);model.addAttribute("measureId",measureId);ReportWebSupport.account(model,principal);return "banco/reports/opt-statistics";
     }

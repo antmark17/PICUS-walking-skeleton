@@ -1,6 +1,7 @@
 
 package it.picus.organizations.api;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -11,6 +12,11 @@ import java.util.UUID;
 public interface OrganizationLookup {
 
     boolean existsById(UUID organizationId);
+
+    /** Enumerazione delle organizzazioni note al registro; compatibile con i lookup di test. */
+    default List<OrganizationSummary> listKnown() {
+        return List.of();
+    }
 
     default Optional<OrganizationSummary> lookup(
             UUID organizationId

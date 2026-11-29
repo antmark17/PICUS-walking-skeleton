@@ -1,6 +1,8 @@
 package it.picus.requests.web;
 
 import it.picus.catalog.api.MeasureLookup;
+import it.picus.identity.api.CurrentActorProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import it.picus.providers.api.ProviderOfferUseCases;
 import it.picus.reporting.api.*;
 import java.security.Principal;
@@ -22,9 +24,11 @@ public class OptStatisticsController {
     private final MeasureLookup catalog;
     private final ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures;
     private final ObjectProvider<OptMeasureEligibilityLookup> eligibility;
+    private final CurrentActorProvider actors;
+    private final Clock clock;
     public OptStatisticsController(OptStatisticsUseCases statistics,ProviderOfferUseCases offers,MeasureLookup catalog,
-            ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures,ObjectProvider<OptMeasureEligibilityLookup> eligibility){
-        this.statistics=statistics;this.offers=offers;this.catalog=catalog;this.reportingMeasures=reportingMeasures;this.eligibility=eligibility;
+            ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures,ObjectProvider<OptMeasureEligibilityLookup> eligibility,CurrentActorProvider actors,@Qualifier("reportingClock") Clock clock){
+        this.statistics=statistics;this.offers=offers;this.catalog=catalog;this.reportingMeasures=reportingMeasures;this.eligibility=eligibility;this.actors=actors;this.clock=clock;
     }
     @GetMapping
     public String list(@RequestParam(name="year",required=false) Integer year,
@@ -32,7 +36,7 @@ public class OptStatisticsController {
             @RequestParam(name="measureId",defaultValue="") String measureId,
             @RequestParam(name="compile",defaultValue="false") boolean compile,
             Model model,Principal principal){
-        var today=LocalDate.now(ZoneId.of("Europe/Rome"));
+        var today=LocalDate.now(clock.withZone(ZoneId.of("Europe/Rome")));
         int y=year==null?today.getYear():year;
         int q=quarter==null?(today.getMonthValue()-1)/3+1:quarter;
         if(y<1||y>9999||q<1||q>4)throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,"Periodo non valido");
@@ -67,6 +71,20 @@ public class OptStatisticsController {
         var rows=statistics.listMine();var options=new LinkedHashMap<UUID,String>();
         offers.listMine().forEach(o->catalog.findById(o.measureId()).ifPresent(m->options.put(m.id(),m.name())));
         rows.forEach(r->options.putIfAbsent(r.measureId(),catalog.findById(r.measureId()).map(m->m.name()).orElse(r.measureId().toString())));
+        var eligibleOptions=new LinkedHashMap<UUID,String>();
+        if(available()) {
+            var organizationId=actors.currentActor().organizationId().orElseThrow();
+            try {
+                int year=Integer.parseInt(data.year()),quarter=Integer.parseInt(data.quarter());
+                if(year>=1&&year<=9999&&quarter>=1&&quarter<=4 && !LocalDate.of(year,(quarter-1)*3+1,1).isAfter(LocalDate.now(clock.withZone(ZoneId.of("Europe/Rome"))))) {
+                    var lookup=eligibility.getIfAvailable();
+                    options.forEach((id,name)->{if(lookup.isReportable(organizationId,id,year,quarter))eligibleOptions.put(id,name);});
+                }
+            } catch(NumberFormatException ignored) { /* Il form conserva i valori non validi e non abilita la compilazione. */ }
+        }
+        boolean canCompile=eligibleOptions.keySet().stream().anyMatch(id->id.toString().equals(data.measureId()));
+        model.addAttribute("eligibleMeasureNames",eligibleOptions);
+        model.addAttribute("canCompile",canCompile);
         model.addAttribute("statisticsRows",rows.stream().filter(r->Integer.toString(r.year()).equals(data.year())&&Integer.toString(r.quarter()).equals(data.quarter())&&(data.measureId().isBlank()||r.measureId().toString().equals(data.measureId()))).toList());
         model.addAttribute("showEditor",showEditor);model.addAttribute("measureNames",options);model.addAttribute("statsForm",data);
         model.addAttribute("selectedMeasureName",options.entrySet().stream().filter(e->e.getKey().toString().equals(data.measureId())).map(Map.Entry::getValue).findFirst().orElse(data.measureId()));

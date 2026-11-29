@@ -671,6 +671,16 @@ class OptHistoricalEligibilityIntegrationTest {
                         "measureNames",
                         hasKey(measure.id())));
 
+        // La compilazione segue l'idoneita storica, non lo stato corrente.
+        mvc.perform(get("/opt/statistics").with(user("opt-test").roles("OPT"))
+                        .param("year", "2026").param("quarter", "3")
+                        .param("measureId", measure.id().toString()).param("compile", "true"))
+                .andExpect(status().isOk()).andExpect(model().attribute("canCompile", true));
+        mvc.perform(get("/opt/statistics").with(user("opt-test").roles("OPT"))
+                        .param("year", "2026").param("quarter", "4")
+                        .param("measureId", measure.id().toString()).param("compile", "true"))
+                .andExpect(status().isOk()).andExpect(model().attribute("canCompile", false));
+
         // Salvataggio relativo al Q3, nonostante
         // la misura sia attualmente disattivata.
 

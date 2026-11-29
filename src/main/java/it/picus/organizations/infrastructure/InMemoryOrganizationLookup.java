@@ -8,6 +8,8 @@ import it.picus.organizations.domain.Organization;
 
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,6 +37,14 @@ public final class InMemoryOrganizationLookup
                             "OPT B"
                     )
             );
+
+    @Override
+    public List<OrganizationSummary> listKnown() {
+        return organizations.values().stream()
+                .map(o -> new OrganizationSummary(o.id(), o.name()))
+                .sorted(Comparator.comparing(OrganizationSummary::name).thenComparing(OrganizationSummary::id))
+                .toList();
+    }
 
     @Override
     public boolean existsById(UUID organizationId) {
