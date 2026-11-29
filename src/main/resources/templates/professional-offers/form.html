@@ -4,7 +4,7 @@
 </head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-<div class="content g3-offer-refined dashboard-content g3-stack">
+<div class="content g3-offer-refined g3-professional-review dashboard-content g3-stack">
 <div class="page-heading">
 <h1 th:text="${offer == null ? (banco ? 'Nuova offerta PICUS remoto' : 'Nuova offerta professionale') : 'Dettaglio offerta professionale'}"></h1><p>Misura, modalità e disponibilità settimanale.</p>
 </div>
@@ -12,16 +12,35 @@
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
-<section class="dashboard-panel"><a class="secondary-button g3-offer-back" th:href="@{${basePath}}">Torna alle offerte</a>
-<form method="post" class="g3-form" th:action="@{${basePath + (offer == null ? '/new' : '/' + offer.id())}}"><input type="hidden" name="version" th:value="${formData.version()}">
+<div class="g3-professional-back"><a class="secondary-button" th:href="@{${basePath}}">Torna alle offerte</a></div>
+<section class="dashboard-panel g3-professional-panel">
+  <div class="g3-professional-head" th:if="${offer != null}">
+    <div><h2 th:text="${measureName}">Misura</h2><p class="g3-muted" th:text="${banco ? operatorName : 'La tua offerta professionale'}"></p><p class="g3-muted" th:text="${offer.kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Professionista del programma'}"></p></div>
+    <span class="dashboard-status" th:attr="data-badge=${offer.status().name()}" th:text="${offer.status().name() == 'PENDING_APPROVAL' ? 'In attesa di approvazione' : offer.status().name() == 'APPROVED' ? 'Approvata' : offer.status().name() == 'REJECTED' ? 'Rifiutata' : 'Sospesa'}"></span>
+  </div>
+  <div class="g3-professional-summary" th:if="${offer != null and !editable}">
+    <dl class="g3-professional-facts">
+      <div><dt>Comune</dt><dd th:text="${municipalityName}"></dd></div>
+      <div><dt>Modalità</dt><dd><span th:each="m,s : ${offer.modes()}" th:text="|${m.name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}${s.last ? '' : ' · '}|"></span></dd></div>
+      <div><dt>Sede</dt><dd th:text="${offer.venue().orElse('Non indicata')}"></dd></div>
+    </dl>
+    <div class="g3-professional-availability"><h3>Disponibilità settimanale</h3>
+      <p class="g3-muted" th:if="${#lists.isEmpty(offer.availability())}">Nessun intervallo dichiarato.</p>
+      <ul class="g3-professional-slots" th:unless="${#lists.isEmpty(offer.availability())}"><li th:each="w : ${offer.availability()}"><span th:text="${w.day().name() == 'MONDAY' ? 'Lunedì' : w.day().name() == 'TUESDAY' ? 'Martedì' : w.day().name() == 'WEDNESDAY' ? 'Mercoledì' : w.day().name() == 'THURSDAY' ? 'Giovedì' : w.day().name() == 'FRIDAY' ? 'Venerdì' : w.day().name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></span><span class="g3-muted" th:text="|${w.start()} – ${w.end()}|"></span></li></ul>
+    </div>
+    <div class="g3-professional-availability"><h3>Eccezioni di indisponibilità</h3>
+      <p class="g3-muted" th:if="${#lists.isEmpty(offer.unavailability())}">Nessuna eccezione dichiarata.</p>
+      <ul class="g3-professional-slots" th:unless="${#lists.isEmpty(offer.unavailability())}"><li th:each="u : ${offer.unavailability()}" th:text="|${#temporals.format(u.from(),'dd/MM/yyyy HH:mm')} – ${#temporals.format(u.to(),'dd/MM/yyyy HH:mm')}|"></li></ul>
+    </div>
+  </div>
+<form th:if="${editable}" method="post" class="g3-form g3-professional-edit" th:action="@{${basePath + (offer == null ? '/new' : '/' + offer.id())}}"><input type="hidden" name="version" th:value="${formData.version()}">
 <label th:if="${banco and offer == null}">Operatore<select name="operatorId" required><option value="">Seleziona operatore</option><option th:each="o : ${operators}" th:value="${o.id()}" th:text="|${o.firstName()} ${o.lastName()}|" th:selected="${o.id().toString() == selectedOperatorId}"></option></select></label>
-<p th:if="${banco and offer != null}" th:text="|Operatore: ${operatorName}|"></p>
+
 <fieldset class="g3-form" th:disabled="${!editable}">
 <label th:if="${offer == null}">Misura<select name="measureId" required><option value="">Seleziona misura</option><option th:each="m : ${measures}" th:value="${m.id()}" th:text="${m.name()}" th:selected="${m.id().toString() == formData.measureId()}"></option></select>
 </label>
 <div th:if="${offer != null}">
-<p th:text="${measureName}">
-</p><input type="hidden" name="measureId" th:value="${formData.measureId()}">
+<input type="hidden" name="measureId" th:value="${formData.measureId()}">
 </div>
 <label th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Comune<select name="municipalityCode" required><option value="">Seleziona comune</option><option th:each="m : ${municipalities}" th:value="${m.code()}" th:text="${m.name()}" th:selected="${m.code() == municipalityCode}"></option></select></label>
 <p th:if="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Modalità esclusiva: da remoto (senza comune).</p>
@@ -72,18 +91,52 @@
 </template><button class="secondary-button" type="button" data-add th:if="${editable}">Aggiungi eccezione</button>
 </fieldset></fieldset><p class="g3-muted" th:if="${editable}">Dopo il salvataggio, l’offerta deve essere approvata dal Banco.</p><button class="primary-button" th:if="${editable}">Salva offerta</button>
 </form>
-<div th:if="${offer != null}" class="g3-stack">
-<p class="g3-muted" th:text="${offer.eligible() ? 'Candidabile nel matching' : 'Non candidabile nel matching'}"></p>
-<form th:if="${banco and offer.status().name() == 'PENDING_APPROVAL'}" method="post" class="g3-form" th:action="@{${basePath + '/' + offer.id() + '/decision'}}"><input type="hidden" name="version" th:value="${offer.version()}"><input type="hidden" name="operation" value="approve"><label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo l'approvazione</label><button class="primary-button">Approva</button></form>
-<form th:if="${banco and offer.status().name() == 'PENDING_APPROVAL'}" method="post" class="g3-form" th:action="@{${basePath + '/' + offer.id() + '/decision'}}"><input type="hidden" name="version" th:value="${offer.version()}"><input type="hidden" name="operation" value="reject"><label>Motivo<select name="reason" required><option value="">Seleziona</option><option value="DETAILS_TO_REVIEW">Dati da rivedere</option><option value="CAPACITY_NOT_CONFIRMED">Capacità non confermata</option></select></label><label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo il rifiuto</label><button class="secondary-button">Rifiuta offerta</button></form>
-<form th:if="${offer.status().name() != 'SUSPENDED'}" method="post" class="g3-form" th:action="@{${basePath + '/' + offer.id() + '/decision'}}"><input type="hidden" name="version" th:value="${offer.version()}"><input type="hidden" name="operation" value="suspend"><label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo la sospensione dell'offerta</label><button class="secondary-button">Sospendi offerta</button></form>
-</div>
+  <footer class="g3-professional-footer" th:if="${offer != null}">
+    <p class="g3-muted" th:text="${offer.eligible() ? 'Candidabile nel matching' : 'Non candidabile nel matching'}"></p>
+    <div class="g3-professional-actions" th:if="${offer.status().name() != 'SUSPENDED'}">
+      <button type="button" class="secondary-button" data-open-dialog="professional-suspend">Sospendi offerta</button>
+      <button type="button" class="g3-destructive-button" data-open-dialog="professional-reject" th:if="${banco and offer.status().name() == 'PENDING_APPROVAL'}">Rifiuta offerta</button>
+      <button type="button" class="primary-button" data-open-dialog="professional-approve" th:if="${banco and offer.status().name() == 'PENDING_APPROVAL'}">Approva</button>
+    </div>
+  </footer>
 </section>
-<section class="dashboard-panel" th:if="${offer != null}">
-<h2>Storico offerta</h2>
-<p th:each="e : ${history}" th:text="|${e.occurredAt()} · ${e.status()} · ${e.reason().orElse(null)}|">
-</p>
+<section class="dashboard-panel g3-professional-panel" th:if="${offer != null}">
+  <h2>Storico offerta</h2>
+  <p class="g3-muted" th:if="${#lists.isEmpty(history)}">Nessun evento registrato.</p>
+  <ul class="g3-professional-history" th:unless="${#lists.isEmpty(history)}">
+    <li th:each="e : ${history}">
+      <div><strong th:text="${e.status().name() == 'PENDING_APPROVAL' ? 'In attesa di approvazione' : e.status().name() == 'APPROVED' ? 'Approvata' : e.status().name() == 'REJECTED' ? 'Rifiutata' : 'Sospesa'}"></strong>
+      <span class="g3-muted" th:if="${e.reason().isPresent()}" th:text="${e.reason().get().name() == 'DETAILS_TO_REVIEW' ? 'Dati da rivedere' : e.reason().get().name() == 'CAPACITY_NOT_CONFIRMED' ? 'Capacità non confermata' : e.reason().get().name() == 'BANCO_SUSPENSION' ? 'Sospensione del Banco' : 'Ritiro dell’offerta'}"></span></div>
+      <time class="g3-muted" th:attr="datetime=${e.occurredAt()}" th:text="${historyDates.get(e.id())}"></time>
+    </li>
+  </ul>
 </section>
+<th:block th:if="${offer != null}">
+  <dialog class="g3-modal" id="professional-approve" aria-labelledby="professional-approve-title" th:if="${banco and offer.status().name() == 'PENDING_APPROVAL'}">
+    <form method="post" class="g3-form" th:action="@{${basePath + '/' + offer.id() + '/decision'}}">
+      <input type="hidden" name="version" th:value="${offer.version()}"><input type="hidden" name="operation" value="approve">
+      <header class="g3-dialog-header"><h2 id="professional-approve-title">Approva offerta</h2><p class="g3-muted" th:text="${measureName}"></p><button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+      <div class="g3-dialog-body"><p class="g3-muted">L’offerta approvata potrà essere utilizzata nel matching se soddisfa i requisiti.</p><label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo l’approvazione</label></div>
+      <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="primary-button">Conferma approvazione</button></footer>
+    </form>
+  </dialog>
+  <dialog class="g3-modal" id="professional-reject" aria-labelledby="professional-reject-title" th:if="${banco and offer.status().name() == 'PENDING_APPROVAL'}">
+    <form method="post" class="g3-form" th:action="@{${basePath + '/' + offer.id() + '/decision'}}">
+      <input type="hidden" name="version" th:value="${offer.version()}"><input type="hidden" name="operation" value="reject">
+      <header class="g3-dialog-header"><h2 id="professional-reject-title">Rifiuta offerta</h2><p class="g3-muted" th:text="${measureName}"></p><button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+      <div class="g3-dialog-body"><p class="g3-muted">L’offerta rifiutata non sarà utilizzabile nella ricerca degli erogatori.</p><label>Motivo del rifiuto<select name="reason" required><option value="">Seleziona motivo</option><option value="DETAILS_TO_REVIEW">Dati da rivedere</option><option value="CAPACITY_NOT_CONFIRMED">Capacità non confermata</option></select></label><label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo il rifiuto</label></div>
+      <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="g3-destructive-button">Conferma rifiuto</button></footer>
+    </form>
+  </dialog>
+  <dialog class="g3-modal" id="professional-suspend" aria-labelledby="professional-suspend-title" th:if="${offer.status().name() != 'SUSPENDED'}">
+    <form method="post" class="g3-form" th:action="@{${basePath + '/' + offer.id() + '/decision'}}">
+      <input type="hidden" name="version" th:value="${offer.version()}"><input type="hidden" name="operation" value="suspend">
+      <header class="g3-dialog-header"><h2 id="professional-suspend-title">Sospendi offerta</h2><p class="g3-muted" th:text="${measureName}"></p><button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+      <div class="g3-dialog-body"><p class="g3-muted">La sospensione esclude l’offerta dalla ricerca degli erogatori.</p><label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo la sospensione dell’offerta</label></div>
+      <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="g3-destructive-button">Conferma sospensione</button></footer>
+    </form>
+  </dialog>
+</th:block>
 </div>
 </main>
 </body>

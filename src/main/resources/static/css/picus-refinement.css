@@ -60,3 +60,44 @@
 .picus-app dialog.g3-request-modal .g3-dialog-footer { flex: 0 0 auto; flex-wrap: wrap; border-top: 1px solid var(--border); }
 .picus-app .g3-match-empty { display: grid; gap: 8px; padding: 12px; background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius); }
 .picus-app .g3-match-empty a { justify-self: start; }
+
+/* V30 — professional-offer review: summary, actions and history in both roles. */
+.picus-app .g3-professional-review .g3-professional-back{display:flex;justify-content:flex-start}
+.picus-app .g3-professional-panel,.picus-app .g3-professional-summary{display:grid;gap:16px;min-width:0}
+.picus-app .g3-professional-panel :is(h2,h3,p,dl,dd,ul){margin:0}
+.picus-app .g3-professional-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 16px;flex-wrap:wrap}
+.picus-app .g3-professional-head>div{display:grid;gap:4px;min-width:0}
+.picus-app .g3-professional-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+.picus-app .g3-professional-facts>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;align-content:start}
+.picus-app .g3-professional-facts dt{color:var(--muted-foreground);font:400 12px/18px var(--font)}
+.picus-app .g3-professional-facts dd{font:500 14px/20px var(--font)}
+.picus-app .g3-professional-availability{display:grid;gap:8px}
+.picus-app .g3-professional-availability h3{font:500 14px/20px var(--font)}
+.picus-app .g3-professional-slots{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.picus-app .g3-professional-slots li{display:flex;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);font:400 13px/18px var(--font);font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.picus-app .g3-professional-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--border)}
+.picus-app .g3-professional-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;margin-inline-start:auto}
+.picus-app .g3-professional-history{display:grid;gap:0;list-style:none;padding:0}
+.picus-app .g3-professional-history li{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--border);font-size:14px}
+.picus-app .g3-professional-history li>div{display:grid;gap:4px}
+.picus-app .g3-professional-history strong{font-weight:500}
+.picus-app .g3-professional-history time{font-variant-numeric:tabular-nums}
+.picus-app .g3-professional-review .g3-professional-edit{margin:0;max-width:none}
+.picus-app .g3-professional-edit>button{justify-self:start}
+.picus-app .g3-professional-review .g3-dialog-body>p{margin:0}
+.picus-app .g3-professional-review .g3-dialog-footer{flex-wrap:wrap}
+.picus-app .g3-professional-review .g3-dialog-body .g3-check{display:flex;flex-direction:row;align-items:center;gap:8px}
+@media (min-width:768px){
+ .picus-app .g3-professional-review .g3-professional-edit fieldset.g3-weekly-fields[data-rows]>.g3-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .picus-app .g3-professional-review .g3-professional-edit fieldset.g3-exception-fields[data-rows]>.g3-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:1280px){
+ .picus-app .g3-professional-review .g3-professional-edit fieldset.g3-weekly-fields[data-rows]>.g3-fields{grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+ .picus-app .g3-professional-review .g3-professional-edit fieldset.g3-exception-fields[data-rows]>.g3-fields{grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+}
+@media(max-width:639px){
+ .picus-app .g3-professional-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .picus-app .g3-professional-footer{flex-direction:column;align-items:stretch}
+ .picus-app .g3-professional-actions{flex-direction:column;align-items:stretch;margin:0}
+ .picus-app .g3-professional-actions button{width:100%;height:auto;min-height:32px;white-space:normal}
+}

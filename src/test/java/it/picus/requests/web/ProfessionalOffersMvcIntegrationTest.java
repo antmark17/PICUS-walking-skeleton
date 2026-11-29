@@ -20,6 +20,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -65,7 +66,15 @@ class ProfessionalOffersMvcIntegrationTest {
                 .param("version", "" + personal.version()).param("operation", "approve").param("confirmed", "true"))
                 .andExpect(status().isForbidden());
         mvc.perform(get(BANCO + "/" + personal.id()).session(banco)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Approva")));
+                .andExpect(content().string(containsString("Approva")))
+                .andExpect(content().string(containsString("g3-professional-summary")))
+                .andExpect(content().string(containsString("id=\"professional-reject\"")))
+                .andExpect(content().string(not(containsString("name=\"municipalityCode\""))));
+        mvc.perform(post(BANCO + "/" + personal.id() + "/decision").session(banco).with(csrf())
+                .param("version", "" + personal.version()).param("operation", "approve"))
+                .andExpect(redirectedUrl(BANCO)).andExpect(flash().attributeExists("workflowError"));
+        assertEquals(ProviderOfferStatus.PENDING_APPROVAL, offers(BANCO, banco).stream()
+                .filter(o -> o.id().equals(personal.id())).findFirst().orElseThrow().status());
         approve(banco, personal);
         mvc.perform(post(BANCO + "/new").session(banco).with(csrf())
                 .param("measureId", measure).param("operatorId", DemoOperatorIds.EXTERNAL.toString())
@@ -73,6 +82,10 @@ class ProfessionalOffersMvcIntegrationTest {
                 .andExpect(redirectedUrl(BANCO));
         var remote = offers(BANCO, banco).stream().filter(o -> o.kind() == ProviderKind.PICUS_REMOTE && o.measureId().toString().equals(measure)).findFirst().orElseThrow();
         assertTrue(remote.municipalityCode().isEmpty());
+        mvc.perform(get(BANCO + "/" + remote.id()).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("g3-professional-edit")))
+                .andExpect(content().string(containsString("Salva offerta")))
+                .andExpect(content().string(not(containsString("name=\"municipalityCode\""))));
         approve(banco, remote);
         assertTrue(offers(BANCO, banco).stream().filter(o -> Set.of(personal.id(), remote.id()).contains(o.id())).allMatch(ProfessionalOfferView::eligible));
         assertTrue(offers(OWN, other).stream().noneMatch(o -> o.id().equals(remote.id())));

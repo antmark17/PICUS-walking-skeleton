@@ -160,12 +160,22 @@ public class ProfessionalOffersController {
         model.addAttribute("municipalityCode", municipality);
         model.addAttribute("selectedOperatorId", operatorId);
         model.addAttribute("measures", catalog.listActiveMeasures().stream().filter(m -> !banco || m.remoteAllowed()).toList());
-        model.addAttribute("municipalities", territories.listMunicipalities());
+        var municipalities = territories.listMunicipalities();
+        model.addAttribute("municipalities", municipalities);
+        model.addAttribute("municipalityName", municipalities.stream()
+                .filter(m -> m.code().equals(municipality)).map(m -> m.name())
+                .findFirst().orElse(municipality.isBlank() ? "Non assegnato" : municipality));
         model.addAttribute("operators", banco && current == null ? operators.listActive().stream().filter(o -> o.active() && o.personalAccountEligible() && o.type().isPersonalAccountEligible()).toList() : List.of());
         model.addAttribute("measureName", current == null ? "" : measureName(current.measureId()));
         model.addAttribute("operatorName", banco && current != null ? operatorName(current.operatorId()) : "");
         model.addAttribute("days", DayOfWeek.values());
-        model.addAttribute("history", current == null ? List.of() : offers.getHistory(current.id()));
+        List<OfferEventView> history = current == null ? List.of() : offers.getHistory(current.id());
+        model.addAttribute("history", history);
+        var formatter = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                .withZone(ZoneId.of("Europe/Rome"));
+        var historyDates = new HashMap<UUID, String>();
+        history.forEach(e -> historyDates.put(e.id(), formatter.format(e.occurredAt())));
+        model.addAttribute("historyDates", historyDates);
         model.addAttribute("workflowError", error);
         return "professional-offers/form";
     }
