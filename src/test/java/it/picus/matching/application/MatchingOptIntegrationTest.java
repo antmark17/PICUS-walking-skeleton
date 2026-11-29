@@ -31,7 +31,7 @@ class MatchingOptIntegrationTest {
     @Autowired MeasureLookup measures;
     @MockitoBean CurrentActorProvider actors;
 
-    @Test void realApprovedOptIsRankedAndMissingModulesAreExplicitNotFakeZeroes() {
+    @Test void realApprovedOptIsRankedWithAllProviderSourcesAvailable() {
         UUID requestId = request(true);
         opt(DemoOrganizationIds.OPT_B);
         var pending = offers.submitOffer(command(9, 12));
@@ -49,9 +49,9 @@ class MatchingOptIntegrationTest {
         assertEquals(RankingTier.LOCAL_OPT, candidate.tier());
         assertEquals(GeographicArea.ADJACENT_MUNICIPALITY, candidate.area());
         assertEquals(0, candidate.activeAppointmentLoad().orElseThrow());
-        assertFalse(result.complete());
+        assertTrue(result.complete());
         assertTrue(result.loadOrderingComplete());
-        assertEquals(Set.of(MatchingDependency.PROGRAM_OPERATOR_OFFERS, MatchingDependency.PICUS_REMOTE_OFFERS), result.missingDependencies());
+        assertTrue(result.missingDependencies().isEmpty());
         assertTrue(result.remoteFallback().isEmpty());
         assertEquals(before, requests.getForBanco(requestId));
         assertEquals(count, repository.findAll().size());
@@ -92,7 +92,7 @@ class MatchingOptIntegrationTest {
         var result = matching.findCandidates(requestId);
         assertFalse(result.missingDependencies().contains(MatchingDependency.PICUS_REMOTE_OFFERS));
         assertTrue(result.remoteFallback().isEmpty());
-        assertFalse(result.complete());
+        assertTrue(result.complete());
     }
     private UUID request(boolean start) {
         opt(DemoOrganizationIds.OPT_A);

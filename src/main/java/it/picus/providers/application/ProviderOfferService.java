@@ -19,7 +19,8 @@ import org.springframework.transaction.annotation.Propagation;
 
 @Service
 @Transactional(readOnly = true)
-public class ProviderOfferService implements ProviderOfferUseCases, ProviderOfferLookup, ProviderOfferSelectionLookup {
+public class ProviderOfferService implements ProviderOfferUseCases, ProviderOfferLookup, ProviderOfferSelectionLookup,
+        OptMeasureReportingLookup {
     private final ProviderOfferRepository repository;
     private final CurrentActorProvider actors;
     private final OrganizationLookup organizations;
@@ -116,6 +117,28 @@ public class ProviderOfferService implements ProviderOfferUseCases, ProviderOffe
     @Override @Transactional(propagation = Propagation.MANDATORY)
     public Optional<ProviderOfferView> lockEligible(UUID offerId) {
         return repository.findByIdForUpdate(Objects.requireNonNull(offerId, "offerId")).filter(this::eligible).map(this::view);
+    }
+
+    @Override public boolean wasApprovedDuring(UUID organizationId, UUID measureId,
+            java.time.LocalDate fromInclusive, java.time.LocalDate toExclusive) {
+        Objects.requireNonNull(organizationId, "organizationId"); Objects.requireNonNull(measureId, "measureId");
+        Objects.requireNonNull(fromInclusive, "fromInclusive"); Objects.requireNonNull(toExclusive, "toExclusive");
+        if (!toExclusive.isAfter(fromInclusive)) throw new IllegalArgumentException("Periodo non valido");
+        var offer = repository.findByOrganizationIdAndMeasureId(organizationId, measureId);
+        if (offer.isEmpty()) return false;
+        var zone = java.time.ZoneId.of("Europe/Rome");
+        var from = fromInclusive.atStartOfDay(zone).toInstant();
+        var to = toExclusive.atStartOfDay(zone).toInstant();
+        java.time.Instant approvedFrom = null;
+        for (var event : repository.history(offer.get().id())) {
+            if (!event.occurredAt().isBefore(to)) break;
+            if (event.status() == ProviderOfferStatus.APPROVED) approvedFrom = event.occurredAt();
+            else if (approvedFrom != null) {
+                if (event.occurredAt().isAfter(from) && approvedFrom.isBefore(to)) return true;
+                approvedFrom = null;
+            }
+        }
+        return approvedFrom != null && approvedFrom.isBefore(to);
     }
 
     private ProviderOffer saveWithEvent(ProviderOffer offer, AuthenticatedActor actor) {

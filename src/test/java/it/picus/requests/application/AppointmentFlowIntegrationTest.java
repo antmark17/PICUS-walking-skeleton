@@ -139,7 +139,6 @@ class AppointmentFlowIntegrationTest extends AbstractAppointmentScenario {
         assertEquals(AppointmentStatus.PUBLISHED, appointments.getForBanco(visible.id()).appointment().status());
         assertEquals(signal.id(), appointments.listChangesForBanco(visible.id()).getFirst().id());
     }
-
     @Test void unrelatedKnownOptCannotReadConfirmOrSignalAnotherAppointment() {
         Scenario other = scenario(DemoOrganizationIds.OPT_A, DemoOrganizationIds.OPT_A);
         var created = create(other, remote(10, 11)).appointment();

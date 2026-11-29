@@ -2,8 +2,8 @@ package it.picus.requests.application;
 
 import it.picus.identity.api.*;
 import it.picus.matching.api.*;
-import it.picus.providers.api.ProviderOfferSelectionLookup;
-import it.picus.providers.api.ProviderOfferView;
+import it.picus.providers.api.ProviderSelectionLookup;
+import it.picus.providers.api.ProviderSelectionView;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.*;
 import java.time.Clock;
@@ -25,12 +25,12 @@ public class ProposalService implements ProposalUseCases {
     private final CurrentActorProvider actors;
     private final CurrentProposalRecipientProvider recipients;
     private final MatchingUseCases matching;
-    private final ProviderOfferSelectionLookup offers;
+    private final ProviderSelectionLookup offers;
     private final ProposalQueryService queries;
     private final Clock clock;
     public ProposalService(ServiceRequestRepository requests, ProposalRepository proposals, RequestEventRepository events,
             CurrentActorProvider actors, CurrentProposalRecipientProvider recipients, MatchingUseCases matching,
-            ProviderOfferSelectionLookup offers, ProposalQueryService queries, @Qualifier("proposalClock") Clock clock) {
+            ProviderSelectionLookup offers, ProposalQueryService queries, @Qualifier("proposalClock") Clock clock) {
         this.requests = requests; this.proposals = proposals; this.events = events; this.actors = actors;
         this.recipients = recipients; this.matching = matching; this.offers = offers; this.queries = queries; this.clock = clock;
     }
@@ -59,12 +59,9 @@ public class ProposalService implements ProposalUseCases {
         if (position > 0 && command.selectionReason() != ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE) {
             throw new ProposalConflictException("Scelta fuori ordine da confermare e motivare esplicitamente");
         }
-        if (candidate.provider().kind() != ProviderKind.OPT) {
-            throw new ProposalIntegrationException("Proposte a operatori e Centro remoto da collegare ai contratti G1 reali");
-        }
-        ProviderOfferView offer = lockOffer(command.offerId(), command.expectedOfferVersion());
+        ProviderSelectionView offer = lockOffer(command.offerId(), command.expectedOfferVersion(), candidate.provider());
         if (candidate.offerVersion() != command.expectedOfferVersion() || !offer.measureId().equals(request.getMeasureId().orElseThrow())
-                || !candidate.provider().equals(new ProviderKey(ProviderKind.OPT, offer.organizationId()))) {
+                || !candidate.provider().equals(offer.provider()) || !candidate.recipient().equals(offer.recipient())) {
             throw new ProposalConflictException("La selezione e cambiata: ripetere la ricerca");
         }
         long currentNumber = cycle == null ? 0 : cycle.number();
@@ -76,9 +73,8 @@ public class ProposalService implements ProposalUseCases {
             cycle = saveCycle(new SearchCycle(requestId, 1, null));
             append(requestId, RequestEventType.SEARCH_CYCLE_STARTED, requestId, actor, null);
         }
-        var recipient = new ProposalRecipient(ProposalRecipient.Type.OPT_ORGANIZATION, offer.organizationId());
-        ProviderProposal proposal = ProviderProposal.pending(requestId, cycle.number(), offer.id(), offer.version(),
-                new ProviderKey(ProviderKind.OPT, offer.organizationId()), recipient, position + 1, command.selectionReason(),
+        ProviderProposal proposal = ProviderProposal.pending(requestId, cycle.number(), offer.offerId(), offer.offerVersion(),
+                offer.provider(), offer.recipient(), position + 1, command.selectionReason(),
                 result.missingDependencies(), command.incompleteSearchAcknowledged(), clock.instant());
         return ProposalViews.proposal(save(proposal, RequestEventType.PROPOSAL_CREATED, actor, command.selectionReason().name()));
     }
@@ -87,8 +83,8 @@ public class ProposalService implements ProposalUseCases {
         var actor = actors.currentActor();
         ProviderProposal proposal = lockProposal(proposalId, expectedVersion, recipient);
         requirePending(proposal);
-        ProviderOfferView offer = lockOffer(proposal.offerId(), proposal.offerVersion());
-        if (!proposal.recipient().equals(new ProposalRecipient(ProposalRecipient.Type.OPT_ORGANIZATION, offer.organizationId()))) {
+        ProviderSelectionView offer = lockOffer(proposal.offerId(), proposal.offerVersion(), proposal.provider());
+        if (!proposal.recipient().equals(offer.recipient())) {
             throw new ProposalConflictException("Destinatario dell'offerta modificato");
         }
         return ProposalViews.proposal(save(proposal.accept(clock.instant()), RequestEventType.PROPOSAL_ACCEPTED, actor, null));
@@ -158,11 +154,11 @@ public class ProposalService implements ProposalUseCases {
         if (expected < 0 || (cycle == null ? 0 : cycle.number()) != expected) throw new ProposalConflictException("Ciclo ricerca cambiato: aggiornare i dati");
         return cycle;
     }
-    private ProviderOfferView lockOffer(UUID id, long expectedVersion) {
-        ProviderOfferView offer;
-        try { offer = offers.lockEligible(id).orElseThrow(() -> new ProposalConflictException("Offerta non piu attiva e approvata")); }
+    private ProviderSelectionView lockOffer(UUID id, long expectedVersion, ProviderKey provider) {
+        ProviderSelectionView offer;
+        try { offer = offers.lockEligible(id, provider).orElseThrow(() -> new ProposalConflictException("Offerta non piu attiva e approvata")); }
         catch (ConcurrencyFailureException ex) { throw new ProposalConflictException("Offerta modificata contemporaneamente: aggiornare i dati", ex); }
-        if (offer.version() != expectedVersion) throw new ProposalConflictException("Offerta modificata: il Banco deve rinnovare la proposta");
+        if (offer.offerVersion() != expectedVersion) throw new ProposalConflictException("Offerta modificata: il Banco deve rinnovare la proposta");
         return offer;
     }
     private SearchCycle saveCycle(SearchCycle cycle) {

@@ -75,4 +75,27 @@ class ReportingIntegrationConfigurationTest {
         var lookup = config.reportingCompletedActivityLookup(requests);
         assertThrows(AccessDeniedException.class, () -> lookup.listForOperator(op, day, day));
     }
+
+    @Test void completedActivitiesConvertInclusiveEndAndPreserveAuthorization() {
+        var requests = mock(it.picus.requests.api.CompletedActivityLookup.class);
+        UUID op = UUID.randomUUID(), appointment = UUID.randomUUID(), request = UUID.randomUUID(), measure = UUID.randomUUID();
+        LocalDate day = LocalDate.of(2026, 12, 31);
+        when(requests.listForOperator(op, day, day.plusDays(1))).thenReturn(List.of(new CompletedActivityView(
+                appointment, request, new ProviderKey(ProviderKind.PROGRAM_OPERATOR, op), measure, "Misura", day,
+                LocalTime.of(9, 0), Optional.empty(), Optional.empty(), "Europe/Rome", DeliveryMode.REMOTE,
+                Optional.empty(), Optional.empty(), Optional.empty(), Instant.parse("2026-12-31T12:00:00Z"))));
+        var lookup = config.reportingCompletedActivityLookup(requests);
+        var activity = lookup.listForOperator(op, day, day).getFirst();
+        assertEquals(ActivityMode.REMOTE, activity.mode()); assertTrue(activity.endTime().isEmpty());
+        when(requests.listForOperator(op, day, day.plusDays(1))).thenThrow(new AccessDeniedException("Denied"));
+        assertThrows(AccessDeniedException.class, () -> lookup.listForOperator(op, day, day));
+    }
+    @Test void quarterlyAdapterUsesExactQuarterBoundaries() {
+        var offers = mock(it.picus.providers.api.OptMeasureReportingLookup.class);
+        UUID opt = UUID.randomUUID(), measure = UUID.randomUUID();
+        var lookup = config.reportingOptMeasureEligibilityLookup(offers);
+        lookup.isReportable(opt, measure, 2026, 4);
+        verify(offers).wasApprovedDuring(opt, measure, LocalDate.of(2026, 10, 1), LocalDate.of(2027, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> lookup.isReportable(opt, measure, 2026, 5));
+    }
 }

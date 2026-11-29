@@ -37,6 +37,8 @@ public final class ProviderRankingPolicy {
                 && (supply.recipient().type() != ProposalRecipient.Type.OPT_ORGANIZATION || !supply.recipient().id().equals(supply.provider().id()))) return false;
         if (supply.provider().kind() == ProviderKind.PROGRAM_OPERATOR
                 && (supply.recipient().type() != ProposalRecipient.Type.PROGRAM_OPERATOR || !supply.recipient().id().equals(supply.provider().id()))) return false;
+        if (supply.provider().kind() == ProviderKind.PICUS_REMOTE
+                && (supply.recipient().type() != ProposalRecipient.Type.PROGRAM_OPERATOR || !supply.recipient().id().equals(supply.provider().id()))) return false;
         new DeclaredAvailability(supply.availability(), supply.unavailability());
         return true;
     }

@@ -3,7 +3,7 @@ package it.picus.providers.api;
 import java.util.List;
 import java.util.UUID;
 
-/** Offerte OPT; gli operatori personali verranno collegati alla directory G1. */
+/** Offerte delle organizzazioni OPT; le offerte personali usano ProfessionalOfferUseCases. */
 public interface ProviderOfferUseCases {
     ProviderOfferView submitOffer(ProviderOfferCommand command);
     ProviderOfferView updateMine(UUID offerId, long expectedVersion, ProviderOfferCommand command);

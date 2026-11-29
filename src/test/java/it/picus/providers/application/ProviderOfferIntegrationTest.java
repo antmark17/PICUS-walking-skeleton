@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 class ProviderOfferIntegrationTest {
     @Autowired ProviderOfferUseCases offers;
     @Autowired ProviderOfferLookup lookup;
+    @Autowired OptMeasureReportingLookup reporting;
     @Autowired CatalogUseCases catalog;
     @Autowired MeasureLookup measures;
     @MockitoBean CurrentActorProvider actors;
@@ -139,6 +140,17 @@ class ProviderOfferIntegrationTest {
         assertFalse(resubmitted.eligible());
         banco();
         assertTrue(offers.approve(resubmitted.id(), resubmitted.version()).eligible());
+    }
+    @Test void quarterlyEligibilityUsesApprovalHistoryInsteadOfCurrentStatus() {
+        var pending = offers.submitOffer(command(9, 12));
+        banco(); var approved = offers.approve(pending.id(), pending.version());
+        optA(); offers.suspendMine(approved.id(), approved.version());
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Rome"));
+        LocalDate quarterStart = LocalDate.of(today.getYear(), ((today.getMonthValue() - 1) / 3) * 3 + 1, 1);
+        assertTrue(reporting.wasApprovedDuring(DemoOrganizationIds.OPT_A, approved.measureId(),
+                quarterStart, quarterStart.plusMonths(3)));
+        assertFalse(reporting.wasApprovedDuring(DemoOrganizationIds.OPT_A, approved.measureId(),
+                quarterStart.minusYears(1), quarterStart.minusYears(1).plusMonths(3)));
     }
     @Test void rejectionRequiresPertinentReasonAndCanBeResubmitted() {
         var pending = offers.submitOffer(command(9, 12));
