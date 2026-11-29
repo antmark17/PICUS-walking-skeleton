@@ -36,6 +36,9 @@ public class BancoCatalogController {
         var all=offers.listForBanco();var measures=new HashMap<UUID,String>();catalog.listForBanco().forEach(m->measures.put(m.id(),m.name()));
         var orgNames=new HashMap<UUID,String>();all.forEach(o->orgNames.put(o.organizationId(),name(o.organizationId())));
         model.addAttribute("offers",all);model.addAttribute("measureNames",measures);model.addAttribute("orgNames",orgNames);
+        var municipalityNames=new HashMap<String,String>();
+        territories.listMunicipalities().forEach(m->municipalityNames.put(m.code(),m.name()));
+        model.addAttribute("municipalityNames",municipalityNames);
         account(model,principal);return "banco/providers";
     }
     @GetMapping("/organizations")
