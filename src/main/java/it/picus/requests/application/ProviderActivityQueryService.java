@@ -51,7 +51,8 @@ public class ProviderActivityQueryService implements ProviderActivityUseCases, C
         for (var key : keys) {
             Long count = counts.get(key);
             if (count == null) return new ProviderWorkloadView(recipient, now, OptionalLong.empty());
-            total = Math.addExact(total, count);
+            if (recipient.type() == ProposalRecipient.Type.OPT_ORGANIZATION) total = Math.addExact(total, count);
+            else total = Math.max(total, count);
         }
         return new ProviderWorkloadView(recipient, now, OptionalLong.of(total));
     }

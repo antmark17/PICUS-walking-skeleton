@@ -4,7 +4,7 @@ import it.picus.identity.api.*;
 import it.picus.matching.api.*;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.*;
-import it.picus.territory.api.TerritorySchedulingLookup;
+import it.picus.providers.api.ProviderCalendarLookup;
 import java.time.*;
 import java.util.*;
 import java.util.function.Supplier;
@@ -24,11 +24,11 @@ public class RequestLifecycleService implements RequestLifecycleUseCases {
     private final AppointmentRepository appointments;
     private final RequestEventRepository events;
     private final CurrentActorProvider actors;
-    private final TerritorySchedulingLookup calendars;
+    private final ProviderCalendarLookup calendars;
     private final MatchingUseCases matching;
     private final Clock clock;
     public RequestLifecycleService(ServiceRequestRepository requests, ProposalRepository proposals, AppointmentRepository appointments,
-            RequestEventRepository events, CurrentActorProvider actors, TerritorySchedulingLookup calendars,
+            RequestEventRepository events, CurrentActorProvider actors, ProviderCalendarLookup calendars,
             MatchingUseCases matching, @Qualifier("appointmentClock") Clock clock) {
         this.requests = requests; this.proposals = proposals; this.appointments = appointments; this.events = events;
         this.actors = actors; this.calendars = calendars; this.matching = matching; this.clock = clock;
@@ -152,8 +152,7 @@ public class RequestLifecycleService implements RequestLifecycleUseCases {
         var appointment = appointments.findActive(request.getId()).orElse(null);
         ProviderKey provider = proposal != null ? proposal.provider() : appointment == null ? null : appointment.provider();
         if (provider != null) {
-            if (provider.kind() != ProviderKind.OPT) throw new LifecycleIntegrationException("Calendario operatore da collegare ai contratti G1 reali");
-            calendars.lockOptTerritory(provider.id());
+            calendars.lock(provider);
         }
         if (proposal != null) proposal = proposals.findByIdForUpdate(proposal.id()).orElseThrow(() -> new LifecycleConflictException("Incarico non piu presente"));
         if (appointment != null) appointment = appointments.findByIdForUpdate(appointment.id()).orElseThrow(() -> new LifecycleConflictException("Appuntamento non piu presente"));

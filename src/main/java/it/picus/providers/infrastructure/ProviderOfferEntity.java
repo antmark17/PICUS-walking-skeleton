@@ -55,8 +55,8 @@ public class ProviderOfferEntity {
         @Column(name = "slot_start", nullable = false) private LocalTime start;
         @Column(name = "slot_end", nullable = false) private LocalTime end;
         protected WeeklySlot() {}
-        WeeklySlot(WeeklyAvailability slot) { day = slot.day(); start = slot.start(); end = slot.end(); }
-        WeeklyAvailability toValue() { return new WeeklyAvailability(day, start, end); }
+        public WeeklySlot(WeeklyAvailability slot) { day = slot.day(); start = slot.start(); end = slot.end(); }
+        public WeeklyAvailability toValue() { return new WeeklyAvailability(day, start, end); }
     }
 
     @Embeddable
@@ -64,7 +64,7 @@ public class ProviderOfferEntity {
         @Column(name = "unavailable_from", nullable = false) private LocalDateTime from;
         @Column(name = "unavailable_to", nullable = false) private LocalDateTime to;
         protected BlackoutPeriod() {}
-        BlackoutPeriod(UnavailabilityPeriod period) { from = period.from(); to = period.to(); }
-        UnavailabilityPeriod toValue() { return new UnavailabilityPeriod(from, to); }
+        public BlackoutPeriod(UnavailabilityPeriod period) { from = period.from(); to = period.to(); }
+        public UnavailabilityPeriod toValue() { return new UnavailabilityPeriod(from, to); }
     }
 }

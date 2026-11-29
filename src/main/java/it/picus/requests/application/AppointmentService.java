@@ -5,7 +5,7 @@ import it.picus.matching.api.*;
 import it.picus.providers.api.*;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.*;
-import it.picus.territory.api.*;
+import it.picus.territory.api.TerritoryLookup;
 import java.time.*;
 import java.util.*;
 import java.util.function.Predicate;
@@ -25,15 +25,15 @@ public class AppointmentService implements AppointmentUseCases {
     private final RequestEventRepository events;
     private final CurrentActorProvider actors;
     private final CurrentProposalRecipientProvider recipients;
-    private final ProviderOfferSelectionLookup offers;
+    private final ProviderSelectionLookup offers;
     private final TerritoryLookup territories;
-    private final TerritorySchedulingLookup calendars;
+    private final ProviderCalendarLookup calendars;
     private final AppointmentQueryService queries;
     private final Clock clock;
     private final ZoneId zone;
     public AppointmentService(ServiceRequestRepository requests, ProposalRepository proposals, AppointmentRepository appointments,
             RequestEventRepository events, CurrentActorProvider actors, CurrentProposalRecipientProvider recipients,
-            ProviderOfferSelectionLookup offers, TerritoryLookup territories, TerritorySchedulingLookup calendars,
+            ProviderSelectionLookup offers, TerritoryLookup territories, ProviderCalendarLookup calendars,
             AppointmentQueryService queries, @Qualifier("appointmentClock") Clock clock, @Qualifier("appointmentZone") ZoneId zone) {
         this.requests = requests; this.proposals = proposals; this.appointments = appointments; this.events = events;
         this.actors = actors; this.recipients = recipients; this.offers = offers; this.territories = territories;
@@ -126,10 +126,11 @@ public class AppointmentService implements AppointmentUseCases {
         return save(next, RequestEventType.APPOINTMENT_CREATED, actor);
     }
     private Validated validate(ServiceRequest request, ProviderProposal assignment, AppointmentDetails details) {
-        ProviderOfferView offer;
-        try { offer = offers.lockEligible(assignment.offerId()).orElseThrow(() -> new AppointmentConflictException("Offerta non piu attiva e approvata")); }
+        ProviderSelectionView offer;
+        try { offer = offers.lockEligible(assignment.offerId(), assignment.provider()).orElseThrow(() -> new AppointmentConflictException("Offerta non piu attiva e approvata")); }
         catch (ConcurrencyFailureException ex) { throw new AppointmentConflictException("Offerta cambiata: aggiornare i dati", ex); }
-        if (!offer.organizationId().equals(assignment.provider().id()) || !offer.measureId().equals(request.getMeasureId().orElse(null))) throw new AppointmentConflictException("Offerta non coerente con l'incarico");
+        if (!offer.provider().equals(assignment.provider()) || !offer.recipient().equals(assignment.recipient())
+                || !offer.measureId().equals(request.getMeasureId().orElse(null))) throw new AppointmentConflictException("Offerta non coerente con l'incarico");
         if (!offer.modes().contains(details.mode())) throw new IllegalArgumentException("Modalita non dichiarata dall'erogatore");
         var availability = new DeclaredAvailability(offer.availability(), offer.unavailability());
         var start = details.date().atTime(details.startTime());
@@ -137,7 +138,7 @@ public class AppointmentService implements AppointmentUseCases {
         if (!covered) throw new IllegalArgumentException("Appuntamento fuori dalla disponibilita dichiarata");
         String municipality = details.mode() == DeliveryMode.REMOTE ? null : territories.findMunicipality(details.municipalityCode())
                 .orElseThrow(() -> new IllegalArgumentException("Comune appuntamento non registrato")).name();
-        return new Validated(municipality, offer.version());
+        return new Validated(municipality, offer.offerVersion());
     }
     private Locked lock(UUID id, long version, Predicate<Appointment> visible) {
         Appointment initial = require(id);
@@ -165,8 +166,7 @@ public class AppointmentService implements AppointmentUseCases {
                 .orElseThrow(() -> new AppointmentConflictException("Incarico accettato e attivo obbligatorio"));
     }
     private void lockCalendar(ProviderKey provider) {
-        if (provider.kind() != ProviderKind.OPT) throw new AppointmentIntegrationException("Calendario operatore da collegare ai contratti G1 reali");
-        try { calendars.lockOptTerritory(provider.id()); }
+        try { calendars.lock(provider); }
         catch (ConcurrencyFailureException ex) { throw new AppointmentConflictException("Calendario erogatore modificato contemporaneamente", ex); }
     }
     private Appointment require(UUID id) {
