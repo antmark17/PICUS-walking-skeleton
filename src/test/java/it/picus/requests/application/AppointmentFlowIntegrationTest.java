@@ -125,6 +125,20 @@ class AppointmentFlowIntegrationTest extends AbstractAppointmentScenario {
         assertEquals(AppointmentChangeStatus.DISMISSED, dismissed.status());
         assertEquals(AppointmentStatus.PENDING_CONFIRMATION, appointments.getForBanco(revised.id()).appointment().status());
     }
+    @Test void requesterCanSignalUsingPublishedVersionWithoutChangingAppointmentStatus() {
+        var created = create(first, remote(10, 11)).appointment();
+        optB(); var confirmed = appointments.confirm(created.id(), created.version());
+        banco(); var published = appointments.publish(confirmed.id(), confirmed.version()).appointment();
+        optA(); var visible = appointments.getPublished(published.id());
+        assertEquals(published.version(), visible.version());
+        var signal = appointments.signalChange(visible.id(), visible.version(),
+                AppointmentChangeType.RESCHEDULE, AppointmentChangeReason.SCHEDULE_ISSUE);
+        assertEquals(AppointmentChangeStatus.OPEN, signal.status());
+        assertEquals(signal.id(), appointments.listMyChanges(visible.id()).getFirst().id());
+        banco();
+        assertEquals(AppointmentStatus.PUBLISHED, appointments.getForBanco(visible.id()).appointment().status());
+        assertEquals(signal.id(), appointments.listChangesForBanco(visible.id()).getFirst().id());
+    }
     @Test void unrelatedKnownOptCannotReadConfirmOrSignalAnotherAppointment() {
         Scenario other = scenario(DemoOrganizationIds.OPT_A, DemoOrganizationIds.OPT_A);
         var created = create(other, remote(10, 11)).appointment();
