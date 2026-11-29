@@ -1,6 +1,7 @@
 package it.picus.requests.application;
 
 import it.picus.matching.api.*;
+import it.picus.matching.application.MatchingService;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.RequestStatus;
 import it.picus.providers.api.*;
@@ -11,14 +12,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.AopTestUtils;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doReturn;
 
 @SpringBootTest
 @Transactional
 class RequestLifecycleFlowTest extends AbstractLifecycleScenario {
     @Autowired AcceptedAssignmentLookup assignments;
     @Autowired AppointmentWorkloadLookup workload;
-    @Autowired MatchingUseCases matching;
+    @MockitoSpyBean MatchingService matching;
 
     @Test void bancoVerificationAtomicallyPerformsAppointmentCompletesRequestAndClosesAssignment() {
         var published = published(); var before = expected(); afterAppointment();
@@ -154,9 +158,25 @@ class RequestLifecycleFlowTest extends AbstractLifecycleScenario {
         assertThrows(LifecycleConflictException.class, () -> lifecycle.replaceProvider(first.requestId(), beforeConfirmation, LifecycleReason.BANCO_REASSESSMENT));
         assertEquals(RequestStatus.IN_ELABORAZIONE, requests.getForBanco(first.requestId()).status());
     }
+    @Test void completeIntegratedSearchAllowsRefusalWhenAllAlternativesAreExhausted() {
+        lifecycle.replaceProvider(first.requestId(), expected(), LifecycleReason.PROVIDER_UNAVAILABLE);
+        var actual = matching.findCandidates(first.requestId());
+        assertTrue(actual.complete());
+        assertTrue(actual.candidates().isEmpty());
+        assertTrue(actual.remoteFallback().isEmpty());
+        assertEquals(RequestStatus.RIFIUTATA, lifecycle.rejectRequest(first.requestId(), expected(),
+                LifecycleReason.NO_SUITABLE_PROVIDER, true).status());
+    }
     @Test void partialSearchCannotJustifyRefusalEvenWhenItsOptListIsEmpty() {
         lifecycle.replaceProvider(first.requestId(), expected(), LifecycleReason.PROVIDER_UNAVAILABLE);
-        assertTrue(matching.findCandidates(first.requestId()).candidates().isEmpty());
+        var actual = matching.findCandidates(first.requestId());
+        assertTrue(actual.candidates().isEmpty());
+        assertTrue(actual.remoteFallback().isEmpty());
+        MatchingService target = AopTestUtils.getUltimateTargetObject(matching);
+        doReturn(new MatchingResult(actual.requestId(), actual.measureId(), actual.searchedAt(),
+                actual.candidates(), actual.remoteFallback(), Set.of(MatchingDependency.PROGRAM_OPERATOR_OFFERS),
+                actual.loadOrderingComplete())).when(target).findCandidates(first.requestId());
+        assertFalse(matching.findCandidates(first.requestId()).complete());
         assertThrows(LifecycleIntegrationException.class, () -> lifecycle.rejectRequest(first.requestId(), expected(), LifecycleReason.NO_SUITABLE_PROVIDER, true));
         assertEquals(RequestStatus.IN_ELABORAZIONE, requests.getForBanco(first.requestId()).status());
     }

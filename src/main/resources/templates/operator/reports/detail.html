@@ -11,7 +11,7 @@
 <div class="g3-section-heading"><h2 th:text="${editable ? '3 · Riepilogo e invio' : 'Riepilogo'}">3 · Riepilogo e invio</h2><p class="g3-muted">Dati salvati · Partecipazioni e beneficiari unici sono conteggi distinti.</p></div>
 <div class="g3-report-summary-metrics">
 <div class="dashboard-card"><p class="g3-muted">Attività registrate</p><p class="g3-report-summary-number" th:text="${report.summary().activityCount()}"></p></div>
-<div class="dashboard-card"><p class="g3-muted" th:text="${hasIncompleteActivities ? 'Durata parziale' : 'Durata'}">Durata</p><p class="g3-report-summary-number" th:text="|${report.summary().totalDurationSeconds() / 3600} h ${(report.summary().totalDurationSeconds() % 3600) / 60} min|"></p></div>
+<div class="dashboard-card"><p class="g3-muted" th:text="${hasIncompleteActivities ? 'Durata parziale' : 'Durata totale'}">Durata</p><p class="g3-report-summary-number" th:text="|${report.summary().totalDurationSeconds() / 3600} h ${(report.summary().totalDurationSeconds() % 3600) / 60} min|"></p></div>
 <div class="dashboard-card"><p class="g3-muted">Partecipazioni</p><p class="g3-report-summary-number" th:text="${report.summary().totalParticipations()}"></p></div>
 <div class="dashboard-card"><p class="g3-muted">Beneficiari unici</p><p class="g3-report-summary-number" th:text="${report.summary().totalDistinctBeneficiaries()}"></p></div>
 </div>

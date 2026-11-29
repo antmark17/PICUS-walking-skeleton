@@ -686,7 +686,7 @@ class OptHistoricalEligibilityIntegrationTest {
                 .andExpect(status().is3xxRedirection())
 
                 .andExpect(redirectedUrl(
-                        "/opt/statistics"));
+                        "/opt/statistics?year=2026&quarter=3&measureId=" + measure.id()));
 
         OptMeasureStatisticsDto saved = statistics.listMine().getFirst();
 

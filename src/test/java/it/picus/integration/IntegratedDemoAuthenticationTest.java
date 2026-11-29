@@ -88,11 +88,11 @@ class IntegratedDemoAuthenticationTest {
     void allFiveDemoAccountsCanAuthenticate()
             throws Exception {
 
-        login("banco", "/banco/requests");
+        login("banco", "/banco/dashboard");
 
-        login("opt_a", "/opt/requests");
+        login("opt_a", "/opt/dashboard");
 
-        login("opt_b", "/opt/requests");
+        login("opt_b", "/opt/dashboard");
 
         login("operator_internal", "/operator/dashboard");
 
@@ -109,11 +109,11 @@ class IntegratedDemoAuthenticationTest {
 
         var banco = login(
                 "banco",
-                "/banco/requests");
+                "/banco/dashboard");
 
         var opt = login(
                 "opt_a",
-                "/opt/requests");
+                "/opt/dashboard");
 
         var operator = login(
                 "operator_internal",

@@ -3,6 +3,7 @@ package it.picus.requests.application;
 import it.picus.catalog.application.DemoCatalogSeed;
 import it.picus.identity.api.*;
 import it.picus.matching.api.*;
+import it.picus.matching.application.MatchingService;
 import it.picus.organizations.domain.DemoOrganizationIds;
 import it.picus.providers.api.*;
 import it.picus.requests.api.*;
@@ -15,9 +16,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doReturn;
 
 @SpringBootTest
 @Transactional
@@ -25,7 +29,7 @@ class ProposalFlowIntegrationTest {
     @Autowired ProposalUseCases proposals;
     @Autowired RequestUseCases requests;
     @Autowired ProviderOfferUseCases offers;
-    @Autowired MatchingUseCases matching;
+    @MockitoSpyBean MatchingService matching;
     @Autowired AcceptedAssignmentLookup assignments;
     @MockitoBean CurrentActorProvider actors;
     private UUID requestId;
@@ -118,7 +122,23 @@ class ProposalFlowIntegrationTest {
         when(actors.currentActor()).thenReturn(new AuthenticatedActor("unknown", ActorRole.OPT, Optional.of(UUID.randomUUID())));
         assertThrows(AccessDeniedException.class, proposals::listIncoming);
     }
+    @Test void completeIntegratedSearchDoesNotRequirePartialAcknowledgement() {
+        var result = matching.findCandidates(requestId);
+        assertTrue(result.complete());
+        var proposal = proposals.propose(requestId, new ProposeCommand(offer.id(), offer.version(), 0,
+                ProposalSelectionReason.FOLLOW_RECOMMENDATION, false));
+        assertEquals(ProposalStatus.PENDING, proposal.status());
+        assertTrue(proposals.getForRequest(requestId).proposals().getFirst().missingAtSelection().isEmpty());
+    }
     @Test void partialSearchAndStaleCycleOrOfferRequireExplicitReviewBeforeAnyWrite() {
+        // Le fonti G2 sono collegate: simuliamo esplicitamente una ricerca parziale.
+        var actual = matching.findCandidates(requestId);
+        assertTrue(actual.complete());
+        MatchingService target = AopTestUtils.getUltimateTargetObject(matching);
+        doReturn(new MatchingResult(actual.requestId(), actual.measureId(), actual.searchedAt(),
+                actual.candidates(), actual.remoteFallback(), Set.of(MatchingDependency.PROGRAM_OPERATOR_OFFERS),
+                actual.loadOrderingComplete())).when(target).findCandidates(requestId);
+        assertFalse(matching.findCandidates(requestId).complete());
         assertThrows(ProposalIntegrationException.class, () -> proposals.propose(requestId,
                 new ProposeCommand(offer.id(), offer.version(), 0, ProposalSelectionReason.FOLLOW_RECOMMENDATION, false)));
         assertThrows(ProposalConflictException.class, () -> proposals.propose(requestId,
