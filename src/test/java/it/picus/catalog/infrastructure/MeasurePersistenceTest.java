@@ -10,9 +10,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import static org.junit.jupiter.api.Assertions.*;
+import it.picus.catalog.application.CatalogClockConfiguration;
 
 @DataJpaTest
-@Import(JpaMeasureRepositoryAdapter.class)
+@Import({
+    JpaMeasureRepositoryAdapter.class,
+    JpaMeasureActivationHistoryRepositoryAdapter.class,
+    CatalogClockConfiguration.class
+})
 class MeasurePersistenceTest {
     @Autowired MeasureRepository repository;
     @Autowired TestEntityManager entityManager;
