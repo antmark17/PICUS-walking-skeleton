@@ -4,7 +4,7 @@
 </head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-<div class="content dashboard-content g3-stack">
+<div class="content g3-offer-refined dashboard-content g3-stack">
 <div class="page-heading">
 <h1 th:text="${offer == null ? (banco ? 'Nuova offerta PICUS remoto' : 'Nuova offerta professionale') : 'Dettaglio offerta professionale'}"></h1><p>Misura, modalità e disponibilità settimanale.</p>
 </div>
@@ -12,7 +12,7 @@
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
-<section class="dashboard-panel"><a th:href="@{${basePath}}">Torna alle offerte</a>
+<section class="dashboard-panel"><a class="secondary-button g3-offer-back" th:href="@{${basePath}}">Torna alle offerte</a>
 <form method="post" class="g3-form" th:action="@{${basePath + (offer == null ? '/new' : '/' + offer.id())}}"><input type="hidden" name="version" th:value="${formData.version()}">
 <label th:if="${banco and offer == null}">Operatore<select name="operatorId" required><option value="">Seleziona operatore</option><option th:each="o : ${operators}" th:value="${o.id()}" th:text="|${o.firstName()} ${o.lastName()}|" th:selected="${o.id().toString() == selectedOperatorId}"></option></select></label>
 <p th:if="${banco and offer != null}" th:text="|Operatore: ${operatorName}|"></p>
@@ -33,10 +33,10 @@
 </fieldset>
 <label th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Luogo (per presenza)<input name="venue" maxlength="255" th:value="${formData.venue()}">
 </label>
-<fieldset class="g3-form" data-rows>
+<fieldset class="g3-form g3-weekly-fields" data-rows>
 <legend>Disponibilità settimanale</legend>
 <div class="g3-fields" data-row th:each="w : ${formData.weeks()}">
-<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d}" th:selected="${d.name() == w.day()}"></option></select>
+<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}" th:selected="${d.name() == w.day()}"></option></select>
 </label>
 <label>Inizio<input type="time" step="1" name="start" th:value="${w.start()}">
 </label>
@@ -45,7 +45,7 @@
 </div>
 <template>
 <div class="g3-fields" data-row>
-<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d}"></option></select>
+<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></option></select>
 </label>
 <label>Inizio<input type="time" step="1" name="start">
 </label>
@@ -54,7 +54,7 @@
 </div>
 </template><button type="button" class="secondary-button" data-add th:if="${editable}">Aggiungi intervallo</button>
 </fieldset>
-<fieldset class="g3-form" data-rows>
+<fieldset class="g3-form g3-exception-fields" data-rows>
 <legend>Eccezioni di indisponibilità (facoltative)</legend>
 <div class="g3-fields" data-row th:each="x : ${formData.exceptions()}">
 <label>Da<input type="datetime-local" step="1" name="from" th:value="${x.from()}">

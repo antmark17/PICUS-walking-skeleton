@@ -4,7 +4,7 @@
 </head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-<div class="content dashboard-content g3-opt-page">
+<div class="content g3-offer-refined dashboard-content g3-opt-page">
 <div class="page-heading">
 <h1>Offerta e disponibilità</h1><p>Indica modalità, luogo e disponibilità settimanale.</p>
 </div>
@@ -12,7 +12,7 @@
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
-<section class="dashboard-panel"><a th:href="@{/opt/measures(tab='offers')}">Torna alle offerte</a>
+<section class="dashboard-panel"><a class="secondary-button g3-offer-back" th:href="@{/opt/measures(tab='offers')}">Torna alle offerte</a>
 <form method="post" class="g3-form" th:action="@{${offer == null ? '/opt/measures/new' : '/opt/measures/' + offer.id()}}"><input type="hidden" name="version" th:value="${formData.version()}">
 <label th:if="${offer == null}">Misura<select name="measureId" required><option value="">Seleziona misura</option><option th:each="m : ${measures}" th:value="${m.id()}" th:text="${m.name()}" th:selected="${m.id().toString() == formData.measureId()}"></option></select>
 </label>
@@ -27,10 +27,10 @@
 </fieldset>
 <label>Luogo (per presenza)<input name="venue" maxlength="255" th:value="${formData.venue()}">
 </label>
-<fieldset class="g3-form" data-rows>
+<fieldset class="g3-form g3-weekly-fields" data-rows>
 <legend>Disponibilità settimanale</legend>
 <div class="g3-fields" data-row th:each="w : ${formData.weeks()}">
-<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d}" th:selected="${d.name() == w.day()}"></option></select>
+<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}" th:selected="${d.name() == w.day()}"></option></select>
 </label>
 <label>Inizio<input type="time" step="1" name="start" th:value="${w.start()}">
 </label>
@@ -39,7 +39,7 @@
 </div>
 <template>
 <div class="g3-fields" data-row>
-<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d}"></option></select>
+<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></option></select>
 </label>
 <label>Inizio<input type="time" step="1" name="start">
 </label>
@@ -48,7 +48,7 @@
 </div>
 </template><button type="button" class="secondary-button" data-add>Aggiungi intervallo</button>
 </fieldset>
-<fieldset class="g3-form" data-rows>
+<fieldset class="g3-form g3-exception-fields" data-rows>
 <legend>Eccezioni di indisponibilità (facoltative)</legend>
 <div class="g3-fields" data-row th:each="x : ${formData.exceptions()}">
 <label>Da<input type="datetime-local" step="1" name="from" th:value="${x.from()}">
@@ -64,7 +64,7 @@
 </label><button class="secondary-button" type="button" data-remove>Rimuovi eccezione</button>
 </div>
 </template><button class="secondary-button" type="button" data-add>Aggiungi eccezione</button>
-</fieldset><button class="primary-button">Salva offerta</button>
+</fieldset><p class="g3-muted">Dopo il salvataggio, l’offerta deve essere approvata dal Banco prima di poter essere selezionata nel matching.</p><button class="primary-button">Salva offerta</button>
 </form>
 <form th:if="${offer != null and offer.status().name() != 'SUSPENDED'}" class="g3-form" method="post" th:action="@{/opt/measures/{id}/suspend(id=${offer.id()})}"><input type="hidden" name="version" th:value="${offer.version()}">
 <label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo la sospensione dell'offerta</label><button class="secondary-button">Sospendi offerta</button>

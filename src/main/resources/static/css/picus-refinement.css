@@ -1,0 +1,62 @@
+/* V28 — shared geometry, typography and offer forms. Loaded after role styles. */
+.picus-app { --g3-content-width: 80rem; --g3-card-padding: 16px; --g3-card-radius: 16px; --g3-grid-gap: 12px; }
+/* Slightly stronger secondary text in light mode, same hue; dark unchanged. */
+:root:not(.dark) .picus-app { --muted-foreground: oklch(0.52 0.021 213.5); }
+.picus-app .main > .content { width: 100%; max-width: var(--g3-content-width); min-width: 0; }
+.picus-app .main > .content > .page-heading h1 + p { margin-top: 4px; font: 400 14px/20px var(--font); }
+.picus-app .main > .content > .page-heading { margin-top: 0; }
+/* Same card component on all operational overview pages; six metrics in 3x2,
+   four in 4x1. Cards with no action need not have artificial links. */
+.picus-app .main .content .g3-kpi-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--g3-grid-gap); margin: 0; align-items: stretch;
+}
+.picus-app .main .content .g3-kpi-grid > .dashboard-card {
+  display: grid; grid-template-rows: minmax(40px, auto) auto 1fr;
+  align-content: start; align-items: start; gap: 4px; min-width: 0;
+  min-height: 160px; padding: var(--g3-card-padding); margin: 0;
+  border: 1px solid var(--border); border-radius: var(--g3-card-radius);
+  box-shadow: none; background: var(--card); color: var(--card-foreground);
+}
+.picus-app .main .content .g3-kpi-grid .dashboard-card p {
+  margin: 0; font: 400 14px/20px var(--font); color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.picus-app .main .content .g3-kpi-grid .metric-value {
+  margin: 0; font: 500 30px/36px var(--font); letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.picus-app .main .content .g3-kpi-grid .metric-unavailable { font-size: 16px; line-height: 24px; letter-spacing: normal; }
+.picus-app .main .content .g3-kpi-grid :is(.metric-link,.g3-operator-consult) {
+  align-self: end; justify-self: start; justify-content: center; width: auto;
+  margin: 4px 0 0; min-height: 32px; font-size: 14px;
+}
+.picus-app .g3-kpi-grid .g3-operator-consult svg { display: none; }
+.picus-app .main .content .g3-kpi-grid .g3-metric-label { min-width: 0; }
+.picus-app .main .content .g3-kpi-grid .g3-metric-label svg { display: none; }
+@media (min-width: 1024px) { .picus-app .main .content .g3-kpi-grid.g3-kpi-six { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (min-width: 1280px) { .picus-app .main .content .g3-kpi-grid.g3-kpi-four { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@media (max-width: 420px) { .picus-app .main .content .g3-kpi-grid { grid-template-columns: minmax(0,1fr); } .picus-app .main .content .g3-kpi-grid > .dashboard-card { min-height: 160px; grid-template-rows: auto auto 1fr; } }
+/* Keep the same token-based surface, border and spacing on role-specific panels. */
+.picus-app .main .content .dashboard-panel { border: 1px solid var(--border); box-shadow: none; border-radius: var(--g3-card-radius); padding: var(--g3-card-padding); min-width: 0; }
+.picus-app .main .content .dashboard-panel h2 { font: 500 16px/22px var(--font); }
+.picus-app .main .content .g3-operator-start { flex: 0 0 auto; align-self: flex-start; }
+.picus-app .main .content .dashboard-shortcuts { gap: 8px; flex-wrap: wrap; }
+/* Browser-default fieldset outlines and unaligned availability controls. */
+.picus-app .g3-offer-refined .g3-form { gap: 16px; }
+.picus-app .g3-offer-refined fieldset { min-inline-size: 0; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.picus-app .g3-offer-refined fieldset.g3-form:not([data-rows]) { border: 0; padding: 0; }
+.picus-app .g3-offer-refined legend { padding-inline: 4px; font: 500 14px/20px var(--font); }
+.picus-app .g3-offer-refined fieldset[data-rows] > .g3-fields { align-items: end; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.picus-app .g3-offer-refined fieldset[data-rows] > .g3-fields + .g3-fields { border-top: 1px solid var(--border); padding-top: 12px; }
+.picus-app .g3-offer-refined fieldset[data-rows] [data-add], .picus-app .g3-offer-refined fieldset[data-rows] [data-remove] { justify-self: start; white-space: normal; }
+.picus-app .g3-offer-refined .g3-offer-back { margin-bottom: 16px; }
+.picus-app .g3-offer-refined .g3-form :is(input, select) { min-width: 0; }
+@media (min-width: 1100px) { .picus-app .g3-offer-refined .g3-weekly-fields > .g3-fields { grid-template-columns: minmax(0,1fr) repeat(2,minmax(0,1fr)) auto; } .picus-app .g3-offer-refined .g3-exception-fields > .g3-fields { grid-template-columns: repeat(2,minmax(0,1fr)) auto; } }
+/* One scrollable dialog body, controls always in view. */
+.picus-app dialog.g3-request-modal[open] { display: flex; flex-direction: column; overflow: hidden; max-height: min(90dvh, calc(100dvh - 32px)); }
+.picus-app dialog.g3-request-modal .g3-dialog-header { flex: 0 0 auto; border-bottom: 1px solid var(--border); }
+.picus-app dialog.g3-request-modal .g3-dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px; }
+.picus-app dialog.g3-request-modal .g3-dialog-footer { flex: 0 0 auto; flex-wrap: wrap; border-top: 1px solid var(--border); }
+.picus-app .g3-match-empty { display: grid; gap: 8px; padding: 12px; background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius); }
+.picus-app .g3-match-empty a { justify-self: start; }
