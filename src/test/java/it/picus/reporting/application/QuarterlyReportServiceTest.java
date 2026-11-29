@@ -924,10 +924,10 @@ class QuarterlyReportServiceTest {
                                 unchanged.summary().version());
         }
 
-        // TEST 17 - Appuntamenti incompleti
+        // TEST 17 - Importazione senza orario finale
 
         @Test
-        void rejectsIncompleteAppointmentWithoutInventingEndTime() {
+        void importsIncompleteAppointmentWithoutInventingEndTime() {
 
                 ReportSummaryDto draft = service.createDraft(2026, 4);
 
@@ -942,23 +942,121 @@ class QuarterlyReportServiceTest {
 
                 assertEquals(1, available.size());
 
+                assertTrue(
+                                available.getFirst().isImportableInDraft());
+
                 assertFalse(
                                 available.getFirst().hasRequiredDetails());
 
-                assertThrows(
-                                IllegalArgumentException.class,
-                                () -> service.importActivities(
-                                                draft.id(),
-                                                importCommand(
-                                                                draft.version(),
-                                                                incomplete.appointmentId())));
+                // Importazione della prestazione incompleta.
+
+                ImportResultDto result = service.importActivities(
+                                draft.id(),
+                                importCommand(
+                                                draft.version(),
+                                                incomplete.appointmentId()));
+
+                assertEquals(
+                                List.of(incomplete.appointmentId()),
+                                result.importedAppointmentIds());
+
+                assertTrue(result.skippedAppointmentIds().isEmpty());
+
+                ReportDetailDto loaded = service.getMine(draft.id());
+
+                assertEquals(1, loaded.activities().size());
+
+                ReportActivityDto activity = loaded.activities().getFirst();
+
+                // Nessun orario finale inventato.
+
+                assertNull(activity.endTime());
+
+                assertFalse(activity.hasKnownDuration());
+
+                assertTrue(activity.requiresEndTimeCompletion());
+
+                // Conservazione dei riferimenti originali.
+
+                assertEquals(
+                                incomplete.appointmentId(),
+                                activity.appointmentId());
+
+                assertEquals(
+                                incomplete.requestId(),
+                                activity.requestId());
+
+                assertEquals(
+                                incomplete.measureId(),
+                                activity.measureId());
+
+                assertEquals(
+                                incomplete.measureDescription(),
+                                activity.measureDescription());
+
+                assertEquals(
+                                incomplete.startTime(),
+                                activity.startTime());
+
+                assertEquals(ActivityOrigin.PICUS, activity.origin());
+
+                assertEquals("Napoli", activity.municipality());
+
+                // La durata mancante non contribuisce
+                // al totale delle durate conosciute.
+
+                assertEquals(
+                                0L,
+                                loaded.summary().totalDurationSeconds());
+
+                assertEquals(
+                                ReportStatus.BOZZA,
+                                loaded.summary().status());
+
+                // La prestazione non deve essere importata due volte.
 
                 assertTrue(
-                                service.getMine(draft.id())
-                                                .activities()
+                                service.listImportableActivities(draft.id())
                                                 .isEmpty());
-        }
 
+                ImportResultDto duplicate = service.importActivities(
+                                draft.id(),
+                                importCommand(
+                                                loaded.summary().version(),
+                                                incomplete.appointmentId()));
+
+                assertTrue(duplicate.importedAppointmentIds().isEmpty());
+
+                assertEquals(
+                                List.of(incomplete.appointmentId()),
+                                duplicate.skippedAppointmentIds());
+
+                assertEquals(
+                                loaded.summary().version(),
+                                duplicate.report().summary().version());
+
+                // L'invio al Banco deve essere bloccato.
+
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> service.submit(
+                                                draft.id(),
+                                                loaded.summary().version(),
+                                                true));
+
+                ReportDetailDto unchanged = service.getMine(draft.id());
+
+                assertEquals(
+                                ReportStatus.BOZZA,
+                                unchanged.summary().status());
+
+                assertEquals(
+                                loaded.summary().version(),
+                                unchanged.summary().version());
+
+                assertTrue(
+                                service.listRevisions(draft.id()).isEmpty());
+        }
         // TEST 18 - Ownership e ruoli
 
         @Test
@@ -1347,119 +1445,747 @@ class QuarterlyReportServiceTest {
                 }
         }
 
-// TEST 27 - Protezione della versione delle correzioni non inviate
+        // TEST 27 - Protezione della versione delle correzioni non inviate
 
-@Test
-void bancoCannotInferUnsubmittedCorrectionVersion() {
+        @Test
+        void bancoCannotInferUnsubmittedCorrectionVersion() {
 
-    loginOperator(firstOperatorId);
+                loginOperator(firstOperatorId);
 
-    ReportSummaryDto draft =
-            service.createDraft(2026, 4);
+                ReportSummaryDto draft = service.createDraft(2026, 4);
 
-    ReportDetailDto saved =
-            service.saveDraft(
-                    draft.id(),
-                    emptyCommand(draft.version(), 10)
-            );
+                ReportDetailDto saved = service.saveDraft(
+                                draft.id(),
+                                emptyCommand(draft.version(), 10));
 
-    ReportDetailDto submitted =
-            service.submit(
-                    draft.id(),
-                    saved.summary().version(),
-                    true
-            );
+                ReportDetailDto submitted = service.submit(
+                                draft.id(),
+                                saved.summary().version(),
+                                true);
 
-    loginBanco();
+                loginBanco();
 
-    ReportSummaryDto reviewing =
-            service.startReview(
-                    draft.id(),
-                    submitted.summary().version()
-            );
+                ReportSummaryDto reviewing = service.startReview(
+                                draft.id(),
+                                submitted.summary().version());
 
-    service.returnForCorrection(
-            draft.id(),
-            reviewing.version(),
-            CorrectionReason.STATISTICHE_INCOERENTI
-    );
+                service.returnForCorrection(
+                                draft.id(),
+                                reviewing.version(),
+                                CorrectionReason.STATISTICHE_INCOERENTI);
 
-    // L'operatore modifica la scheda senza reinviarla.
+                // L'operatore modifica la scheda senza reinviarla.
 
-    loginOperator(firstOperatorId);
+                loginOperator(firstOperatorId);
 
-    ReportDetailDto correction =
-            service.getMine(draft.id());
+                ReportDetailDto correction = service.getMine(draft.id());
 
-    ReportDetailDto modified =
-            service.saveDraft(
-                    draft.id(),
-                    emptyCommand(
-                            correction.summary().version(),
-                            999
-                    )
-            );
+                ReportDetailDto modified = service.saveDraft(
+                                draft.id(),
+                                emptyCommand(
+                                                correction.summary().version(),
+                                                999));
 
-    long currentVersion =
-            modified.summary().version();
+                long currentVersion = modified.summary().version();
 
-    long wrongVersion =
-            currentVersion + 100;
+                long wrongVersion = currentVersion + 100;
 
-    loginBanco();
+                loginBanco();
 
-    ReportDetailDto visible =
-            service.getReceived(draft.id());
+                ReportDetailDto visible = service.getReceived(draft.id());
 
-    assertEquals(
-            ReportStatus.DA_CORREGGERE,
-            visible.summary().status()
-    );
+                assertEquals(
+                                ReportStatus.DA_CORREGGERE,
+                                visible.summary().status());
 
-    assertNull(
-            visible.summary().version()
-    );
+                assertNull(
+                                visible.summary().version());
 
-    assertEquals(
-            10,
-            visible.statistics()
-                    .totalDistinctBeneficiaries()
-    );
+                assertEquals(
+                                10,
+                                visible.statistics()
+                                                .totalDistinctBeneficiaries());
 
-    // Nessuna transizione deve essere consentita,
-    // indipendentemente dalla versione fornita.
+                // Nessuna transizione deve essere consentita,
+                // indipendentemente dalla versione fornita.
 
-    for (long version : new long[]{
-            currentVersion,
-            wrongVersion
-    }) {
+                for (long version : new long[] {
+                                currentVersion,
+                                wrongVersion
+                }) {
 
-        assertThrowsExactly(
-                IllegalStateException.class,
-                () -> service.startReview(
-                        draft.id(),
-                        version
-                )
-        );
+                        assertThrowsExactly(
+                                        IllegalStateException.class,
+                                        () -> service.startReview(
+                                                        draft.id(),
+                                                        version));
 
-        assertThrowsExactly(
-                IllegalStateException.class,
-                () -> service.returnForCorrection(
-                        draft.id(),
-                        version,
-                        CorrectionReason.STATISTICHE_INCOERENTI
-                )
-        );
+                        assertThrowsExactly(
+                                        IllegalStateException.class,
+                                        () -> service.returnForCorrection(
+                                                        draft.id(),
+                                                        version,
+                                                        CorrectionReason.STATISTICHE_INCOERENTI));
 
-        assertThrowsExactly(
-                IllegalStateException.class,
-                () -> service.verify(
-                        draft.id(),
-                        version
-                )
-        );
-    }
-}
+                        assertThrowsExactly(
+                                        IllegalStateException.class,
+                                        () -> service.verify(
+                                                        draft.id(),
+                                                        version));
+                }
+        }
+
+        @Test
+        void rejectsInvalidEndTimeAndPreservesAtomicImport() {
+
+                ReportSummaryDto draft = service.createDraft(2026, 4);
+
+                CompletedActivityDto valid = completedAppointment(
+                                UUID.randomUUID(),
+                                LocalDate.of(2026, 11, 10),
+                                Optional.of(LocalTime.of(10, 0)));
+
+                CompletedActivityDto invalid = completedAppointment(
+                                UUID.randomUUID(),
+                                LocalDate.of(2026, 11, 10),
+                                Optional.of(LocalTime.of(8, 30)));
+
+                assertFalse(invalid.isImportableInDraft());
+
+                assertFalse(invalid.hasRequiredDetails());
+
+                mockCompletedActivities(List.of(valid, invalid));
+
+                ImportActivitiesCommand command = new ImportActivitiesCommand(
+                                draft.version(),
+                                List.of(
+                                                new ImportActivityInput(
+                                                                valid.appointmentId(),
+                                                                5,
+                                                                BeneficiaryType.FAMILY),
+
+                                                new ImportActivityInput(
+                                                                invalid.appointmentId(),
+                                                                2,
+                                                                BeneficiaryType.INDIVIDUAL)));
+
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> service.importActivities(
+                                                draft.id(),
+                                                command));
+
+                ReportDetailDto unchanged = service.getMine(draft.id());
+
+                assertTrue(unchanged.activities().isEmpty());
+
+                assertEquals(
+                                draft.version(),
+                                unchanged.summary().version());
+        }
+
+        @Test
+        void rejectsInPersonAppointmentWithoutMunicipality() {
+
+                ReportSummaryDto draft = service.createDraft(2026, 4);
+
+                CompletedActivityDto invalid = new CompletedActivityDto(
+
+                                UUID.randomUUID(),
+
+                                UUID.randomUUID(),
+
+                                measureId,
+
+                                "Misura dimostrativa",
+
+                                LocalDate.of(2026, 11, 10),
+
+                                LocalTime.of(9, 0),
+
+                                Optional.empty(),
+
+                                ActivityMode.IN_PERSON,
+
+                                Optional.empty(),
+
+                                Optional.empty());
+
+                assertFalse(invalid.isImportableInDraft());
+
+                mockCompletedActivities(List.of(invalid));
+
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> service.importActivities(
+                                                draft.id(),
+                                                importCommand(
+                                                                draft.version(),
+                                                                invalid.appointmentId())));
+
+                ReportDetailDto unchanged = service.getMine(draft.id());
+
+                assertTrue(unchanged.activities().isEmpty());
+
+                assertEquals(
+                                draft.version(),
+                                unchanged.summary().version());
+        }
+
+        @Test
+        void completesMissingEndTimeAndAllowsSubmission() {
+
+                ReportSummaryDto draft = service.createDraft(2026, 4);
+
+                CompletedActivityDto incomplete = completedAppointment(
+                                UUID.randomUUID(),
+                                LocalDate.of(2026, 11, 10),
+                                Optional.empty());
+
+                mockCompletedActivities(List.of(incomplete));
+
+                ImportResultDto imported = service.importActivities(
+                                draft.id(),
+                                importCommand(
+                                                draft.version(),
+                                                incomplete.appointmentId()));
+
+                ReportActivityDto original = imported.report().activities().getFirst();
+
+                assertNull(original.endTime());
+
+                ReportDetailDto completed = service.saveDraft(
+
+                                draft.id(),
+
+                                new SaveQuarterlyReportCommand(
+
+                                                imported.report()
+                                                                .summary()
+                                                                .version(),
+
+                                                List.of(),
+
+                                                List.of(
+                                                                new ImportedActivityUpdate(
+                                                                                original.id(),
+                                                                                5,
+                                                                                BeneficiaryType.FAMILY,
+                                                                                LocalTime.of(10, 30))),
+
+                                                statistics(5),
+
+                                                null));
+
+                ReportActivityDto activity = completed.activities().getFirst();
+
+                assertEquals(
+                                LocalTime.of(10, 30),
+                                activity.endTime());
+
+                assertTrue(activity.hasKnownDuration());
+
+                assertFalse(activity.requiresEndTimeCompletion());
+
+                assertEquals(
+                                5400L,
+                                completed.summary().totalDurationSeconds());
+
+                // I riferimenti originali devono restare invariati.
+
+                assertEquals(original.id(), activity.id());
+
+                assertEquals(
+                                original.appointmentId(),
+                                activity.appointmentId());
+
+                assertEquals(
+                                original.requestId(),
+                                activity.requestId());
+
+                assertEquals(
+                                original.measureId(),
+                                activity.measureId());
+
+                assertEquals(
+                                original.measureDescription(),
+                                activity.measureDescription());
+
+                assertEquals(
+                                original.startTime(),
+                                activity.startTime());
+
+                // L'orario e' stato realmente memorizzato.
+
+                assertEquals(
+                                LocalTime.of(10, 30),
+                                service.getMine(draft.id())
+                                                .activities()
+                                                .getFirst()
+                                                .endTime());
+
+                // La scheda completa puo' essere inviata.
+
+                ReportDetailDto submitted = service.submit(
+                                draft.id(),
+                                completed.summary().version(),
+                                true);
+
+                assertEquals(
+                                ReportStatus.INVIATA,
+                                submitted.summary().status());
+
+                assertEquals(
+                                1,
+                                service.listRevisions(draft.id()).size());
+
+                // Il Banco riceve la revisione completa.
+
+                loginBanco();
+
+                ReportDetailDto received = service.getReceived(draft.id());
+
+                assertEquals(
+                                LocalTime.of(10, 30),
+                                received.activities()
+                                                .getFirst()
+                                                .endTime());
+
+                assertEquals(
+                                5400L,
+                                received.summary().totalDurationSeconds());
+        }
+
+        @Test
+        void rejectsInvalidManualEndTimeCompletion() {
+
+                ReportSummaryDto draft = service.createDraft(2026, 4);
+
+                CompletedActivityDto incomplete = completedAppointment(
+                                UUID.randomUUID(),
+                                LocalDate.of(2026, 11, 10),
+                                Optional.empty());
+
+                mockCompletedActivities(List.of(incomplete));
+
+                ImportResultDto imported = service.importActivities(
+                                draft.id(),
+                                importCommand(
+                                                draft.version(),
+                                                incomplete.appointmentId()));
+
+                ReportActivityDto activity = imported.report().activities().getFirst();
+
+                long version = imported.report().summary().version();
+
+                for (LocalTime invalidEndTime : List.of(
+                                LocalTime.of(8, 30),
+                                LocalTime.of(9, 0))) {
+
+                        assertThrows(
+
+                                        IllegalArgumentException.class,
+
+                                        () -> service.saveDraft(
+
+                                                        draft.id(),
+
+                                                        new SaveQuarterlyReportCommand(
+
+                                                                        version,
+
+                                                                        List.of(),
+
+                                                                        List.of(
+                                                                                        new ImportedActivityUpdate(
+                                                                                                        activity.id(),
+                                                                                                        5,
+                                                                                                        BeneficiaryType.FAMILY,
+                                                                                                        invalidEndTime)),
+
+                                                                        statistics(5),
+
+                                                                        null)));
+                }
+
+                ReportDetailDto unchanged = service.getMine(draft.id());
+
+                assertNull(
+                                unchanged.activities()
+                                                .getFirst()
+                                                .endTime());
+
+                assertEquals(
+                                version,
+                                unchanged.summary()
+                                                .version()
+                                                .longValue());
+
+                assertEquals(
+                                ReportStatus.BOZZA,
+                                unchanged.summary().status());
+
+                assertTrue(
+                                service.listRevisions(draft.id()).isEmpty());
+        }
+
+        @Test
+        void protectsExistingImportedEndTime() {
+
+                ReportSummaryDto draft = service.createDraft(2026, 4);
+
+                CompletedActivityDto appointment = completedAppointment(
+                                UUID.randomUUID(),
+                                LocalDate.of(2026, 11, 10),
+                                Optional.of(LocalTime.of(10, 0)));
+
+                mockCompletedActivities(List.of(appointment));
+
+                ImportResultDto imported = service.importActivities(
+                                draft.id(),
+                                importCommand(
+                                                draft.version(),
+                                                appointment.appointmentId()));
+
+                ReportActivityDto original = imported.report().activities().getFirst();
+
+                long version = imported.report().summary().version();
+
+                // Tentativo di sovrascrittura dell'orario originale.
+
+                assertThrows(
+
+                                IllegalArgumentException.class,
+
+                                () -> service.saveDraft(
+
+                                                draft.id(),
+
+                                                new SaveQuarterlyReportCommand(
+
+                                                                version,
+
+                                                                List.of(),
+
+                                                                List.of(
+                                                                                new ImportedActivityUpdate(
+                                                                                                original.id(),
+                                                                                                5,
+                                                                                                BeneficiaryType.FAMILY,
+                                                                                                LocalTime.of(11, 0))),
+
+                                                                statistics(5),
+
+                                                                null)));
+
+                // Il vecchio costruttore deve restare compatibile.
+
+                ReportDetailDto updated = service.saveDraft(
+
+                                draft.id(),
+
+                                new SaveQuarterlyReportCommand(
+
+                                                version,
+
+                                                List.of(),
+
+                                                List.of(
+                                                                new ImportedActivityUpdate(
+                                                                                original.id(),
+                                                                                7,
+                                                                                BeneficiaryType.FAMILY)),
+
+                                                statistics(7),
+
+                                                null));
+
+                ReportActivityDto activity = updated.activities().getFirst();
+
+                assertEquals(
+                                LocalTime.of(10, 0),
+                                activity.endTime());
+
+                assertEquals(
+                                7,
+                                activity.beneficiariesCount());
+
+                assertEquals(
+                                3600L,
+                                updated.summary().totalDurationSeconds());
+
+                assertEquals(
+                                original.appointmentId(),
+                                activity.appointmentId());
+        }
+
+        @Test
+        void incompleteCorrectionCannotBeResubmitted() {
+
+                ReportSummaryDto draft = service.createDraft(2026, 4);
+
+                CompletedActivityDto complete = completedAppointment(
+                                UUID.randomUUID(),
+                                LocalDate.of(2026, 11, 10),
+                                Optional.of(LocalTime.of(10, 0)));
+
+                mockCompletedActivities(List.of(complete));
+
+                ImportResultDto imported = service.importActivities(
+                                draft.id(),
+                                importCommand(
+                                                draft.version(),
+                                                complete.appointmentId()));
+
+                ReportDetailDto submitted = service.submit(
+                                draft.id(),
+                                imported.report().summary().version(),
+                                true);
+
+                ReportRevisionDto firstRevision = service.listRevisions(draft.id()).getFirst();
+
+                // Il Banco richiede una correzione.
+
+                loginBanco();
+
+                ReportSummaryDto reviewing = service.startReview(
+                                draft.id(),
+                                submitted.summary().version());
+
+                service.returnForCorrection(
+                                draft.id(),
+                                reviewing.version(),
+                                CorrectionReason.STATISTICHE_INCOERENTI);
+
+                // L'operatore importa una nuova prestazione
+                // priva di orario finale.
+
+                loginOperator(firstOperatorId);
+
+                CompletedActivityDto incomplete = completedAppointment(
+                                UUID.randomUUID(),
+                                LocalDate.of(2026, 11, 11),
+                                Optional.empty());
+
+                mockCompletedActivities(
+                                List.of(complete, incomplete));
+
+                ReportDetailDto current = service.getMine(draft.id());
+
+                ImportResultDto correction = service.importActivities(
+                                draft.id(),
+                                importCommand(
+                                                current.summary().version(),
+                                                incomplete.appointmentId()));
+
+                assertEquals(
+                                ReportStatus.DA_CORREGGERE,
+                                correction.report().summary().status());
+
+                assertEquals(
+                                2,
+                                correction.report().activities().size());
+
+                // Il reinvio incompleto deve essere bloccato.
+
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> service.submit(
+                                                draft.id(),
+                                                correction.report().summary().version(),
+                                                true));
+
+                assertEquals(
+                                List.of(firstRevision),
+                                service.listRevisions(draft.id()));
+
+                // Il Banco continua a vedere soltanto
+                // la precedente revisione inviata.
+
+                loginBanco();
+
+                ReportDetailDto visible = service.getReceived(draft.id());
+
+                assertEquals(1, visible.activities().size());
+
+                assertEquals(
+                                3600L,
+                                visible.summary().totalDurationSeconds());
+
+                // Completamento della nuova prestazione.
+
+                loginOperator(firstOperatorId);
+
+                ReportActivityDto missing = correction.report().activities().stream()
+                                .filter(ReportActivityDto::requiresEndTimeCompletion)
+                                .findFirst()
+                                .orElseThrow();
+
+                ReportDetailDto completed = service.saveDraft(
+                                draft.id(),
+                                new SaveQuarterlyReportCommand(
+                                                correction.report().summary().version(),
+                                                List.of(),
+                                                List.of(
+                                                                new ImportedActivityUpdate(
+                                                                                missing.id(),
+                                                                                5,
+                                                                                BeneficiaryType.FAMILY,
+                                                                                LocalTime.of(10, 30))),
+                                                statistics(5),
+                                                null));
+
+                ReportDetailDto resubmitted = service.submit(
+                                draft.id(),
+                                completed.summary().version(),
+                                true);
+
+                assertEquals(
+                                ReportStatus.INVIATA,
+                                resubmitted.summary().status());
+
+                assertEquals(
+                                9000L,
+                                resubmitted.summary().totalDurationSeconds());
+
+                List<ReportRevisionDto> revisions = service.listRevisions(draft.id());
+
+                assertEquals(2, revisions.size());
+
+                assertEquals(firstRevision, revisions.getFirst());
+
+                assertEquals(
+                                2,
+                                revisions.getLast().activities().size());
+        }
+
+        @Test
+        void rejectsConstructionOfIncompleteRevision() {
+
+                ReportSummaryDto draft = service.createDraft(2026, 4);
+
+                ReportActivity incomplete = new ReportActivity(
+                                UUID.randomUUID(),
+                                draft.id(),
+                                LocalDate.of(2026, 11, 10),
+                                LocalTime.of(9, 0),
+                                null,
+                                measureId,
+                                "Misura dimostrativa",
+                                "Napoli",
+                                ActivityMode.IN_PERSON,
+                                ActivityOrigin.PICUS,
+                                null,
+                                UUID.randomUUID(),
+                                UUID.randomUUID(),
+                                5,
+                                BeneficiaryType.INDIVIDUAL);
+
+                assertThrows(
+                                IllegalArgumentException.class,
+                                () -> new ReportRevision(
+                                                draft.id(),
+                                                1,
+                                                firstOperatorId,
+                                                now,
+                                                List.of(incomplete),
+                                                BeneficiaryStatistics.empty(),
+                                                true,
+                                                null));
+        }
+
+        @Test
+        void exportsIncompleteDraftWithExplicitPartialDuration()
+                        throws IOException {
+
+                ReportSummaryDto draft = service.createDraft(2026, 4);
+
+                CompletedActivityDto complete = completedAppointment(
+                                UUID.randomUUID(),
+                                LocalDate.of(2026, 11, 10),
+                                Optional.of(LocalTime.of(10, 0)));
+
+                CompletedActivityDto incomplete = completedAppointment(
+                                UUID.randomUUID(),
+                                LocalDate.of(2026, 11, 11),
+                                Optional.empty());
+
+                mockCompletedActivities(
+                                List.of(complete, incomplete));
+
+                service.importActivities(
+                                draft.id(),
+                                new ImportActivitiesCommand(
+                                                draft.version(),
+                                                List.of(
+                                                                new ImportActivityInput(
+                                                                                complete.appointmentId(),
+                                                                                5,
+                                                                                BeneficiaryType.FAMILY),
+
+                                                                new ImportActivityInput(
+                                                                                incomplete.appointmentId(),
+                                                                                3,
+                                                                                BeneficiaryType.INDIVIDUAL))));
+
+                ReportDetailDto current = service.getMine(draft.id());
+
+                assertEquals(
+                                3600L,
+                                current.summary().totalDurationSeconds());
+
+                // Verifica CSV.
+
+                ExportedReport csv = service.export(
+                                draft.id(),
+                                ReportExportFormat.CSV);
+
+                String csvText = new String(
+                                csv.content(),
+                                StandardCharsets.UTF_8);
+
+                assertTrue(csv.filename().endsWith("-bozza.csv"));
+
+                assertTrue(csvText.contains(
+                                "\"Durata parziale in secondi\";\"3600\""));
+
+                assertTrue(csvText.contains(
+                                "\"Attivita incomplete\";\"1\""));
+
+                assertTrue(csvText.contains("Da completare"));
+
+                assertFalse(csvText.contains(
+                                "\"Durata totale in secondi\""));
+
+                // Verifica PDF.
+
+                ExportedReport pdf = service.export(
+                                draft.id(),
+                                ReportExportFormat.PDF);
+
+                assertTrue(pdf.filename().endsWith("-bozza.pdf"));
+
+                try (var document = Loader.loadPDF(pdf.content())) {
+
+                        String text = new PDFTextStripper()
+                                        .getText(document);
+
+                        assertTrue(text.contains(
+                                        "BOZZA NON INVIATA"));
+
+                        assertTrue(text.contains(
+                                        "Durata parziale in secondi: 3600"));
+
+                        assertTrue(text.contains(
+                                        "Attivita incomplete: 1"));
+
+                        assertTrue(text.contains(
+                                        "Da completare"));
+
+                        assertFalse(text.contains(
+                                        "Durata totale in secondi:"));
+                }
+        }
 
         // =============================================
         // METODI DI SUPPORTO

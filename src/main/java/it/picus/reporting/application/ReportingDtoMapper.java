@@ -182,9 +182,13 @@ final class ReportingDtoMapper {
     ) {
 
         long totalDurationSeconds = activities.stream()
-                .mapToLong(activity ->
-                        activity.duration().getSeconds())
-                .sum();
+
+        .filter(ReportActivity::hasKnownDuration)
+
+        .mapToLong(activity ->
+                activity.duration().getSeconds())
+
+        .sum();
 
         long totalParticipations = activities.stream()
                 .mapToLong(ReportActivity::beneficiariesCount)

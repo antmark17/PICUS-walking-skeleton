@@ -1,4 +1,3 @@
-
 package it.picus.reporting.domain;
 
 import it.picus.reporting.api.ActivityMode;
@@ -52,10 +51,10 @@ public record ReportActivity(
         Objects.requireNonNull(reportId, "reportId");
         Objects.requireNonNull(date, "date");
         Objects.requireNonNull(startTime, "startTime");
-        Objects.requireNonNull(endTime, "endTime");
         Objects.requireNonNull(measureId, "measureId");
         Objects.requireNonNull(mode, "mode");
         Objects.requireNonNull(origin, "origin");
+
         Objects.requireNonNull(
                 beneficiaryType,
                 "beneficiaryType"
@@ -70,12 +69,29 @@ public record ReportActivity(
         );
 
         if (measureDescription == null) {
+
             throw new IllegalArgumentException(
                     "La descrizione della misura e' obbligatoria"
             );
         }
 
-        if (!endTime.isAfter(startTime)) {
+        // Le attivita' dirette devono sempre
+        // possedere un orario finale.
+
+        if (origin == ActivityOrigin.DIRECT) {
+
+            Objects.requireNonNull(
+                    endTime,
+                    "endTime"
+            );
+        }
+
+        // Le attivita' PICUS possono avere
+        // un orario finale assente in bozza.
+
+        if (endTime != null
+                && !endTime.isAfter(startTime)) {
+
             throw new IllegalArgumentException(
                     "L'orario finale deve essere successivo a quello iniziale"
             );
@@ -97,6 +113,7 @@ public record ReportActivity(
         }
 
         if (origin == ActivityOrigin.PICUS
+
                 && (requestId == null
                 || appointmentId == null)) {
 
@@ -114,9 +131,16 @@ public record ReportActivity(
         }
     }
 
+    // =============================================
+    // VALIDAZIONE DEL PERIODO
+    // =============================================
+
     public void validateFor(
+
             ReportingPeriod period,
+
             LocalDate today
+
     ) {
 
         Objects.requireNonNull(period, "period");
@@ -137,7 +161,39 @@ public record ReportActivity(
         }
     }
 
+    // =============================================
+    // COMPLETEZZA DELL'ATTIVITA'
+    // =============================================
+
+    public boolean hasKnownDuration() {
+
+        return endTime != null;
+    }
+
+    public void validateForSubmission() {
+
+        if (!hasKnownDuration()) {
+
+            throw new IllegalArgumentException(
+                    "Completare l'orario finale dell'attivita' "
+                            + id
+                            + " prima dell'invio"
+            );
+        }
+    }
+
+    // =============================================
+    // CALCOLO DELLA DURATA
+    // =============================================
+
     public Duration duration() {
+
+        if (!hasKnownDuration()) {
+
+            throw new IllegalStateException(
+                    "Durata non disponibile: orario finale mancante"
+            );
+        }
 
         return Duration.between(
                 startTime,
@@ -148,6 +204,7 @@ public record ReportActivity(
     private static String normalize(String value) {
 
         if (value == null || value.isBlank()) {
+
             return null;
         }
 

@@ -69,7 +69,13 @@ public class ReportRevisionEntity {
                     )
             }
     )
-    List<ReportActivityEmbeddable> activities = new ArrayList<>();
+    @AttributeOverride(
+        name = "endTime",
+        column = @Column(
+                name = "end_time",
+                nullable = false
+        )
+    )List<ReportActivityEmbeddable> activities = new ArrayList<>();
 
     @Embedded
     BeneficiaryStatisticsEmbeddable statistics;

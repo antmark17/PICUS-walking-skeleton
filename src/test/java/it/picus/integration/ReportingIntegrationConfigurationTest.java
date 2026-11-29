@@ -62,6 +62,7 @@ class ReportingIntegrationConfigurationTest {
         assertEquals(Optional.of("Comune A"), item.municipality());
         assertEquals(Optional.of(opt), item.requestingOptId());
         assertTrue(item.endTime().isEmpty());
+        assertTrue(item.isImportableInDraft());
         assertFalse(item.hasRequiredDetails());
         verify(requests).listForOperator(op, day, day.plusDays(1));
         assertThrows(IllegalArgumentException.class, () -> lookup.listForOperator(op, day, day.minusDays(1)));
@@ -91,11 +92,11 @@ class ReportingIntegrationConfigurationTest {
         assertThrows(AccessDeniedException.class, () -> lookup.listForOperator(op, day, day));
     }
     @Test void quarterlyAdapterUsesExactQuarterBoundaries() {
-        var offers = mock(it.picus.providers.api.OptMeasureReportingLookup.class);
+        var offers = mock(it.picus.providers.api.OptOfferHistoricalEligibilityLookup.class);
         UUID opt = UUID.randomUUID(), measure = UUID.randomUUID();
         var lookup = config.reportingOptMeasureEligibilityLookup(offers);
         lookup.isReportable(opt, measure, 2026, 4);
-        verify(offers).wasApprovedDuring(opt, measure, LocalDate.of(2026, 10, 1), LocalDate.of(2027, 1, 1));
+        verify(offers).wasEligibleDuring(opt, measure, LocalDate.of(2026, 10, 1).atStartOfDay(ZoneId.of("Europe/Rome")).toInstant(), LocalDate.of(2027, 1, 1).atStartOfDay(ZoneId.of("Europe/Rome")).toInstant());
         assertThrows(IllegalArgumentException.class, () -> lookup.isReportable(opt, measure, 2026, 5));
     }
 }

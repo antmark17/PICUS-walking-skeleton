@@ -61,7 +61,7 @@ public class OperatorReportsController {
     public String submit(@PathVariable UUID id,@RequestParam long expectedVersion,@RequestParam(defaultValue="false") boolean accuracyConfirmed,RedirectAttributes flash){
         try{reports.submit(id,expectedVersion,accuracyConfirmed);flash.addFlashAttribute("reportSuccess","Scheda trasmessa al Banco. Revisione registrata.");}
         catch(OptimisticLockingFailureException|IllegalStateException ex){flash.addFlashAttribute("reportError","Versione o stato non aggiornato. Nessun invio confermato.");}
-        catch(IllegalArgumentException ex){flash.addFlashAttribute("reportError","Controlla la scheda e conferma l'accuratezza dei dati.");}
+        catch(IllegalArgumentException ex){flash.addFlashAttribute("reportError","Completa eventuali orari finali mancanti, controlla la scheda e conferma l'accuratezza dei dati. Nessun invio effettuato.");}
         return redirect(id);
     }
     @GetMapping("/{id}/import")
@@ -88,7 +88,7 @@ public class OperatorReportsController {
         model.addAttribute("report",report);model.addAttribute("unsavedForm",error!=null);model.addAttribute("formData",form);model.addAttribute("editable",editable);model.addAttribute("measures",measures);model.addAttribute("catalogAvailable",catalogAvailable);
         var municipalities=editable?territory.listMunicipalities():List.<it.picus.territory.api.MunicipalityView>of();model.addAttribute("municipalities",municipalities);model.addAttribute("measureIds",measures.stream().map(m->m.id().toString()).toList());model.addAttribute("municipalityNames",municipalities.stream().map(m->m.name()).toList());model.addAttribute("importAvailable",completed.getIfAvailable()!=null);
         var descriptions=new LinkedHashMap<String,String>();report.activities().forEach(a->descriptions.put(a.measureId().toString(),a.measureDescription()));model.addAttribute("measureDescriptions",descriptions);
-        var imported=new HashMap<String,ReportActivityDto>();report.activities().stream().filter(a->a.origin()==ActivityOrigin.PICUS).forEach(a->imported.put(a.id().toString(),a));model.addAttribute("importedDetails",imported);
+        var imported=new HashMap<String,ReportActivityDto>();report.activities().stream().filter(a->a.origin()==ActivityOrigin.PICUS).forEach(a->imported.put(a.id().toString(),a));model.addAttribute("importedDetails",imported);model.addAttribute("hasIncompleteActivities",report.activities().stream().anyMatch(ReportActivityDto::requiresEndTimeCompletion));
         if(error!=null)model.addAttribute("reportError",error);ReportWebSupport.account(model,principal);return "operator/reports/detail";
     }
     private String importView(UUID id,Model model,Principal principal,HttpServletResponse response,String error,MultiValueMap<String,String> values){

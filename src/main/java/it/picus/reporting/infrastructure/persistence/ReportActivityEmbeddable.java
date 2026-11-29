@@ -25,7 +25,7 @@ public class ReportActivityEmbeddable {
     @Column(name = "start_time", nullable = false)
     LocalTime startTime;
 
-    @Column(name = "end_time", nullable = false)
+    @Column(name = "end_time", nullable = true)
     LocalTime endTime;
 
     @Column(name = "measure_id", nullable = false)

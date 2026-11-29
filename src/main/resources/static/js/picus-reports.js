@@ -8,13 +8,14 @@
   const importLink = document.getElementById('report-import-link');
   const message = document.getElementById('report-unsaved');
   const confirmation = document.querySelector('#report-submit-form input[name="accuracyConfirmed"]');
-  let dirty = !!(submit && submit.disabled);
+  const incomplete = submit?.dataset.reportIncomplete === 'true';
+  let dirty = !!(message && !message.hidden);
   function updateSubmission() {
     if (confirmation) {
-      confirmation.disabled = dirty;
-      if (dirty) confirmation.checked = false;
+      confirmation.disabled = dirty || incomplete;
+      if (dirty || incomplete) confirmation.checked = false;
     }
-    if (submit) submit.disabled = dirty || !confirmation?.checked;
+    if (submit) submit.disabled = dirty || incomplete || !confirmation?.checked;
   }
   confirmation?.addEventListener('change', updateSubmission);
   updateSubmission();
@@ -40,5 +41,5 @@
     changed();
   });
   importLink?.addEventListener('click', event => { if (dirty) event.preventDefault(); });
-  document.getElementById('report-submit-form')?.addEventListener('submit', event => { if (dirty || !confirmation?.checked) event.preventDefault(); });
+  document.getElementById('report-submit-form')?.addEventListener('submit', event => { if (dirty || incomplete || !confirmation?.checked) event.preventDefault(); });
 })();

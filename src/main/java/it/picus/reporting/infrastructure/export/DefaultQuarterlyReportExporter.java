@@ -24,501 +24,487 @@ import java.util.Objects;
 
 @Component
 public class DefaultQuarterlyReportExporter
-        implements QuarterlyReportExporter {
+                implements QuarterlyReportExporter {
 
-    private record Row(
-            String section,
-            String reference,
-            String field,
-            String value
-    ) {
-    }
-
-    @Override
-    public ExportedReport export(
-            ReportDetailDto report,
-            String operatorName,
-            Integer revisionNumber,
-            ReportExportFormat format
-    ) {
-
-        Objects.requireNonNull(report);
-        Objects.requireNonNull(format);
-
-        List<Row> rows = createRows(
-                report,
-                operatorName,
-                revisionNumber
-        );
-
-        String filename = "picus-rendicontazione-"
-                + report.summary().year()
-                + "-Q"
-                + report.summary().quarter()
-                + "-"
-                + report.summary().id()
-                + (revisionNumber == null
-                        ? "-bozza"
-                        : "-rev-" + revisionNumber);
-
-        return switch (format) {
-
-            case PDF -> new ExportedReport(
-                    filename + ".pdf",
-                    "application/pdf",
-                    createPdf(rows)
-            );
-
-            case CSV -> new ExportedReport(
-                    filename + ".csv",
-                    "text/csv;charset=UTF-8",
-                    createCsv(rows)
-            );
-        };
-    }
-
-    // =============================================
-    // PREPARAZIONE DEI DATI
-    // =============================================
-
-    private List<Row> createRows(
-            ReportDetailDto report,
-            String operatorName,
-            Integer revisionNumber
-    ) {
-
-        List<Row> rows = new ArrayList<>();
-
-        ReportSummaryDto summary = report.summary();
-
-        BeneficiaryStatisticsDto stats =
-                report.statistics();
-
-        String section = "Scheda";
-
-        add(rows, section, "", "ID scheda", summary.id());
-        add(rows, section, "", "Operatore", operatorName);
-        add(rows, section, "", "ID operatore", summary.operatorId());
-        add(rows, section, "", "Anno", summary.year());
-        add(rows, section, "", "Trimestre", summary.quarter());
-        add(rows, section, "", "Stato corrente", summary.status());
-
-        add(
-                rows,
-                section,
-                "",
-                "Contenuto",
-                revisionNumber == null
-                        ? "BOZZA NON INVIATA"
-                        : "REVISIONE INVIATA " + revisionNumber
-        );
-
-        add(
-                rows, section, "",
-                "Accuratezza confermata",
-                report.accuracyConfirmed() ? "Si" : "No"
-        );
-
-        add(rows, section, "", "Nota", report.note());
-
-        section = "Riepilogo";
-
-        add(rows, section, "", "Numero attivita",
-                summary.activityCount());
-
-        add(rows, section, "", "Durata totale in secondi",
-                summary.totalDurationSeconds());
-
-        add(rows, section, "", "Partecipazioni",
-                summary.totalParticipations());
-
-        section = "Statistiche aggregate";
-
-        add(rows, section, "", "Beneficiari distinti",
-                stats.totalDistinctBeneficiaries());
-
-        add(rows, section, "", "Persone con disabilita",
-                stats.withDisability());
-
-        add(rows, section, "", "Cittadini di paesi terzi",
-                stats.thirdCountryNationals());
-
-        add(rows, section, "", "Stranieri e minoranze",
-                stats.foreignersAndMinorities());
-
-        add(rows, section, "", "Persone senza dimora",
-                stats.homeless());
-
-        add(rows, section, "", "Minori",
-                stats.minors());
-
-        add(rows, section, "", "Adulti 18-64",
-                stats.adults18To64());
-
-        add(rows, section, "", "Anziani 65+",
-                stats.seniors65Plus());
-
-        add(rows, section, "", "Nuclei familiari",
-                stats.familyUnits());
-
-        // Attivita' registrate
-
-        int activityNumber = 0;
-
-        for (ReportActivityDto activity :
-                report.activities()) {
-
-            String reference =
-                    Integer.toString(++activityNumber);
-
-            section = "Attivita";
-
-            add(rows, section, reference, "ID attivita",
-                    activity.id());
-
-            add(rows, section, reference, "Data",
-                    activity.date());
-
-            add(rows, section, reference, "Ora inizio",
-                    activity.startTime());
-
-            add(rows, section, reference, "Ora fine",
-                    activity.endTime());
-
-            add(rows, section, reference, "ID misura",
-                    activity.measureId());
-
-            add(rows, section, reference, "Misura",
-                    activity.measureDescription());
-
-            add(rows, section, reference, "Comune",
-                    activity.municipality());
-
-            add(rows, section, reference, "Modalita",
-                    activity.mode());
-
-            add(rows, section, reference, "Origine",
-                    activity.origin());
-
-            add(rows, section, reference, "Partecipazioni",
-                    activity.beneficiariesCount());
-
-            add(rows, section, reference, "Tipologia beneficiario",
-                    activity.beneficiaryType());
-
-            add(rows, section, reference, "ID organizzazione",
-                    activity.organizationId());
-
-            add(rows, section, reference, "ID richiesta",
-                    activity.requestId());
-
-            add(rows, section, reference, "ID appuntamento",
-                    activity.appointmentId());
+        private record Row(
+                        String section,
+                        String reference,
+                        String field,
+                        String value) {
         }
 
-        // Storico delle verifiche
+        @Override
+        public ExportedReport export(
+                        ReportDetailDto report,
+                        String operatorName,
+                        Integer revisionNumber,
+                        ReportExportFormat format) {
 
-        for (ReportReviewDto review : report.reviews()) {
+                Objects.requireNonNull(report);
+                Objects.requireNonNull(format);
 
-            String reference = Integer.toString(
-                    review.revisionNumber()
-            );
+                List<Row> rows = createRows(
+                                report,
+                                operatorName,
+                                revisionNumber);
 
-            section = "Verifica revisione";
+                String filename = "picus-rendicontazione-"
+                                + report.summary().year()
+                                + "-Q"
+                                + report.summary().quarter()
+                                + "-"
+                                + report.summary().id()
+                                + (revisionNumber == null
+                                                ? "-bozza"
+                                                : "-rev-" + revisionNumber);
 
-            add(rows, section, reference, "Esito",
-                    review.outcome());
+                return switch (format) {
 
-            add(rows, section, reference, "Revisore",
-                    review.reviewerUsername());
+                        case PDF -> new ExportedReport(
+                                        filename + ".pdf",
+                                        "application/pdf",
+                                        createPdf(rows));
 
-            add(rows, section, reference, "Data verifica",
-                    review.reviewedAt());
-
-            add(rows, section, reference, "Motivo correzione",
-                    review.correctionReason());
+                        case CSV -> new ExportedReport(
+                                        filename + ".csv",
+                                        "text/csv;charset=UTF-8",
+                                        createCsv(rows));
+                };
         }
 
-        return List.copyOf(rows);
-    }
+        // =============================================
+        // PREPARAZIONE DEI DATI
+        // =============================================
 
-    private void add(
-            List<Row> rows,
-            String section,
-            String reference,
-            String field,
-            Object value
-    ) {
+        private List<Row> createRows(
+                        ReportDetailDto report,
+                        String operatorName,
+                        Integer revisionNumber) {
 
-        rows.add(new Row(
-                section,
-                reference,
-                field,
-                Objects.toString(value, "")
-        ));
-    }
+                List<Row> rows = new ArrayList<>();
 
-    // =============================================
-    // GENERAZIONE CSV
-    // =============================================
+                ReportSummaryDto summary = report.summary();
 
-    private byte[] createCsv(List<Row> rows) {
+                BeneficiaryStatisticsDto stats = report.statistics();
 
-        StringBuilder csv = new StringBuilder();
+                String section = "Scheda";
 
-        // BOM UTF-8 per compatibilita' con Excel
-        csv.append('\uFEFF');
+                add(rows, section, "", "ID scheda", summary.id());
+                add(rows, section, "", "Operatore", operatorName);
+                add(rows, section, "", "ID operatore", summary.operatorId());
+                add(rows, section, "", "Anno", summary.year());
+                add(rows, section, "", "Trimestre", summary.quarter());
+                add(rows, section, "", "Stato corrente", summary.status());
 
-        csv.append(
-                "sezione;riferimento;campo;valore\r\n"
-        );
+                add(
+                                rows,
+                                section,
+                                "",
+                                "Contenuto",
+                                revisionNumber == null
+                                                ? "BOZZA NON INVIATA"
+                                                : "REVISIONE INVIATA " + revisionNumber);
 
-        for (Row row : rows) {
+                add(
+                                rows, section, "",
+                                "Accuratezza confermata",
+                                report.accuracyConfirmed() ? "Si" : "No");
 
-            csv.append(csvCell(row.section()))
-                    .append(';')
-                    .append(csvCell(row.reference()))
-                    .append(';')
-                    .append(csvCell(row.field()))
-                    .append(';')
-                    .append(csvCell(row.value()))
-                    .append("\r\n");
-        }
+                add(rows, section, "", "Nota", report.note());
 
-        return csv.toString()
-                .getBytes(StandardCharsets.UTF_8);
-    }
+                section = "Riepilogo";
 
-    private String csvCell(String value) {
+                add(rows, section, "", "Numero attivita",
+                                summary.activityCount());
 
-        // Neutralizzazione delle formule Excel.
+                long incompleteActivities = report.activities()
+                                .stream()
+                                .filter(activity -> !activity.hasKnownDuration())
+                                .count();
 
-        String trimmed = value.stripLeading();
+                add(rows, section, "",
+                                incompleteActivities == 0
+                                                ? "Durata totale in secondi"
+                                                : "Durata parziale in secondi",
+                                summary.totalDurationSeconds());
 
-        if (!value.isEmpty()
-                && (value.startsWith("\t")
-                    || value.startsWith("\r")
-                    || value.startsWith("\n")
-                    || (!trimmed.isEmpty()
-                        && "=+-@".indexOf(
-                                trimmed.charAt(0)
-                        ) >= 0))) {
+                if (incompleteActivities > 0) {
 
-            value = "'" + value;
-        }
+                        add(rows, section, "",
+                                        "Attivita incomplete",
+                                        incompleteActivities);
 
-        return "\"" + value.replace("\"", "\"\"") + "\"";
-    }
-
-    // =============================================
-    // GENERAZIONE PDF
-    // =============================================
-
-    private byte[] createPdf(List<Row> rows) {
-
-        try (PDDocument document = new PDDocument();
-             ByteArrayOutputStream output =
-                     new ByteArrayOutputStream()) {
-
-            document.getDocumentInformation()
-                    .setTitle("PICUS - Rendicontazione trimestrale");
-
-            PDFont regular = new PDType1Font(
-                    Standard14Fonts.FontName.HELVETICA
-            );
-
-            PDFont bold = new PDType1Font(
-                    Standard14Fonts.FontName.HELVETICA_BOLD
-            );
-
-            List<String> lines = new ArrayList<>();
-
-            String previousGroup = null;
-
-            for (Row row : rows) {
-
-                String group = row.section()
-                        + (row.reference().isEmpty()
-                            ? ""
-                            : " " + row.reference());
-
-                if (!group.equals(previousGroup)) {
-
-                    lines.add("");
-                    lines.add(group.toUpperCase(
-                            java.util.Locale.ROOT
-                    ));
-                    previousGroup = group;
+                        add(rows, section, "",
+                                        "Avvertenza",
+                                        "La durata totale non e' definitiva: "
+                                                        + "sono presenti orari finali mancanti.");
                 }
 
-                String value = row.value().isEmpty()
-                        ? "Non dichiarato / non applicabile"
-                        : row.value();
+                add(rows, section, "", "Partecipazioni",
+                                summary.totalParticipations());
 
-                String line = pdfSafeText(
-                        regular,
-                        row.field() + ": " + value
-                );
+                section = "Statistiche aggregate";
 
-                lines.addAll(wrap(regular, line));
-            }
+                add(rows, section, "", "Beneficiari distinti",
+                                stats.totalDistinctBeneficiaries());
 
-            // Paginazione automatica.
+                add(rows, section, "", "Persone con disabilita",
+                                stats.withDisability());
 
-            int linesPerPage = 47;
+                add(rows, section, "", "Cittadini di paesi terzi",
+                                stats.thirdCountryNationals());
 
-            for (int offset = 0;
-                 offset < lines.size();
-                 offset += linesPerPage) {
+                add(rows, section, "", "Stranieri e minoranze",
+                                stats.foreignersAndMinorities());
 
-                PDPage page = new PDPage(PDRectangle.A4);
+                add(rows, section, "", "Persone senza dimora",
+                                stats.homeless());
 
-                document.addPage(page);
+                add(rows, section, "", "Minori",
+                                stats.minors());
 
-                try (PDPageContentStream stream =
-                             new PDPageContentStream(
-                                     document, page
-                             )) {
+                add(rows, section, "", "Adulti 18-64",
+                                stats.adults18To64());
 
-                    stream.beginText();
-                    stream.setFont(bold, 16);
+                add(rows, section, "", "Anziani 65+",
+                                stats.seniors65Plus());
 
-                    stream.newLineAtOffset(45, 795);
+                add(rows, section, "", "Nuclei familiari",
+                                stats.familyUnits());
 
-                    stream.showText(
-                            "PICUS - Rendicontazione trimestrale"
-                    );
+                // Attivita' registrate
 
-                    stream.endText();
+                int activityNumber = 0;
 
-                    stream.beginText();
-                    stream.setFont(regular, 10);
-                    stream.setLeading(14);
-                    stream.newLineAtOffset(45, 755);
+                for (ReportActivityDto activity : report.activities()) {
 
-                    int limit = Math.min(
-                            offset + linesPerPage,
-                            lines.size()
-                    );
+                        String reference = Integer.toString(++activityNumber);
 
-                    for (int i = offset; i < limit; i++) {
+                        section = "Attivita";
 
-                        stream.showText(lines.get(i));
-                        stream.newLine();
-                    }
+                        add(rows, section, reference, "ID attivita",
+                                        activity.id());
 
-                    stream.endText();
+                        add(rows, section, reference, "Data",
+                                        activity.date());
 
-                    stream.beginText();
-                    stream.setFont(regular, 9);
-                    stream.newLineAtOffset(45, 35);
+                        add(rows, section, reference, "Ora inizio",
+                                        activity.startTime());
 
-                    stream.showText(
-                            "PICUS - Pagina "
-                                    + document.getNumberOfPages()
-                    );
+                        add(rows, section, reference, "Ora fine",
+                                        activity.endTime() == null
+                                                        ? "Da completare"
+                                                        : activity.endTime());
 
-                    stream.endText();
+                        add(rows, section, reference, "ID misura",
+                                        activity.measureId());
+
+                        add(rows, section, reference, "Misura",
+                                        activity.measureDescription());
+
+                        add(rows, section, reference, "Comune",
+                                        activity.municipality());
+
+                        add(rows, section, reference, "Modalita",
+                                        activity.mode());
+
+                        add(rows, section, reference, "Origine",
+                                        activity.origin());
+
+                        add(rows, section, reference, "Partecipazioni",
+                                        activity.beneficiariesCount());
+
+                        add(rows, section, reference, "Tipologia beneficiario",
+                                        activity.beneficiaryType());
+
+                        add(rows, section, reference, "ID organizzazione",
+                                        activity.organizationId());
+
+                        add(rows, section, reference, "ID richiesta",
+                                        activity.requestId());
+
+                        add(rows, section, reference, "ID appuntamento",
+                                        activity.appointmentId());
                 }
-            }
 
-            document.save(output);
+                // Storico delle verifiche
 
-            return output.toByteArray();
+                for (ReportReviewDto review : report.reviews()) {
 
-        } catch (IOException exception) {
+                        String reference = Integer.toString(
+                                        review.revisionNumber());
 
-            throw new IllegalStateException(
-                    "Impossibile generare il PDF",
-                    exception
-            );
-        }
-    }
+                        section = "Verifica revisione";
 
-    // Gestione dei caratteri non supportati
-    // dal font PDF standard.
+                        add(rows, section, reference, "Esito",
+                                        review.outcome());
 
-    private String pdfSafeText(
-            PDFont font,
-            String value
-    ) throws IOException {
+                        add(rows, section, reference, "Revisore",
+                                        review.reviewerUsername());
 
-        StringBuilder result = new StringBuilder();
+                        add(rows, section, reference, "Data verifica",
+                                        review.reviewedAt());
 
-        for (int codePoint : value.codePoints().toArray()) {
+                        add(rows, section, reference, "Motivo correzione",
+                                        review.correctionReason());
+                }
 
-            if (Character.isISOControl(codePoint)) {
-
-                result.append(' ');
-                continue;
-            }
-
-            String character = new String(
-                    Character.toChars(codePoint)
-            );
-
-            try {
-
-                font.getStringWidth(character);
-                result.append(character);
-
-            } catch (IllegalArgumentException exception) {
-
-                result.append("[U+")
-                        .append(
-                                Integer.toHexString(codePoint)
-                                        .toUpperCase(
-                                                java.util.Locale.ROOT
-                                        )
-                        )
-                        .append(']');
-            }
+                return List.copyOf(rows);
         }
 
-        return result.toString();
-    }
+        private void add(
+                        List<Row> rows,
+                        String section,
+                        String reference,
+                        String field,
+                        Object value) {
 
-    // Evita che le righe superino
-    // la larghezza utile della pagina.
+                rows.add(new Row(
+                                section,
+                                reference,
+                                field,
+                                Objects.toString(value, "")));
+        }
 
-    private List<String> wrap(
-            PDFont font,
-            String value
-    ) throws IOException {
+        // =============================================
+        // GENERAZIONE CSV
+        // =============================================
 
-        List<String> result = new ArrayList<>();
+        private byte[] createCsv(List<Row> rows) {
 
-        StringBuilder line = new StringBuilder();
+                StringBuilder csv = new StringBuilder();
 
-        float width = 0;
+                // BOM UTF-8 per compatibilita' con Excel
+                csv.append('\uFEFF');
 
-        for (int codePoint : value.codePoints().toArray()) {
+                csv.append(
+                                "sezione;riferimento;campo;valore\r\n");
 
-            String character = new String(
-                    Character.toChars(codePoint)
-            );
+                for (Row row : rows) {
 
-            float characterWidth =
-                    font.getStringWidth(character)
-                            / 1000f * 10f;
+                        csv.append(csvCell(row.section()))
+                                        .append(';')
+                                        .append(csvCell(row.reference()))
+                                        .append(';')
+                                        .append(csvCell(row.field()))
+                                        .append(';')
+                                        .append(csvCell(row.value()))
+                                        .append("\r\n");
+                }
 
-            if (width + characterWidth > 500
-                    && !line.isEmpty()) {
+                return csv.toString()
+                                .getBytes(StandardCharsets.UTF_8);
+        }
+
+        private String csvCell(String value) {
+
+                // Neutralizzazione delle formule Excel.
+
+                String trimmed = value.stripLeading();
+
+                if (!value.isEmpty()
+                                && (value.startsWith("\t")
+                                                || value.startsWith("\r")
+                                                || value.startsWith("\n")
+                                                || (!trimmed.isEmpty()
+                                                                && "=+-@".indexOf(
+                                                                                trimmed.charAt(0)) >= 0))) {
+
+                        value = "'" + value;
+                }
+
+                return "\"" + value.replace("\"", "\"\"") + "\"";
+        }
+
+        // =============================================
+        // GENERAZIONE PDF
+        // =============================================
+
+        private byte[] createPdf(List<Row> rows) {
+
+                try (PDDocument document = new PDDocument();
+                                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+
+                        document.getDocumentInformation()
+                                        .setTitle("PICUS - Rendicontazione trimestrale");
+
+                        PDFont regular = new PDType1Font(
+                                        Standard14Fonts.FontName.HELVETICA);
+
+                        PDFont bold = new PDType1Font(
+                                        Standard14Fonts.FontName.HELVETICA_BOLD);
+
+                        List<String> lines = new ArrayList<>();
+
+                        String previousGroup = null;
+
+                        for (Row row : rows) {
+
+                                String group = row.section()
+                                                + (row.reference().isEmpty()
+                                                                ? ""
+                                                                : " " + row.reference());
+
+                                if (!group.equals(previousGroup)) {
+
+                                        lines.add("");
+                                        lines.add(group.toUpperCase(
+                                                        java.util.Locale.ROOT));
+                                        previousGroup = group;
+                                }
+
+                                String value = row.value().isEmpty()
+                                                ? "Non dichiarato / non applicabile"
+                                                : row.value();
+
+                                String line = pdfSafeText(
+                                                regular,
+                                                row.field() + ": " + value);
+
+                                lines.addAll(wrap(regular, line));
+                        }
+
+                        // Paginazione automatica.
+
+                        int linesPerPage = 47;
+
+                        for (int offset = 0; offset < lines.size(); offset += linesPerPage) {
+
+                                PDPage page = new PDPage(PDRectangle.A4);
+
+                                document.addPage(page);
+
+                                try (PDPageContentStream stream = new PDPageContentStream(
+                                                document, page)) {
+
+                                        stream.beginText();
+                                        stream.setFont(bold, 16);
+
+                                        stream.newLineAtOffset(45, 795);
+
+                                        stream.showText(
+                                                        "PICUS - Rendicontazione trimestrale");
+
+                                        stream.endText();
+
+                                        stream.beginText();
+                                        stream.setFont(regular, 10);
+                                        stream.setLeading(14);
+                                        stream.newLineAtOffset(45, 755);
+
+                                        int limit = Math.min(
+                                                        offset + linesPerPage,
+                                                        lines.size());
+
+                                        for (int i = offset; i < limit; i++) {
+
+                                                stream.showText(lines.get(i));
+                                                stream.newLine();
+                                        }
+
+                                        stream.endText();
+
+                                        stream.beginText();
+                                        stream.setFont(regular, 9);
+                                        stream.newLineAtOffset(45, 35);
+
+                                        stream.showText(
+                                                        "PICUS - Pagina "
+                                                                        + document.getNumberOfPages());
+
+                                        stream.endText();
+                                }
+                        }
+
+                        document.save(output);
+
+                        return output.toByteArray();
+
+                } catch (IOException exception) {
+
+                        throw new IllegalStateException(
+                                        "Impossibile generare il PDF",
+                                        exception);
+                }
+        }
+
+        // Gestione dei caratteri non supportati
+        // dal font PDF standard.
+
+        private String pdfSafeText(
+                        PDFont font,
+                        String value) throws IOException {
+
+                StringBuilder result = new StringBuilder();
+
+                for (int codePoint : value.codePoints().toArray()) {
+
+                        if (Character.isISOControl(codePoint)) {
+
+                                result.append(' ');
+                                continue;
+                        }
+
+                        String character = new String(
+                                        Character.toChars(codePoint));
+
+                        try {
+
+                                font.getStringWidth(character);
+                                result.append(character);
+
+                        } catch (IllegalArgumentException exception) {
+
+                                result.append("[U+")
+                                                .append(
+                                                                Integer.toHexString(codePoint)
+                                                                                .toUpperCase(
+                                                                                                java.util.Locale.ROOT))
+                                                .append(']');
+                        }
+                }
+
+                return result.toString();
+        }
+
+        // Evita che le righe superino
+        // la larghezza utile della pagina.
+
+        private List<String> wrap(
+                        PDFont font,
+                        String value) throws IOException {
+
+                List<String> result = new ArrayList<>();
+
+                StringBuilder line = new StringBuilder();
+
+                float width = 0;
+
+                for (int codePoint : value.codePoints().toArray()) {
+
+                        String character = new String(
+                                        Character.toChars(codePoint));
+
+                        float characterWidth = font.getStringWidth(character)
+                                        / 1000f * 10f;
+
+                        if (width + characterWidth > 500
+                                        && !line.isEmpty()) {
+
+                                result.add(line.toString());
+
+                                line.setLength(0);
+
+                                width = 0;
+                        }
+
+                        line.append(character);
+
+                        width += characterWidth;
+                }
 
                 result.add(line.toString());
 
-                line.setLength(0);
-
-                width = 0;
-            }
-
-            line.append(character);
-
-            width += characterWidth;
+                return result;
         }
-
-        result.add(line.toString());
-
-        return result;
-    }
 }

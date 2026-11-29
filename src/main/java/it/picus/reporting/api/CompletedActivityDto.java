@@ -48,13 +48,36 @@ public record CompletedActivityDto(
                 .filter(value -> !value.isBlank());
     }
 
+    /**
+     * Verifica se la prestazione puo' essere
+     * importata in una rendicontazione in bozza.
+     *
+     * L'orario finale puo' essere assente,
+     * ma non puo' essere invalido se presente.
+     */
+    public boolean isImportableInDraft() {
+
+        boolean validEndTime = endTime.isEmpty()
+
+                || endTime.orElseThrow()
+                        .isAfter(startTime);
+
+        boolean validMunicipality =
+                mode != ActivityMode.IN_PERSON
+
+                || municipality.isPresent();
+
+        return validEndTime && validMunicipality;
+    }
+
+    /**
+     * Verifica se tutti i dati obbligatori
+     * della prestazione sono disponibili.
+     */
     public boolean hasRequiredDetails() {
 
-        return endTime
-                .filter(end -> end.isAfter(startTime))
-                .isPresent()
+        return endTime.isPresent()
 
-                && (mode != ActivityMode.IN_PERSON
-                    || municipality.isPresent());
+                && isImportableInDraft();
     }
 }

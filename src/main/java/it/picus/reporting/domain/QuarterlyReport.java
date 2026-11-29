@@ -18,552 +18,529 @@ import java.util.UUID;
 
 public final class QuarterlyReport {
 
-    private final UUID id;
+        private final UUID id;
 
-    private final UUID operatorId;
+        private final UUID operatorId;
 
-    private final ReportingPeriod period;
+        private final ReportingPeriod period;
 
-    private final ReportStatus status;
+        private final ReportStatus status;
 
-    private final List<ReportActivity> activities;
+        private final List<ReportActivity> activities;
 
-    private final BeneficiaryStatistics statistics;
+        private final BeneficiaryStatistics statistics;
 
-    private final boolean accuracyConfirmed;
+        private final boolean accuracyConfirmed;
 
-    private final ReportNote note;
+        private final ReportNote note;
 
-    private final List<ReportRevision> revisions;
+        private final List<ReportRevision> revisions;
 
-    private final List<ReportReview> reviews;
+        private final List<ReportReview> reviews;
 
-    private final Instant createdAt;
+        private final Instant createdAt;
 
-    private final Instant updatedAt;
+        private final Instant updatedAt;
 
-    private QuarterlyReport(
+        private QuarterlyReport(
 
-            UUID id,
-            UUID operatorId,
-            ReportingPeriod period,
-            ReportStatus status,
-            List<ReportActivity> activities,
-            BeneficiaryStatistics statistics,
-            boolean accuracyConfirmed,
-            ReportNote note,
-            List<ReportRevision> revisions,
-            List<ReportReview> reviews,
-            Instant createdAt,
-            Instant updatedAt
+                        UUID id,
+                        UUID operatorId,
+                        ReportingPeriod period,
+                        ReportStatus status,
+                        List<ReportActivity> activities,
+                        BeneficiaryStatistics statistics,
+                        boolean accuracyConfirmed,
+                        ReportNote note,
+                        List<ReportRevision> revisions,
+                        List<ReportReview> reviews,
+                        Instant createdAt,
+                        Instant updatedAt
 
-    ) {
-
-        this.id = Objects.requireNonNull(id, "id");
-
-        this.operatorId = Objects.requireNonNull(
-                operatorId, "operatorId"
-        );
-
-        this.period = Objects.requireNonNull(
-                period, "period"
-        );
-
-        this.status = Objects.requireNonNull(
-                status, "status"
-        );
-
-        this.activities = List.copyOf(activities);
-
-        this.statistics = Objects.requireNonNull(
-                statistics, "statistics"
-        );
-
-        this.accuracyConfirmed = accuracyConfirmed;
-
-        this.note = note;
-
-        this.revisions = List.copyOf(revisions);
-
-        this.reviews = List.copyOf(reviews);
-
-        this.createdAt = Objects.requireNonNull(
-                createdAt, "createdAt"
-        );
-
-        this.updatedAt = Objects.requireNonNull(
-                updatedAt, "updatedAt"
-        );
-
-        if (updatedAt.isBefore(createdAt)) {
-
-            throw new IllegalArgumentException(
-                    "Data di aggiornamento non valida"
-            );
-        }
-    }
-
-    public static QuarterlyReport restore(
-        UUID id,
-        UUID operatorId,
-        ReportingPeriod period,
-        ReportStatus status,
-        List<ReportActivity> activities,
-        BeneficiaryStatistics statistics,
-        boolean accuracyConfirmed,
-        ReportNote note,
-        List<ReportRevision> revisions,
-        List<ReportReview> reviews,
-        Instant createdAt,
-        Instant updatedAt
         ) {
 
-    return new QuarterlyReport(
-            id,
-            operatorId,
-            period,
-            status,
-            activities,
-            statistics,
-            accuracyConfirmed,
-            note,
-            revisions,
-            reviews,
-            createdAt,
-            updatedAt
-        );
-    }
+                this.id = Objects.requireNonNull(id, "id");
 
-    // Creazione della scheda
+                this.operatorId = Objects.requireNonNull(
+                                operatorId, "operatorId");
 
-    public static QuarterlyReport createDraft(
+                this.period = Objects.requireNonNull(
+                                period, "period");
 
-            UUID id,
-            UUID operatorId,
-            ReportingPeriod period,
-            Instant now
+                this.status = Objects.requireNonNull(
+                                status, "status");
 
-    ) {
+                this.activities = List.copyOf(activities);
 
-        return new QuarterlyReport(
+                this.statistics = Objects.requireNonNull(
+                                statistics, "statistics");
 
-                id,
-                operatorId,
-                period,
-                ReportStatus.BOZZA,
-                List.of(),
-                BeneficiaryStatistics.empty(),
-                false,
-                null,
-                List.of(),
-                List.of(),
-                now,
-                now
+                this.accuracyConfirmed = accuracyConfirmed;
 
-        );
-    }
+                this.note = note;
 
-    // Metodo compatibile con i test precedenti
+                this.revisions = List.copyOf(revisions);
 
-    public QuarterlyReport saveDraft(
+                this.reviews = List.copyOf(reviews);
 
-            List<ReportActivity> newActivities,
-            BeneficiaryStatistics newStatistics,
-            LocalDate today,
-            Instant now
+                this.createdAt = Objects.requireNonNull(
+                                createdAt, "createdAt");
 
-    ) {
+                this.updatedAt = Objects.requireNonNull(
+                                updatedAt, "updatedAt");
 
-        return saveDraft(
-                newActivities,
-                newStatistics,
-                note,
-                today,
-                now
-        );
-    }
+                if (updatedAt.isBefore(createdAt)) {
 
-    // Salvataggio con eventuale nota
+                        throw new IllegalArgumentException(
+                                        "Data di aggiornamento non valida");
+                }
+        }
 
-    public QuarterlyReport saveDraft(
+        public static QuarterlyReport restore(
+                        UUID id,
+                        UUID operatorId,
+                        ReportingPeriod period,
+                        ReportStatus status,
+                        List<ReportActivity> activities,
+                        BeneficiaryStatistics statistics,
+                        boolean accuracyConfirmed,
+                        ReportNote note,
+                        List<ReportRevision> revisions,
+                        List<ReportReview> reviews,
+                        Instant createdAt,
+                        Instant updatedAt) {
 
-            List<ReportActivity> newActivities,
-            BeneficiaryStatistics newStatistics,
-            ReportNote newNote,
-            LocalDate today,
-            Instant now
+                return new QuarterlyReport(
+                                id,
+                                operatorId,
+                                period,
+                                status,
+                                activities,
+                                statistics,
+                                accuracyConfirmed,
+                                note,
+                                revisions,
+                                reviews,
+                                createdAt,
+                                updatedAt);
+        }
 
-    ) {
+        // Creazione della scheda
 
-        ensureEditable();
+        public static QuarterlyReport createDraft(
 
-        ensureTimestamp(now);
+                        UUID id,
+                        UUID operatorId,
+                        ReportingPeriod period,
+                        Instant now
 
-        Objects.requireNonNull(
-                newStatistics,
-                "newStatistics"
-        );
+        ) {
 
-        Objects.requireNonNull(today, "today");
+                return new QuarterlyReport(
 
-        List<ReportActivity> validatedActivities =
-                List.copyOf(newActivities);
+                                id,
+                                operatorId,
+                                period,
+                                ReportStatus.BOZZA,
+                                List.of(),
+                                BeneficiaryStatistics.empty(),
+                                false,
+                                null,
+                                List.of(),
+                                List.of(),
+                                now,
+                                now
 
-        Set<UUID> activityIds = new HashSet<>();
-
-        Set<UUID> appointmentIds = new HashSet<>();
-
-        for (ReportActivity activity : validatedActivities) {
-
-            if (!id.equals(activity.reportId())) {
-
-                throw new IllegalArgumentException(
-                        "L'attivita' appartiene a un'altra scheda"
                 );
-            }
+        }
 
-            activity.validateFor(period, today);
+        // Metodo compatibile con i test precedenti
 
-            if (!activityIds.add(activity.id())) {
+        public QuarterlyReport saveDraft(
 
-                throw new IllegalArgumentException(
-                        "Attivita' duplicata nella scheda"
+                        List<ReportActivity> newActivities,
+                        BeneficiaryStatistics newStatistics,
+                        LocalDate today,
+                        Instant now
+
+        ) {
+
+                return saveDraft(
+                                newActivities,
+                                newStatistics,
+                                note,
+                                today,
+                                now);
+        }
+
+        // Salvataggio con eventuale nota
+
+        public QuarterlyReport saveDraft(
+
+                        List<ReportActivity> newActivities,
+                        BeneficiaryStatistics newStatistics,
+                        ReportNote newNote,
+                        LocalDate today,
+                        Instant now
+
+        ) {
+
+                ensureEditable();
+
+                ensureTimestamp(now);
+
+                Objects.requireNonNull(
+                                newStatistics,
+                                "newStatistics");
+
+                Objects.requireNonNull(today, "today");
+
+                List<ReportActivity> validatedActivities = List.copyOf(newActivities);
+
+                Set<UUID> activityIds = new HashSet<>();
+
+                Set<UUID> appointmentIds = new HashSet<>();
+
+                for (ReportActivity activity : validatedActivities) {
+
+                        if (!id.equals(activity.reportId())) {
+
+                                throw new IllegalArgumentException(
+                                                "L'attivita' appartiene a un'altra scheda");
+                        }
+
+                        activity.validateFor(period, today);
+
+                        if (!activityIds.add(activity.id())) {
+
+                                throw new IllegalArgumentException(
+                                                "Attivita' duplicata nella scheda");
+                        }
+
+                        if (activity.appointmentId() != null
+                                        && !appointmentIds.add(
+                                                        activity.appointmentId())) {
+
+                                throw new IllegalArgumentException(
+                                                "Appuntamento gia' importato nella scheda");
+                        }
+                }
+
+                return evolve(
+
+                                status,
+                                validatedActivities,
+                                newStatistics,
+                                false,
+                                newNote,
+                                revisions,
+                                reviews,
+                                now
+
                 );
-            }
+        }
 
-            if (activity.appointmentId() != null
-                    && !appointmentIds.add(
-                            activity.appointmentId()
-                    )) {
+        // Invio o reinvio della scheda
 
-                throw new IllegalArgumentException(
-                        "Appuntamento gia' importato nella scheda"
+        public QuarterlyReport submit(
+
+                        boolean confirmed,
+
+                        Instant now
+
+        ) {
+
+                ensureEditable();
+
+                ensureTimestamp(now);
+
+                if (!confirmed) {
+
+                        throw new IllegalArgumentException(
+                                        "Confermare l'accuratezza dei dati prima dell'invio");
+                }
+
+                // Tutte le attivita' devono essere complete
+                // prima di creare una revisione definitiva.
+
+                for (ReportActivity activity : activities) {
+
+                        activity.validateForSubmission();
+                }
+
+                ReportRevision revision = new ReportRevision(
+
+                                id,
+                                revisions.size() + 1,
+                                operatorId,
+                                now,
+                                activities,
+                                statistics,
+                                true,
+                                note);
+
+                List<ReportRevision> updatedRevisions = new ArrayList<>(revisions);
+
+                updatedRevisions.add(revision);
+
+                return evolve(
+
+                                ReportStatus.INVIATA,
+                                activities,
+                                statistics,
+                                true,
+                                note,
+                                updatedRevisions,
+                                reviews,
+                                now);
+        }
+        // Presa in carico da parte del Banco
+
+        public QuarterlyReport startReview(Instant now) {
+
+                requireStatus(ReportStatus.INVIATA);
+
+                ensureTimestamp(now);
+
+                return evolve(
+
+                                ReportStatus.IN_VERIFICA,
+                                activities,
+                                statistics,
+                                accuracyConfirmed,
+                                note,
+                                revisions,
+                                reviews,
+                                now
+
                 );
-            }
         }
 
-        return evolve(
+        // Richiesta di correzione
 
-                status,
-                validatedActivities,
-                newStatistics,
-                false,
-                newNote,
-                revisions,
-                reviews,
-                now
+        public QuarterlyReport returnForCorrection(
 
-        );
-    }
+                        String reviewerUsername,
+                        CorrectionReason reason,
+                        Instant now
 
-    // Invio o reinvio della scheda
+        ) {
 
-    public QuarterlyReport submit(
+                requireStatus(ReportStatus.IN_VERIFICA);
 
-            boolean confirmed,
-            Instant now
+                ensureTimestamp(now);
 
-    ) {
+                if (reason == null) {
 
-        ensureEditable();
+                        throw new IllegalArgumentException(
+                                        "La motivazione della correzione e' obbligatoria");
+                }
 
-        ensureTimestamp(now);
+                ReportReview review = new ReportReview(
 
-        if (!confirmed) {
+                                id,
+                                latestSubmittedRevision()
+                                                .orElseThrow()
+                                                .revisionNumber(),
+                                reviewerUsername,
+                                now,
+                                ReportStatus.DA_CORREGGERE,
+                                reason
 
-            throw new IllegalArgumentException(
-                    "Confermare l'accuratezza dei dati prima dell'invio"
-            );
+                );
+
+                List<ReportReview> updatedReviews = new ArrayList<>(reviews);
+
+                updatedReviews.add(review);
+
+                return evolve(
+
+                                ReportStatus.DA_CORREGGERE,
+                                activities,
+                                statistics,
+                                false,
+                                note,
+                                revisions,
+                                updatedReviews,
+                                now
+
+                );
         }
 
-        ReportRevision revision = new ReportRevision(
+        // Verifica definitiva
 
-                id,
-                revisions.size() + 1,
-                operatorId,
-                now,
-                activities,
-                statistics,
-                true,
-                note
+        public QuarterlyReport verify(
 
-        );
+                        String reviewerUsername,
+                        Instant now
 
-        List<ReportRevision> updatedRevisions =
-                new ArrayList<>(revisions);
+        ) {
 
-        updatedRevisions.add(revision);
+                requireStatus(ReportStatus.IN_VERIFICA);
 
-        return evolve(
+                ensureTimestamp(now);
 
-                ReportStatus.INVIATA,
-                activities,
-                statistics,
-                true,
-                note,
-                updatedRevisions,
-                reviews,
-                now
+                ReportReview review = new ReportReview(
 
-        );
-    }
+                                id,
+                                latestSubmittedRevision()
+                                                .orElseThrow()
+                                                .revisionNumber(),
+                                reviewerUsername,
+                                now,
+                                ReportStatus.VERIFICATA,
+                                null
 
-    // Presa in carico da parte del Banco
+                );
 
-    public QuarterlyReport startReview(Instant now) {
+                List<ReportReview> updatedReviews = new ArrayList<>(reviews);
 
-        requireStatus(ReportStatus.INVIATA);
+                updatedReviews.add(review);
 
-        ensureTimestamp(now);
+                return evolve(
 
-        return evolve(
+                                ReportStatus.VERIFICATA,
+                                activities,
+                                statistics,
+                                true,
+                                note,
+                                revisions,
+                                updatedReviews,
+                                now
 
-                ReportStatus.IN_VERIFICA,
-                activities,
-                statistics,
-                accuracyConfirmed,
-                note,
-                revisions,
-                reviews,
-                now
-
-        );
-    }
-
-    // Richiesta di correzione
-
-    public QuarterlyReport returnForCorrection(
-
-            String reviewerUsername,
-            CorrectionReason reason,
-            Instant now
-
-    ) {
-
-        requireStatus(ReportStatus.IN_VERIFICA);
-
-        ensureTimestamp(now);
-
-        if (reason == null) {
-
-            throw new IllegalArgumentException(
-                    "La motivazione della correzione e' obbligatoria"
-            );
+                );
         }
 
-        ReportReview review = new ReportReview(
+        // Creazione di una nuova istanza immutabile
 
-                id,
-                latestSubmittedRevision()
-                        .orElseThrow()
-                        .revisionNumber(),
-                reviewerUsername,
-                now,
-                ReportStatus.DA_CORREGGERE,
-                reason
+        private QuarterlyReport evolve(
 
-        );
+                        ReportStatus newStatus,
+                        List<ReportActivity> newActivities,
+                        BeneficiaryStatistics newStatistics,
+                        boolean newAccuracyConfirmed,
+                        ReportNote newNote,
+                        List<ReportRevision> newRevisions,
+                        List<ReportReview> newReviews,
+                        Instant now
 
-        List<ReportReview> updatedReviews =
-                new ArrayList<>(reviews);
+        ) {
 
-        updatedReviews.add(review);
+                return new QuarterlyReport(
 
-        return evolve(
+                                id,
+                                operatorId,
+                                period,
+                                newStatus,
+                                newActivities,
+                                newStatistics,
+                                newAccuracyConfirmed,
+                                newNote,
+                                newRevisions,
+                                newReviews,
+                                createdAt,
+                                now
 
-                ReportStatus.DA_CORREGGERE,
-                activities,
-                statistics,
-                false,
-                note,
-                revisions,
-                updatedReviews,
-                now
-
-        );
-    }
-
-    // Verifica definitiva
-
-    public QuarterlyReport verify(
-
-            String reviewerUsername,
-            Instant now
-
-    ) {
-
-        requireStatus(ReportStatus.IN_VERIFICA);
-
-        ensureTimestamp(now);
-
-        ReportReview review = new ReportReview(
-
-                id,
-                latestSubmittedRevision()
-                        .orElseThrow()
-                        .revisionNumber(),
-                reviewerUsername,
-                now,
-                ReportStatus.VERIFICATA,
-                null
-
-        );
-
-        List<ReportReview> updatedReviews =
-                new ArrayList<>(reviews);
-
-        updatedReviews.add(review);
-
-        return evolve(
-
-                ReportStatus.VERIFICATA,
-                activities,
-                statistics,
-                true,
-                note,
-                revisions,
-                updatedReviews,
-                now
-
-        );
-    }
-
-    // Creazione di una nuova istanza immutabile
-
-    private QuarterlyReport evolve(
-
-            ReportStatus newStatus,
-            List<ReportActivity> newActivities,
-            BeneficiaryStatistics newStatistics,
-            boolean newAccuracyConfirmed,
-            ReportNote newNote,
-            List<ReportRevision> newRevisions,
-            List<ReportReview> newReviews,
-            Instant now
-
-    ) {
-
-        return new QuarterlyReport(
-
-                id,
-                operatorId,
-                period,
-                newStatus,
-                newActivities,
-                newStatistics,
-                newAccuracyConfirmed,
-                newNote,
-                newRevisions,
-                newReviews,
-                createdAt,
-                now
-
-        );
-    }
-
-    // Controlli delle regole di dominio
-
-    private void ensureEditable() {
-
-        if (status != ReportStatus.BOZZA
-                && status != ReportStatus.DA_CORREGGERE) {
-
-            throw new IllegalStateException(
-                    "La scheda non e' modificabile nello stato "
-                            + status
-            );
-        }
-    }
-
-    private void requireStatus(
-            ReportStatus expectedStatus
-    ) {
-
-        if (status != expectedStatus) {
-
-            throw new IllegalStateException(
-                    "Operazione non consentita nello stato "
-                            + status
-                            + ". Stato richiesto: "
-                            + expectedStatus
-            );
-        }
-    }
-
-    private void ensureTimestamp(Instant now) {
-
-        Objects.requireNonNull(now, "now");
-
-        if (now.isBefore(updatedAt)) {
-
-            throw new IllegalArgumentException(
-                    "Data di aggiornamento precedente all'ultima modifica"
-            );
-        }
-    }
-
-    // Ultima revisione trasmessa al Banco
-
-    public Optional<ReportRevision>
-    latestSubmittedRevision() {
-
-        if (revisions.isEmpty()) {
-
-            return Optional.empty();
+                );
         }
 
-        return Optional.of(
-                revisions.getLast()
-        );
-    }
+        // Controlli delle regole di dominio
 
-    // Accesso ai dati della scheda
+        private void ensureEditable() {
 
-    public UUID id() {
-        return id;
-    }
+                if (status != ReportStatus.BOZZA
+                                && status != ReportStatus.DA_CORREGGERE) {
 
-    public UUID operatorId() {
-        return operatorId;
-    }
+                        throw new IllegalStateException(
+                                        "La scheda non e' modificabile nello stato "
+                                                        + status);
+                }
+        }
 
-    public ReportingPeriod period() {
-        return period;
-    }
+        private void requireStatus(
+                        ReportStatus expectedStatus) {
 
-    public ReportStatus status() {
-        return status;
-    }
+                if (status != expectedStatus) {
 
-    public List<ReportActivity> activities() {
-        return activities;
-    }
+                        throw new IllegalStateException(
+                                        "Operazione non consentita nello stato "
+                                                        + status
+                                                        + ". Stato richiesto: "
+                                                        + expectedStatus);
+                }
+        }
 
-    public BeneficiaryStatistics statistics() {
-        return statistics;
-    }
+        private void ensureTimestamp(Instant now) {
 
-    public boolean accuracyConfirmed() {
-        return accuracyConfirmed;
-    }
+                Objects.requireNonNull(now, "now");
 
-    public ReportNote note() {
-        return note;
-    }
+                if (now.isBefore(updatedAt)) {
 
-    public List<ReportRevision> revisions() {
-        return revisions;
-    }
+                        throw new IllegalArgumentException(
+                                        "Data di aggiornamento precedente all'ultima modifica");
+                }
+        }
 
-    public List<ReportReview> reviews() {
-        return reviews;
-    }
+        // Ultima revisione trasmessa al Banco
 
-    public Instant createdAt() {
-        return createdAt;
-    }
+        public Optional<ReportRevision> latestSubmittedRevision() {
 
-    public Instant updatedAt() {
-        return updatedAt;
-    }
+                if (revisions.isEmpty()) {
+
+                        return Optional.empty();
+                }
+
+                return Optional.of(
+                                revisions.getLast());
+        }
+
+        // Accesso ai dati della scheda
+
+        public UUID id() {
+                return id;
+        }
+
+        public UUID operatorId() {
+                return operatorId;
+        }
+
+        public ReportingPeriod period() {
+                return period;
+        }
+
+        public ReportStatus status() {
+                return status;
+        }
+
+        public List<ReportActivity> activities() {
+                return activities;
+        }
+
+        public BeneficiaryStatistics statistics() {
+                return statistics;
+        }
+
+        public boolean accuracyConfirmed() {
+                return accuracyConfirmed;
+        }
+
+        public ReportNote note() {
+                return note;
+        }
+
+        public List<ReportRevision> revisions() {
+                return revisions;
+        }
+
+        public List<ReportReview> reviews() {
+                return reviews;
+        }
+
+        public Instant createdAt() {
+                return createdAt;
+        }
+
+        public Instant updatedAt() {
+                return updatedAt;
+        }
 }

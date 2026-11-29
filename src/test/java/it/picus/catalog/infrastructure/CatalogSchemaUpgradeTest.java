@@ -49,6 +49,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import static org.junit.jupiter.api.Assertions.*;
+import it.picus.catalog.application.CatalogClockConfiguration;
 
 class CatalogSchemaUpgradeTest {
     @TempDir Path directory;
@@ -237,6 +238,7 @@ class CatalogSchemaUpgradeTest {
     @EnableJpaRepositories(basePackages = {"it.picus.catalog.infrastructure", "it.picus.requests.infrastructure", "it.picus.providers.infrastructure", "it.picus.territory.infrastructure"})
     @Import({JpaMeasureRepositoryAdapter.class, JpaServiceRequestRepositoryAdapter.class, ServiceRequestMapper.class,
             JpaProviderOfferRepositoryAdapter.class, JpaTerritoryRepositoryAdapter.class,
-            JpaProposalRepositoryAdapter.class, JpaRequestEventRepositoryAdapter.class, JpaAppointmentRepositoryAdapter.class})
+            JpaProposalRepositoryAdapter.class, JpaRequestEventRepositoryAdapter.class, JpaAppointmentRepositoryAdapter.class, JpaMeasureActivationHistoryRepositoryAdapter.class,
+            CatalogClockConfiguration.class})
     static class DatabaseOnlyConfiguration {}
 }

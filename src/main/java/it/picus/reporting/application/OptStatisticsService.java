@@ -31,377 +31,346 @@ import java.util.UUID;
 @Service
 @Transactional(readOnly = true)
 public class OptStatisticsService
-        implements OptStatisticsUseCases {
+                implements OptStatisticsUseCases {
 
-    private final OptMeasureStatisticsRepository repository;
+        private final OptMeasureStatisticsRepository repository;
 
-    private final CurrentActorProvider actorProvider;
+        private final CurrentActorProvider actorProvider;
 
-    private final OrganizationLookup organizationLookup;
+        private final OrganizationLookup organizationLookup;
 
-    private final ObjectProvider<MeasureLookup> measureLookups;
+        private final ObjectProvider<MeasureLookup> measureLookups;
 
-    private final ObjectProvider<OptMeasureEligibilityLookup>
-            eligibilityLookups;
+        private final ObjectProvider<OptMeasureEligibilityLookup> eligibilityLookups;
 
-    private final Clock clock;
+        private final Clock clock;
 
-    public OptStatisticsService(
+        public OptStatisticsService(
 
-            OptMeasureStatisticsRepository repository,
+                        OptMeasureStatisticsRepository repository,
 
-            CurrentActorProvider actorProvider,
+                        CurrentActorProvider actorProvider,
 
-            OrganizationLookup organizationLookup,
+                        OrganizationLookup organizationLookup,
 
-            ObjectProvider<MeasureLookup> measureLookups,
+                        ObjectProvider<MeasureLookup> measureLookups,
 
-            ObjectProvider<OptMeasureEligibilityLookup>
-                    eligibilityLookups,
+                        ObjectProvider<OptMeasureEligibilityLookup> eligibilityLookups,
 
-            @Qualifier("reportingClock") Clock clock
+                        @Qualifier("reportingClock") Clock clock
 
-    ) {
+        ) {
 
-        this.repository = repository;
+                this.repository = repository;
 
-        this.actorProvider = actorProvider;
+                this.actorProvider = actorProvider;
 
-        this.organizationLookup = organizationLookup;
+                this.organizationLookup = organizationLookup;
 
-        this.measureLookups = measureLookups;
+                this.measureLookups = measureLookups;
 
-        this.eligibilityLookups = eligibilityLookups;
+                this.eligibilityLookups = eligibilityLookups;
 
-        this.clock = clock;
-    }
-
-    // =============================================
-    // CREAZIONE E AGGIORNAMENTO STATISTICHE OPT
-    // =============================================
-
-    @Override
-    @Transactional
-    public OptMeasureStatisticsDto saveForMeasure(
-
-            UUID measureId,
-
-            int year,
-
-            int quarter,
-
-            SaveOptStatisticsCommand command
-
-    ) {
-
-        UUID organizationId =
-                requireOptOrganization();
-
-        Objects.requireNonNull(
-                measureId,
-                "measureId"
-        );
-
-        Objects.requireNonNull(
-                command,
-                "command"
-        );
-
-        ReportingPeriod period =
-                new ReportingPeriod(
-                        year,
-                        quarter
-                );
-
-        Instant now = now();
-
-        validatePeriod(period, now);
-
-        BeneficiaryStatistics counts =
-                ReportingDtoMapper.toDomain(
-                        command.statistics()
-                );
-
-        requireReportableMeasure(
-                organizationId,
-                measureId,
-                period
-        );
-
-        Optional<StoredOptMeasureStatistics> existing =
-                repository.findByKey(
-                        organizationId,
-                        measureId,
-                        period
-                );
-
-        Long expectedVersion =
-                command.expectedVersion();
-
-        // NUOVA REGISTRAZIONE
-
-        if (existing.isEmpty()) {
-
-            if (expectedVersion != null) {
-
-                throw new OptimisticLockingFailureException(
-                        "Registrazione non disponibile per l'aggiornamento"
-                );
-            }
-
-            OptMeasureStatistics created =
-                    OptMeasureStatistics.create(
-                            UUID.randomUUID(),
-                            organizationId,
-                            measureId,
-                            period,
-                            counts,
-                            now
-                    );
-
-            return OptStatisticsDtoMapper.toDto(
-                    repository.create(created)
-            );
+                this.clock = clock;
         }
 
-        // AGGIORNAMENTO REGISTRAZIONE ESISTENTE
+        // =============================================
+        // CREAZIONE E AGGIORNAMENTO STATISTICHE OPT
+        // =============================================
 
-        StoredOptMeasureStatistics current =
-                existing.orElseThrow();
+        @Override
+        @Transactional
+        public OptMeasureStatisticsDto saveForMeasure(
 
-        if (expectedVersion == null
-                || expectedVersion.longValue()
-                        != current.version()) {
+                        UUID measureId,
 
-            throw new OptimisticLockingFailureException(
-                    "Statistiche gia presenti o versione obsoleta"
-            );
+                        int year,
+
+                        int quarter,
+
+                        SaveOptStatisticsCommand command
+
+        ) {
+
+                UUID organizationId = requireOptOrganization();
+
+                Objects.requireNonNull(
+                                measureId,
+                                "measureId");
+
+                Objects.requireNonNull(
+                                command,
+                                "command");
+
+                ReportingPeriod period = new ReportingPeriod(
+                                year,
+                                quarter);
+
+                Instant now = now();
+
+                validatePeriod(period, now);
+
+                BeneficiaryStatistics counts = ReportingDtoMapper.toDomain(
+                                command.statistics());
+
+                requireReportableMeasure(
+                                organizationId,
+                                measureId,
+                                period);
+
+                Optional<StoredOptMeasureStatistics> existing = repository.findByKey(
+                                organizationId,
+                                measureId,
+                                period);
+
+                Long expectedVersion = command.expectedVersion();
+
+                // NUOVA REGISTRAZIONE
+
+                if (existing.isEmpty()) {
+
+                        if (expectedVersion != null) {
+
+                                throw new OptimisticLockingFailureException(
+                                                "Registrazione non disponibile per l'aggiornamento");
+                        }
+
+                        OptMeasureStatistics created = OptMeasureStatistics.create(
+                                        UUID.randomUUID(),
+                                        organizationId,
+                                        measureId,
+                                        period,
+                                        counts,
+                                        now);
+
+                        return OptStatisticsDtoMapper.toDto(
+                                        repository.create(created));
+                }
+
+                // AGGIORNAMENTO REGISTRAZIONE ESISTENTE
+
+                StoredOptMeasureStatistics current = existing.orElseThrow();
+
+                if (expectedVersion == null
+                                || expectedVersion.longValue() != current.version()) {
+
+                        throw new OptimisticLockingFailureException(
+                                        "Statistiche gia presenti o versione obsoleta");
+                }
+
+                OptMeasureStatistics updated = current.statistics().update(
+                                counts,
+                                now);
+
+                return OptStatisticsDtoMapper.toDto(
+                                repository.save(
+                                                updated,
+                                                expectedVersion.longValue()));
         }
 
-        OptMeasureStatistics updated =
-                current.statistics().update(
-                        counts,
-                        now
-                );
+        // =============================================
+        // CONSULTAZIONE DELLA OPT AUTENTICATA
+        // =============================================
 
-        return OptStatisticsDtoMapper.toDto(
-                repository.save(
-                        updated,
-                        expectedVersion.longValue()
-                )
-        );
-    }
+        @Override
+        public List<OptMeasureStatisticsDto> listMine() {
 
-    // =============================================
-    // CONSULTAZIONE DELLA OPT AUTENTICATA
-    // =============================================
+                UUID organizationId = requireOptOrganization();
 
-    @Override
-    public List<OptMeasureStatisticsDto> listMine() {
+                OptMeasureEligibilityLookup eligibilityLookup = eligibilityLookups.getIfAvailable();
 
-        UUID organizationId =
-                requireOptOrganization();
+                if (eligibilityLookup == null) {
 
-        return repository
-                .findByOrganizationId(organizationId)
-                .stream()
-                .map(OptStatisticsDtoMapper::toDto)
-                .toList();
-    }
+                        return List.of();
+                }
 
-    // =============================================
-    // CONSULTAZIONE RISERVATA AL BANCO
-    // =============================================
+                return repository
+                                .findByOrganizationId(organizationId)
+                                .stream()
 
-    @Override
-    public List<OptMeasureStatisticsDto> listForBanco(
-            OptStatisticsFilter filter
-    ) {
+                                .filter(stored -> {
 
-        requireRole(ActorRole.BANCO);
+                                        var statistics = stored.statistics();
 
-        Objects.requireNonNull(
-                filter,
-                "filter"
-        );
+                                        var period = statistics.period();
 
-        ReportingPeriod period =
-                new ReportingPeriod(
-                        filter.year(),
-                        filter.quarter()
-                );
+                                        return eligibilityLookup.isReportable(
 
-        return repository.findAll()
-                .stream()
+                                                        organizationId,
 
-                .filter(stored ->
-                        stored.statistics()
-                                .period()
-                                .equals(period)
-                )
+                                                        statistics.measureId(),
 
-                .filter(stored ->
-                        filter.organizationId() == null
-                                || stored.statistics()
-                                        .organizationId()
-                                        .equals(
-                                                filter.organizationId()
-                                        )
-                )
+                                                        period.year(),
 
-                .filter(stored ->
-                        filter.measureId() == null
-                                || stored.statistics()
-                                        .measureId()
-                                        .equals(
-                                                filter.measureId()
-                                        )
-                )
+                                                        period.quarter());
+                                })
 
-                .map(OptStatisticsDtoMapper::toDto)
+                                .map(OptStatisticsDtoMapper::toDto)
 
-                .toList();
-    }
+                                .toList();
+        }
+        // =============================================
+        // CONSULTAZIONE RISERVATA AL BANCO
+        // =============================================
 
-    // =============================================
-    // AUTORIZZAZIONE PER RUOLO
-    // =============================================
+        @Override
+        public List<OptMeasureStatisticsDto> listForBanco(
+                        OptStatisticsFilter filter) {
 
-    private AuthenticatedActor requireRole(
-            ActorRole requiredRole
-    ) {
+                requireRole(ActorRole.BANCO);
 
-        AuthenticatedActor actor =
-                actorProvider.currentActor();
+                Objects.requireNonNull(
+                                filter,
+                                "filter");
 
-        if (actor == null
-                || actor.role() != requiredRole) {
+                ReportingPeriod period = new ReportingPeriod(
+                                filter.year(),
+                                filter.quarter());
 
-            throw new AccessDeniedException(
-                    "Operazione non consentita"
-            );
+                return repository.findAll()
+                                .stream()
+
+                                .filter(stored -> stored.statistics()
+                                                .period()
+                                                .equals(period))
+
+                                .filter(stored -> filter.organizationId() == null
+                                                || stored.statistics()
+                                                                .organizationId()
+                                                                .equals(
+                                                                                filter.organizationId()))
+
+                                .filter(stored -> filter.measureId() == null
+                                                || stored.statistics()
+                                                                .measureId()
+                                                                .equals(
+                                                                                filter.measureId()))
+
+                                .map(OptStatisticsDtoMapper::toDto)
+
+                                .toList();
         }
 
-        return actor;
-    }
+        // =============================================
+        // AUTORIZZAZIONE PER RUOLO
+        // =============================================
 
-    // =============================================
-    // IDENTIFICAZIONE OPT AUTENTICATA
-    // =============================================
+        private AuthenticatedActor requireRole(
+                        ActorRole requiredRole) {
 
-    private UUID requireOptOrganization() {
+                AuthenticatedActor actor = actorProvider.currentActor();
 
-        AuthenticatedActor actor =
-                requireRole(ActorRole.OPT);
+                if (actor == null
+                                || actor.role() != requiredRole) {
 
-        UUID organizationId =
-                actor.organizationId()
-                        .orElseThrow(
-                                () -> new AccessDeniedException(
-                                        "Organizzazione non disponibile"
-                                )
-                        );
+                        throw new AccessDeniedException(
+                                        "Operazione non consentita");
+                }
 
-        if (!organizationLookup.existsById(
-                organizationId
-        )) {
-
-            throw new AccessDeniedException(
-                    "Organizzazione non disponibile"
-            );
+                return actor;
         }
 
-        return organizationId;
-    }
+        // =============================================
+        // IDENTIFICAZIONE OPT AUTENTICATA
+        // =============================================
 
-    // =============================================
-    // VALIDAZIONE MISURA
-    // =============================================
+        private UUID requireOptOrganization() {
 
-    private void requireReportableMeasure(
+                AuthenticatedActor actor = requireRole(ActorRole.OPT);
 
-            UUID organizationId,
+                UUID organizationId = actor.organizationId()
+                                .orElseThrow(
+                                                () -> new AccessDeniedException(
+                                                                "Organizzazione non disponibile"));
 
-            UUID measureId,
+                if (!organizationLookup.existsById(
+                                organizationId)) {
 
-            ReportingPeriod period
+                        throw new AccessDeniedException(
+                                        "Organizzazione non disponibile");
+                }
 
-    ) {
-
-        MeasureLookup measureLookup =
-                measureLookups.getIfAvailable();
-
-        if (measureLookup == null) {
-
-            throw new IllegalStateException(
-                    "Catalogo misure non disponibile"
-            );
+                return organizationId;
         }
 
-        if (measureLookup.findById(measureId)
-                .isEmpty()) {
+        // =============================================
+        // VALIDAZIONE MISURA
+        // =============================================
 
-            throw new IllegalArgumentException(
-                    "Misura non disponibile"
-            );
+        private void requireReportableMeasure(
+
+                        UUID organizationId,
+
+                        UUID measureId,
+
+                        ReportingPeriod period
+
+        ) {
+
+                MeasureLookup measureLookup = measureLookups.getIfAvailable();
+
+                if (measureLookup == null) {
+
+                        throw new IllegalStateException(
+                                        "Catalogo misure non disponibile");
+                }
+
+                if (measureLookup.findById(measureId)
+                                .isEmpty()) {
+
+                        throw new IllegalArgumentException(
+                                        "Misura non disponibile");
+                }
+
+                OptMeasureEligibilityLookup eligibilityLookup = eligibilityLookups.getIfAvailable();
+
+                if (eligibilityLookup == null) {
+
+                        throw new IllegalStateException(
+                                        "Verifica delle misure OPT non disponibile");
+                }
+
+                if (!eligibilityLookup.isReportable(
+                                organizationId,
+                                measureId,
+                                period.year(),
+                                period.quarter())) {
+
+                        throw new AccessDeniedException(
+                                        "Misura non rendicontabile dalla OPT");
+                }
         }
 
-        OptMeasureEligibilityLookup eligibilityLookup =
-                eligibilityLookups.getIfAvailable();
+        // =============================================
+        // VALIDAZIONE DEL PERIODO
+        // =============================================
 
-        if (eligibilityLookup == null) {
+        private void validatePeriod(
 
-            throw new IllegalStateException(
-                    "Verifica delle misure OPT non disponibile"
-            );
+                        ReportingPeriod period,
+
+                        Instant now
+
+        ) {
+
+                LocalDate today = LocalDate.ofInstant(
+                                now,
+                                ZoneId.of("Europe/Rome"));
+
+                if (period.startDate().isAfter(today)) {
+
+                        throw new IllegalArgumentException(
+                                        "Non e possibile rendicontare un trimestre futuro");
+                }
         }
 
-        if (!eligibilityLookup.isReportable(
-                organizationId,
-                measureId,
-                period.year(),
-                period.quarter()
-        )) {
+        // =============================================
+        // TIMESTAMP
+        // =============================================
 
-            throw new AccessDeniedException(
-                    "Misura non rendicontabile dalla OPT"
-            );
+        private Instant now() {
+
+                return clock.instant()
+                                .truncatedTo(ChronoUnit.MICROS);
         }
-    }
-
-    // =============================================
-    // VALIDAZIONE DEL PERIODO
-    // =============================================
-
-    private void validatePeriod(
-
-            ReportingPeriod period,
-
-            Instant now
-
-    ) {
-
-        LocalDate today =
-                LocalDate.ofInstant(
-                        now,
-                        ZoneId.of("Europe/Rome")
-                );
-
-        if (period.startDate().isAfter(today)) {
-
-            throw new IllegalArgumentException(
-                    "Non e possibile rendicontare un trimestre futuro"
-            );
-        }
-    }
-
-    // =============================================
-    // TIMESTAMP
-    // =============================================
-
-    private Instant now() {
-
-        return clock.instant()
-                .truncatedTo(ChronoUnit.MICROS);
-    }
 }
