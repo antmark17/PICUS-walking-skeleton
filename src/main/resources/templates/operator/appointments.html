@@ -20,6 +20,7 @@
 <article class="g3-item g3-operator-item" th:each="a : ${assigned}" th:attr="data-operator-appointment=${a.status().name()}">
 <div th:replace="~{fragments/opt-appointment :: details(${a})}">
 </div>
+<p class="g3-muted" th:text="${a.provider().kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Incarico professionale'}"></p>
 <form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/operator/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
 </form>
 <details th:if="${a.status().name() == 'PENDING_CONFIRMATION' or a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}"><summary>Segnala una modifica</summary>

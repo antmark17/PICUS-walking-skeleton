@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Offerte professionali', ${areaName}, ${sectionName})}">
+<head><title>Offerte professionali</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-stack">
+<div class="page-heading"><h1 th:text="${banco ? 'Offerte professionali' : 'Le mie offerte professionali'}">Offerte professionali</h1><p th:text="${banco ? 'Approva le offerte personali e configura il Centro PICUS da remoto.' : 'Gestisci misure e disponibilità personali soggette ad approvazione del Banco.'}"></p></div>
+<nav class="g3-tabs" aria-label="Catalogo e offerte" th:if="${banco}"><a th:href="@{/banco/catalog}">Catalogo</a><a th:href="@{/banco/providers}">Erogatori OPT</a><a th:href="@{/banco/professional-offers}" aria-current="page">Professionisti e PICUS</a></nav>
+<a th:unless="${banco}" th:href="@{/operator/profile}">Torna al profilo</a>
+<th:block th:replace="~{fragments/banco-forms :: feedback}"/>
+<section class="dashboard-panel g3-stack"><div class="dashboard-heading"><h2 th:text="${banco ? 'Offerte registrate' : 'Misure e disponibilità'}"></h2><a class="primary-button" th:href="@{${basePath + '/new'}}" th:text="${banco ? 'Nuova offerta PICUS remoto' : 'Nuova offerta'}"></a></div>
+<p class="g3-empty" th:if="${#lists.isEmpty(offers)}">Nessuna offerta registrata.</p>
+<article class="g3-item" th:each="o : ${offers}">
+<div class="g3-item-heading"><h3 th:text="${measureNames.get(o.measureId())}"></h3><span class="dashboard-status" th:attr="data-badge=${o.status().name()}" th:switch="${o.status().name()}"><span th:case="'PENDING_APPROVAL'">In attesa di approvazione</span><span th:case="'APPROVED'">Approvata</span><span th:case="'REJECTED'">Rifiutata</span><span th:case="'SUSPENDED'">Sospesa</span></span></div>
+<p th:if="${banco}" th:text="${operatorNames.get(o.operatorId())}"></p><p th:text="${o.kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Professionista del programma'}"></p>
+<p th:if="${o.municipalityCode().isPresent()}" th:text="|Comune: ${municipalityNames.getOrDefault(o.municipalityCode().get(),o.municipalityCode().get())}|"></p>
+<p><span th:each="m, s : ${o.modes()}" th:text="|${m.name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}${s.last ? '' : ' · '}|"></span></p>
+<p class="g3-muted" th:text="${o.eligible() ? 'Candidabile nel matching' : 'Non candidabile nel matching'}"></p>
+<a class="secondary-button" th:href="@{${basePath + '/' + o.id()}}">Dettagli e storico</a>
+</article></section></div></main></body></html>

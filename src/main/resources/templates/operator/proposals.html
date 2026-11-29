@@ -20,6 +20,7 @@
   <div class="g3-operator-proposal-body">
     <div class="g3-item-heading"><p class="g3-muted" th:text="|Proposta ${p.id().toString().substring(0,8)}|">Proposta</p><span class="dashboard-status" data-g3-label th:attr="data-badge=${p.status().name()}" th:text="${p.status().name()}"></span></div>
     <h3 th:text="${measureNames[p.requestId()]}">Misura</h3>
+<p class="g3-muted" th:text="${p.provider().kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Incarico professionale'}"></p>
     <p class="g3-muted" th:text="|Richiesta ${p.requestId()}|">Richiesta</p>
     <div><p class="g3-muted">Data proposta</p><time data-g3-date th:datetime="${p.createdAt()}" th:text="${p.createdAt()}"></time></div>
     <p class="g3-muted" data-g3-label th:if="${p.reason().isPresent()}" th:text="${p.reason().get()}"></p>

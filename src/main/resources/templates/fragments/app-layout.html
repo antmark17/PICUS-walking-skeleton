@@ -18,7 +18,7 @@
   <script defer th:if="${area == 'BANCO'}"
           th:src="@{/js/picus-banco.js}" src="/js/picus-banco.js"></script>
   <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-banco.css}">
-  <script defer th:if="${area == 'OPT' and (activePage == 'measures' or activePage == 'statistics')}" th:src="@{/js/picus-opt-measures.js}"></script>
+  <script defer th:if="${(area == 'OPT' and (activePage == 'measures' or activePage == 'statistics')) or (area == 'OPERATORE' and activePage == 'profile') or (area == 'BANCO' and activePage == 'providers')}" th:src="@{/js/picus-opt-measures.js}"></script>
   <script defer th:if="${area == 'OPERATORE' or activePage == 'reports' or (area == 'BANCO' and activePage == 'statistics')}" th:src="@{/js/picus-report-filters.js}"></script>
   <script defer th:if="${area == 'OPERATORE' and activePage == 'reports'}" th:src="@{/js/picus-reports.js}"></script>
 </head>

@@ -70,6 +70,7 @@ public class BancoWorkflowController {
         model.addAttribute("workflowTitle", "Richiesta " + requestId.substring(0, 8) + "…" + requestId.substring(32));
         model.addAttribute("workflowSubtitle", organization + " · " + request.misuraRichiesta() + " · " + municipality + " · " + date);
         model.addAttribute("modes", DeliveryMode.values());
+        model.addAttribute("remoteModes", List.of(DeliveryMode.REMOTE));
         model.addAttribute("changeTypes", AppointmentChangeType.values());
         model.addAttribute("changeReasons", AppointmentChangeReason.values());
         model.addAttribute("accountName", principal==null?"Banco":principal.getName());
@@ -97,7 +98,7 @@ public class BancoWorkflowController {
         return switch(key.kind()) {
             case OPT -> organizations.lookup(key.id()).map(o->o.name()).orElse(key.id().toString());
             case PROGRAM_OPERATOR -> operators.findById(key.id()).map(o->o.firstName()+" "+o.lastName()).orElse(key.id().toString());
-            case PICUS_REMOTE -> "Centro PICUS (remoto)";
+            case PICUS_REMOTE -> "Centro PICUS (remoto) · " + operators.findById(key.id()).map(o->o.firstName()+" "+o.lastName()).orElse(key.id().toString());
         };
     }
     @GetMapping("/appointments")
