@@ -1,0 +1,70 @@
+package it.picus.requests.web;
+
+import it.picus.catalog.api.MeasureLookup;
+import it.picus.providers.api.ProviderOfferUseCases;
+import it.picus.reporting.api.*;
+import java.security.Principal;
+import java.time.*;
+import java.util.*;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/opt/statistics")
+public class OptStatisticsController {
+    private final OptStatisticsUseCases statistics;
+    private final ProviderOfferUseCases offers;
+    private final MeasureLookup catalog;
+    private final ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures;
+    private final ObjectProvider<OptMeasureEligibilityLookup> eligibility;
+    public OptStatisticsController(OptStatisticsUseCases statistics,ProviderOfferUseCases offers,MeasureLookup catalog,
+            ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures,ObjectProvider<OptMeasureEligibilityLookup> eligibility){
+        this.statistics=statistics;this.offers=offers;this.catalog=catalog;this.reportingMeasures=reportingMeasures;this.eligibility=eligibility;
+    }
+    @GetMapping
+    public String list(Model model,Principal principal){
+        var today=LocalDate.now(ZoneId.of("Europe/Rome"));
+        var data=StatisticsForm.empty(today);
+        return view(model,principal,data,null);
+    }
+    @GetMapping("/{id}")
+    public String edit(@PathVariable UUID id,Model model,Principal principal){
+        var row=statistics.listMine().stream().filter(r->r.id().equals(id)).findFirst().orElseThrow(()->new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND,"Registrazione non disponibile"));
+        return view(model,principal,StatisticsForm.from(row),null);
+    }
+    @PostMapping
+    public String save(@RequestParam MultiValueMap<String,String> params,Model model,Principal principal,RedirectAttributes flash){
+        var data=StatisticsForm.parse(params);
+        if(!available())return view(model,principal,data,"Collegamento dei servizi G1/G2 non disponibile.");
+        try{
+            var counts=data.toStatistics();
+            statistics.saveForMeasure(UUID.fromString(data.measureId()),Integer.parseInt(data.year()),Integer.parseInt(data.quarter()),new SaveOptStatisticsCommand(data.version(),counts));
+            flash.addFlashAttribute("workflowSuccess","Conteggi salvati.");return "redirect:/opt/statistics";
+        }catch(OptimisticLockingFailureException ex){return view(model,principal,data,"Versione non aggiornata. Apri nuovamente la registrazione prima di salvare.");}
+         catch(IllegalArgumentException ex){return view(model,principal,data,"Controlla periodo e conteggi: ogni categoria non può superare il totale.");}
+         catch(IllegalStateException ex){return view(model,principal,data,"Servizio o operazione non disponibile. Nessun salvataggio confermato.");}
+    }
+    private boolean available(){return reportingMeasures.getIfAvailable()!=null&&eligibility.getIfAvailable()!=null;}
+    private String view(Model model,Principal principal,StatisticsForm data,String error){
+        var rows=statistics.listMine();var options=new LinkedHashMap<UUID,String>();
+        offers.listMine().forEach(o->catalog.findById(o.measureId()).ifPresent(m->options.put(m.id(),m.name())));
+        rows.forEach(r->options.putIfAbsent(r.measureId(),catalog.findById(r.measureId()).map(m->m.name()).orElse(r.measureId().toString())));
+        model.addAttribute("statisticsRows",rows);model.addAttribute("measureNames",options);model.addAttribute("statsForm",data);
+        model.addAttribute("selectedMeasureName",options.entrySet().stream().filter(e->e.getKey().toString().equals(data.measureId())).map(Map.Entry::getValue).findFirst().orElse(data.measureId()));
+        model.addAttribute("statisticsAvailable",available());model.addAttribute("workflowError",error);model.addAttribute("accountName",principal==null?"OPT":principal.getName());return "opt/statistics";
+    }
+    public record StatisticsForm(String measureId,String year,String quarter,String expectedVersion,String totalDistinctBeneficiaries,String withDisability,String thirdCountryNationals,String foreignersAndMinorities,String homeless,String minors,String adults18To64,String seniors65Plus,String familyUnits){
+        static StatisticsForm empty(LocalDate today){return new StatisticsForm("",Integer.toString(today.getYear()),Integer.toString((today.getMonthValue()-1)/3+1),"","0","0","0","0","0","","","","");}
+        static StatisticsForm from(OptMeasureStatisticsDto row){var s=row.statistics();return new StatisticsForm(row.measureId().toString(),Integer.toString(row.year()),Integer.toString(row.quarter()),Long.toString(row.version()),Integer.toString(s.totalDistinctBeneficiaries()),Integer.toString(s.withDisability()),Integer.toString(s.thirdCountryNationals()),Integer.toString(s.foreignersAndMinorities()),Integer.toString(s.homeless()),Objects.toString(s.minors(),""),Objects.toString(s.adults18To64(),""),Objects.toString(s.seniors65Plus(),""),Objects.toString(s.familyUnits(),""));}
+        static StatisticsForm parse(MultiValueMap<String,String> p){return new StatisticsForm(value(p,"measureId"),value(p,"year"),value(p,"quarter"),value(p,"expectedVersion"),value(p,"totalDistinctBeneficiaries"),value(p,"withDisability"),value(p,"thirdCountryNationals"),value(p,"foreignersAndMinorities"),value(p,"homeless"),value(p,"minors"),value(p,"adults18To64"),value(p,"seniors65Plus"),value(p,"familyUnits"));}
+        private static String value(MultiValueMap<String,String> p,String key){return Objects.toString(p.getFirst(key),"");}
+        private static Integer optional(String v){return v.isBlank()?null:Integer.valueOf(v);}
+        Long version(){return expectedVersion.isBlank()?null:Long.valueOf(expectedVersion);}
+        BeneficiaryStatisticsDto toStatistics(){return new BeneficiaryStatisticsDto(Integer.parseInt(totalDistinctBeneficiaries),Integer.parseInt(withDisability),Integer.parseInt(thirdCountryNationals),Integer.parseInt(foreignersAndMinorities),Integer.parseInt(homeless),optional(minors),optional(adults18To64),optional(seniors65Plus),optional(familyUnits));}
+    }
+}

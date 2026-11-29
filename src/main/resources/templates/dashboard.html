@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Dashboard', ${area}, 'dashboard')}">
+<head><title>PICUS · Dashboard</title></head><body>
+<main class="main" id="main-content" tabindex="-1">
+  <div class="content dashboard-content shadcn-dashboard" th:classappend="${area == 'OPT'} ? 'g3-opt-page' : ''">
+    <th:block th:if="${area == 'OPT'}"><div class="g3-opt-create"><a class="primary-button" data-opt-popup="new" th:href="@{/opt/requests/new}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuova richiesta</a></div></th:block><section class="page-heading"><p class="dashboard-eyebrow" th:text="${area == 'BANCO' ? 'Area Banco Alimentare' : (area == 'OPERATORE' ? 'Area Operatore' : accountName)}">Area</p><h1>Dashboard</h1><p>Panoramica delle attività e dei servizi PICUS.</p></section>
+    <div class="dashboard-notice" role="status" th:if="${integrationNotice != null}" th:text="${integrationNotice}"></div>
+    <section class="dashboard-metrics" aria-label="Indicatori operativi">
+      <article class="dashboard-card" th:each="metric, iter : ${area == 'OPT' ? optOverview : metrics}"><p th:text="${metric.label}">Indicatore</p><strong class="metric-value" th:classappend="${metric.value == 'Non disponibile'} ? 'metric-unavailable' : ''" th:text="${metric.value}">—</strong><a class="secondary-button metric-link" th:href="@{${area == 'BANCO' ? (iter.index lt 3 ? '/banco/requests' : (iter.index lt 5 ? '/banco/appointments' : '/banco/reports')) : (area == 'OPT' ? (iter.index lt 3 ? '/opt/requests' : '/opt/appointments') : (iter.index lt 3 ? '/operator/reports' : (iter.index == 3 ? '/operator/proposals' : '/operator/appointments')))}}">Consulta</a></article>
+    </section>
+    <section class="dashboard-panel" th:if="${area == 'OPT'}"><h2>Area erogatrice</h2><p class="g3-muted" th:text="|${metrics[2].value} proposte in attesa di risposta|">Proposte in attesa</p><a class="primary-button g3-provider-cta" th:href="@{/opt/proposals}">Proposte ricevute</a></section>
+    <section class="dashboard-panel"><h2>Accesso rapido</h2><div class="dashboard-shortcuts"><th:block th:if="${area == 'OPT'}"><a class="secondary-button" th:href="@{/opt/requests}">Le mie richieste</a><a class="secondary-button" th:href="@{/opt/appointments}">Appuntamenti</a><a class="secondary-button" th:href="@{/opt/measures}">Catalogo</a><a class="secondary-button" th:href="@{/opt/proposals}">Proposte ricevute</a><a class="secondary-button" th:href="@{/opt/measures(tab='offers')}">Sezione 1 OPT</a></th:block><a class="secondary-button" th:each="link : ${quickLinks}" th:if="${area != 'OPT'}" th:href="@{${link.href}}" th:text="${link.label}">Vai</a><th:block th:if="${area == 'BANCO'}"><a class="secondary-button" th:href="@{/banco/catalog}">Catalogo e offerte</a><a class="secondary-button" th:href="@{/banco/appointments}">Appuntamenti</a><a class="secondary-button" th:href="@{/banco/organizations}">Anagrafiche</a></th:block></div></section>
+    <section class="dashboard-panel" aria-labelledby="recent-title"><h2 id="recent-title" th:text="${area == 'OPT' ? 'Richieste recenti' : recentTitle}">Richieste recenti</h2><p class="dashboard-empty" th:if="${#lists.isEmpty(recent)}">Nessun elemento da visualizzare.</p><ul class="dashboard-list" th:unless="${#lists.isEmpty(recent)}"><li th:each="row : ${recent}">
+      <a class="g3-recent-link" th:if="${area == 'OPT' and row.href != null}" th:href="@{${row.href}}" data-opt-popup="detail" th:attr="aria-label=|Apri dettaglio ${row.title}|">
+        <div class="dashboard-row-text"><strong th:text="${row.title}">Titolo</strong><small th:text="${row.date}">Data</small></div>
+        <span class="dashboard-status" th:attr="data-badge-label=${row.status}" th:text="${row.status}">Stato</span>
+      </a>
+      <a class="g3-recent-link" th:if="${area == 'BANCO' and row.href != null}" th:href="@{${row.href}}" th:attr="data-workflow-url=@{${row.href + '/workflow'}},aria-label=|Apri dettaglio ${row.title}|">
+        <div class="dashboard-row-text"><strong th:text="${row.title}">Titolo</strong><small th:text="${row.date}">Data</small></div>
+        <span class="dashboard-status" th:attr="data-badge-label=${row.status}" th:text="${row.status}">Stato</span>
+      </a>
+      <th:block th:unless="${(area == 'OPT' or area == 'BANCO') and row.href != null}"><div class="dashboard-row-text"><strong th:text="${row.title}">Titolo</strong><small th:text="${row.date}">Data</small></div><span class="dashboard-status" th:attr="data-badge-label=${row.status}" th:text="${row.status}">Stato</span><a class="secondary-button" th:if="${row.href != null}" th:attr="data-opt-popup=${area == 'OPT' ? 'detail' : null},aria-label=|Apri dettaglio ${row.title}|" th:href="@{${row.href}}">Dettaglio</a></th:block>
+    </li></ul><a class="secondary-button dashboard-all" th:href="@{${area == 'OPERATORE' ? '/operator/reports' : (area == 'OPT' ? '/opt/requests' : '/banco/requests')}}" th:text="${area == 'OPERATORE' ? 'Tutte le schede' : 'Tutte le richieste'}">Tutte le richieste</a></section>
+    <section class="dashboard-panel" id="profile" aria-labelledby="profile-title" th:if="${profile != null}">
+      <h2 id="profile-title">Profilo professionale</h2>
+      <dl class="dashboard-profile">
+        <div><dt>Nome e cognome</dt><dd th:text="|${profile.firstName} ${profile.lastName}|"></dd></div>
+        <div><dt>Tipologia</dt><dd th:text="${profileType}"></dd></div>
+        <div><dt>Email professionale</dt><dd th:text="${profile.email != null and !#strings.isEmpty(profile.email) ? profile.email : 'Non indicata'}"></dd></div>
+        <div><dt>Telefono professionale</dt><dd th:text="${profile.phone != null and !#strings.isEmpty(profile.phone) ? profile.phone : 'Non indicato'}"></dd></div>
+      </dl>
+    </section>
+  </div>
+<th:block th:if="${area == 'OPT'}"><dialog class="g3-modal g3-opt-modal" id="g3-opt-modal" aria-labelledby="g3-opt-modal-title"><header class="g3-dialog-header"><h2 id="g3-opt-modal-title">Richiesta</h2><p class="g3-muted" id="g3-opt-modal-subtitle"></p><button class="g3-dialog-close" type="button" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div id="g3-opt-modal-body" class="g3-dialog-body"></div><footer class="g3-dialog-footer" id="g3-opt-modal-footer"><button class="secondary-button" type="button" data-close-dialog>Chiudi</button><a class="secondary-button" id="g3-opt-modal-fallback" hidden>Apri pagina</a></footer></dialog></th:block><th:block th:if="${area == 'BANCO'}"><th:block th:replace="~{fragments/request-dialog :: requestDialog}"></th:block></th:block></main></body></html>

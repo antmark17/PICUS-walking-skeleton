@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="details(a)" class="g3-item">
+<h3 th:text="${a.measureName()}">
+</h3><span class="dashboard-status" data-opt-label th:attr="data-badge=${a.status().name()}" th:text="${a.status()}"></span>
+<p th:text="|${a.details().date()} · ${a.details().startTime()} ${a.details().endTime() == null ? '' : a.details().endTime()} (${a.zoneId()})|">
+</p>
+<div th:if="${a.details().mode().name() == 'IN_PERSON'}">
+<p>In presenza</p>
+<p th:text="|${a.municipalityName().orElse('')} · ${a.details().venue()}|">
+</p>
+<p th:text="|Referente: ${a.details().contactName()} · ${a.details().contactPhone()}|">
+</p>
+</div>
+<div th:if="${a.details().mode().name() == 'REMOTE'}">
+<p>Da remoto</p><a th:href="${a.details().videoUrl()}" target="_blank" rel="noopener noreferrer">Apri collegamento HTTPS</a>
+</div>
+</div>
+<details th:fragment="requesterSignal(a)" th:if="${a.status().name() == 'PUBLISHED'}">
+<summary>Segnala una modifica al Banco</summary>
+<p class="g3-muted">La segnalazione non modifica direttamente l’appuntamento. Il Banco valuterà la richiesta.</p>
+<form method="post" class="g3-form" th:action="@{/opt/appointments/{id}/change-requests(id=${a.id()})}">
+<input type="hidden" name="version" th:value="${a.version()}">
+<label>Tipo<select name="type" required><option value="RESCHEDULE">Riprogrammazione</option><option value="CANCEL">Annullamento</option></select></label>
+<label>Motivo<select name="reason" required><option value="SCHEDULE_ISSUE">Problema di orario</option><option value="LOCATION_OR_CONTACT_ISSUE">Problema di luogo o contatto</option><option value="OPT_WITHDRAWAL">Rinuncia OPT</option></select></label>
+<button class="secondary-button" type="submit">Invia segnalazione al Banco</button>
+</form>
+</details>
+</body>
+</html>

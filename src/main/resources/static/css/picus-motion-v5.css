@@ -1,0 +1,51 @@
+/* PICUS UI radix-nova: motion, typography and native-control bridge.
+   Source: original Button, Dialog, Select, Input, Checkbox, Sidebar, Tabs, Badge. */
+:root {--font:'Inter Variable',sans-serif;--g3-ease:cubic-bezier(.4,0,.2,1);--g3-time:150ms;--g3-dialog-time:100ms}
+html,body,.picus-app,.login-page{font-family:var(--font);font-optical-sizing:auto}
+body{line-height:1.5;font-size:14px}
+/* The catalog in the original uses controlled Dialog + ordinary Button, not DialogTrigger.
+   Keep aria-haspopup for accessibility, but reproduce its ordinary Button press. */
+.picus-app :is(.primary-button,.secondary-button,.action-detail,.banco-inline-start)[data-open-dialog]:active:not(:disabled):not([aria-disabled=true]){translate:0 1px}
+.picus-app :is(.primary-button,.secondary-button)[data-open-dialog]{transition:all var(--g3-time) var(--g3-ease)}
+.picus-app :is(.primary-button,.secondary-button,.action-detail,.banco-inline-start,.reset-filter,.g3-destructive-button)[aria-invalid=true]{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive) 20%,transparent)}
+.dark .picus-app :is(.primary-button,.secondary-button,.action-detail,.banco-inline-start,.reset-filter,.g3-destructive-button)[aria-invalid=true]{border-color:color-mix(in oklch,var(--destructive) 50%,transparent);box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive) 40%,transparent)}
+/* Input and SelectTrigger use transition-colors (not transition-all). */
+:is(.picus-app,.login-page) :is(.g3-form input:not([type=hidden]):not([type=checkbox]):not([type=radio]),.g3-form textarea,.g3-input,.g3-select-trigger,.login-field input,.search-field){transition:color var(--g3-time) var(--g3-ease),background-color var(--g3-time) var(--g3-ease),border-color var(--g3-time) var(--g3-ease),outline-color var(--g3-time) var(--g3-ease),text-decoration-color var(--g3-time) var(--g3-ease),fill var(--g3-time) var(--g3-ease),stroke var(--g3-time) var(--g3-ease);outline:none}
+.picus-app :is(.g3-form input:not([type=hidden]):not([type=checkbox]):not([type=radio]),.g3-form textarea,.g3-input,.g3-select-trigger){background-color:transparent;font-weight:400;line-height:20px}
+.dark .picus-app :is(.g3-form input:not([type=hidden]):not([type=checkbox]):not([type=radio]),.g3-form textarea,.g3-input,.g3-select-trigger){background-color:color-mix(in oklch,var(--input) 30%,transparent)}
+.dark .picus-app .g3-select-trigger:hover:not(:disabled){background-color:color-mix(in oklch,var(--input) 50%,transparent)}
+.picus-app .g3-select-trigger{height:32px;min-height:32px;border-color:var(--input);gap:6px;padding:8px 8px 8px 10px}
+:is(.picus-app,.login-page) :is(.g3-form input,.g3-form textarea,.g3-input,.g3-select-trigger,.login-field input)[aria-invalid=true]{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive) 20%,transparent)}
+.dark :is(.picus-app,.login-page) :is(.g3-form input,.g3-form textarea,.g3-input,.g3-select-trigger,.login-field input)[aria-invalid=true]{border-color:color-mix(in oklch,var(--destructive) 50%,transparent);box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive) 40%,transparent)}
+:is(.picus-app,.login-page) :is(.g3-form input:not([type=hidden]),.g3-form textarea,.g3-input,.login-field input):disabled{pointer-events:none;opacity:.5;background-color:color-mix(in oklch,var(--input) 50%,transparent)}
+.dark :is(.picus-app,.login-page) :is(.g3-form input:not([type=hidden]),.g3-form textarea,.g3-input,.login-field input):disabled{background-color:color-mix(in oklch,var(--input) 80%,transparent)}
+.picus-app input[type=checkbox]{transition:background-color var(--g3-time) var(--g3-ease),border-color var(--g3-time) var(--g3-ease);background:transparent}
+.dark .picus-app input[type=checkbox]:not(:checked){background:color-mix(in oklch,var(--input) 30%,transparent)}
+.picus-app input[type=checkbox]:checked{background:var(--primary);border-color:var(--primary)}
+.picus-app input[type=checkbox]:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklch,var(--ring) 50%,transparent)}
+/* Dialog: fade + zoom-in/out-95; backdrop: fade only, blur-xs = 4px. */
+.picus-app dialog:is(.g3-modal,.confirmation-dialog){transform-origin:center;border:0;box-shadow:0 0 0 1px color-mix(in oklch,var(--foreground) 10%,transparent);max-height:min(90dvh,calc(100dvh - 32px));overscroll-behavior:contain}
+.picus-app dialog.g3-modal{width:min(384px,calc(100% - 32px))}
+.picus-app dialog:is(.g3-modal,.confirmation-dialog)[open]{animation:g3-dialog-enter var(--g3-dialog-time) ease backwards}
+.picus-app dialog:is(.g3-modal,.confirmation-dialog)[open]::backdrop{animation:g3-overlay-enter var(--g3-dialog-time) ease both;background:rgb(0 0 0 / 10%);backdrop-filter:blur(4px)}
+.picus-app dialog:is(.g3-modal,.confirmation-dialog)[open][data-closing]{animation:g3-dialog-exit var(--g3-dialog-time) ease both;pointer-events:none}
+.picus-app dialog:is(.g3-modal,.confirmation-dialog)[open][data-closing]::backdrop{animation:g3-overlay-exit var(--g3-dialog-time) ease both}
+@keyframes g3-dialog-enter{from{opacity:0;scale:.95}to{opacity:1;scale:1}}
+@keyframes g3-dialog-exit{from{opacity:1;scale:1}to{opacity:0;scale:.95}}
+@keyframes g3-overlay-enter{from{opacity:0}to{opacity:1}}
+@keyframes g3-overlay-exit{from{opacity:1}to{opacity:0}}
+.g3-dialog-header h2{line-height:1;font-weight:500}.g3-dialog-header{gap:8px}.g3-dialog-footer{gap:8px}
+/* Radix SelectContent default = item-aligned, animate-none. No popper slide animation. */
+.picus-app .g3-select{display:block;width:100%;min-width:0}
+.picus-app .g3-select-list{position:fixed;inset:auto;min-width:144px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;border:0;border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklch,var(--foreground) 10%,transparent),0 4px 6px -1px rgb(0 0 0 / .1),0 2px 4px -2px rgb(0 0 0 / .1);z-index:100;padding:4px;animation:none;transition:none;margin:0}
+.picus-app .g3-select-option{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 32px 4px 6px;min-height:28px;line-height:20px;font-size:14px;font-weight:400;outline:none;cursor:default;border-radius:calc(var(--radius)*.8);user-select:none}
+.picus-app .g3-select-option svg{position:absolute;right:8px;width:16px;height:16px}
+.picus-app .g3-select-option[aria-disabled=true]{pointer-events:none;opacity:.5}
+.picus-app .g3-select-option:focus,.picus-app .g3-select-option:hover:not([aria-disabled=true]){background:var(--accent);color:var(--accent-foreground)}
+/* Sidebar original: width 200ms linear, menu width/height/padding 150ms. */
+@media(min-width:768px){.picus-app .sidebar{transition:width 200ms linear,flex-basis 200ms linear}}
+.picus-app .nav-item{transition:width 150ms var(--g3-ease),height 150ms var(--g3-ease),padding 150ms var(--g3-ease);font-weight:400}
+.picus-app .nav-item.active{font-weight:500}.picus-app .nav-item:focus-visible{outline:0;box-shadow:0 0 0 2px var(--sidebar-ring)}
+.picus-app .g3-tabs a,.picus-app :is(.dashboard-status,.status-pill){transition:all 150ms var(--g3-ease)}
+@media(max-width:767px){.picus-app :is(.g3-form input:not([type=hidden]):not([type=checkbox]):not([type=radio]),.g3-input){font-size:16px}}
+@media(prefers-reduced-motion:reduce){.picus-app dialog,.picus-app dialog::backdrop{animation:none!important}.picus-app :is(.primary-button,.secondary-button,.action-detail,.banco-inline-start)[data-open-dialog]:active{translate:none!important}.picus-app .sidebar{transition:none!important}}

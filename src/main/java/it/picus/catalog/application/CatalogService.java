@@ -34,7 +34,7 @@ public class CatalogService implements CatalogUseCases, MeasureLookup {
 
     @Override public List<MeasureView> listActiveMeasures() {
         var actor = Objects.requireNonNull(actors.currentActor(), "currentActor");
-        if (actor.role() != ActorRole.OPT && actor.role() != ActorRole.BANCO) {
+        if (actor.role() != ActorRole.OPT && actor.role() != ActorRole.BANCO && actor.role() != ActorRole.OPERATORE) {
             throw new AccessDeniedException("Accesso al catalogo non consentito");
         }
         return repository.findActive().stream().map(CatalogService::view).toList();

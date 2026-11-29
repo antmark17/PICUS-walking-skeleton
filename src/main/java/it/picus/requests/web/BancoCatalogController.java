@@ -1,0 +1,75 @@
+package it.picus.requests.web;
+
+import it.picus.catalog.api.*;
+import it.picus.providers.api.*;
+import it.picus.territory.api.*;
+import it.picus.operators.api.OperatorDirectory;
+import it.picus.organizations.api.OrganizationLookup;
+import it.picus.requests.api.RequestUseCases;
+import java.security.Principal;
+import java.util.*;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/banco")
+public class BancoCatalogController {
+    private final CatalogUseCases catalog;
+    private final ProviderOfferUseCases offers;
+    private final TerritoryUseCases territories;
+    private final OperatorDirectory operators;
+    private final OrganizationLookup organizations;
+    private final RequestUseCases requests;
+    public BancoCatalogController(CatalogUseCases catalog,ProviderOfferUseCases offers,TerritoryUseCases territories,
+            OperatorDirectory operators,OrganizationLookup organizations,RequestUseCases requests) {
+        this.catalog=catalog;this.offers=offers;this.territories=territories;this.operators=operators;this.organizations=organizations;this.requests=requests;
+    }
+    @GetMapping("/catalog")
+    public String catalog(Model model,Principal principal) {
+        model.addAttribute("measures",catalog.listForBanco()); account(model,principal);return "banco/catalog";
+    }
+    @GetMapping("/providers")
+    public String providers(Model model,Principal principal) {
+        var all=offers.listForBanco();var measures=new HashMap<UUID,String>();catalog.listForBanco().forEach(m->measures.put(m.id(),m.name()));
+        var orgNames=new HashMap<UUID,String>();all.forEach(o->orgNames.put(o.organizationId(),name(o.organizationId())));
+        model.addAttribute("offers",all);model.addAttribute("measureNames",measures);model.addAttribute("orgNames",orgNames);
+        account(model,principal);return "banco/providers";
+    }
+    @GetMapping("/organizations")
+    public String organizations(Model model,Principal principal) {
+        var ids=new TreeSet<UUID>();offers.listForBanco().forEach(o->ids.add(o.organizationId()));requests.listForBanco().forEach(r->ids.add(r.organizationId()));
+        var active=operators.listActive();active.forEach(o->o.organizationId().ifPresent(ids::add));
+        model.addAttribute("organizations",ids.stream().filter(organizations::existsById).map(id->new OrgRow(id,name(id),territories.getForBanco(id).map(OptTerritoryView::municipalityCode).orElse("Non assegnato"))).toList());
+        model.addAttribute("operators",active);model.addAttribute("municipalities",territories.listMunicipalities());account(model,principal);return "banco/organizations";
+    }
+    private String name(UUID id) {return organizations.lookup(id).map(o->o.name()).orElse(id.toString());}
+    private static void account(Model model,Principal principal){model.addAttribute("accountName",principal==null?"Banco":principal.getName());}
+    @PostMapping("/catalog/create")
+    public String create(@RequestParam String name,@RequestParam String description,@RequestParam(defaultValue="false") boolean remoteAllowed,RedirectAttributes flash) {
+        return action("catalog",flash,()->catalog.createMeasure(new MeasureCommand(name,description,remoteAllowed)));
+    }
+    @PostMapping("/catalog/{id}/edit")
+    public String edit(@PathVariable UUID id,@RequestParam long version,@RequestParam String name,@RequestParam String description,@RequestParam(defaultValue="false") boolean remoteAllowed,RedirectAttributes flash) {
+        return action("catalog",flash,()->catalog.updateMeasure(id,version,new MeasureCommand(name,description,remoteAllowed)));
+    }
+    @PostMapping("/catalog/{id}/active")
+    public String active(@PathVariable UUID id,@RequestParam long version,@RequestParam boolean active,@RequestParam(defaultValue="false") boolean confirmed,RedirectAttributes flash) {
+        return action("catalog",flash,()->{if(!confirmed)throw new IllegalArgumentException("Conferma richiesta");catalog.setMeasureActive(id,version,active);});
+    }
+    @PostMapping("/providers/{id}/decision")
+    public String decision(@PathVariable UUID id,@RequestParam long version,@RequestParam String operation,@RequestParam(required=false) OfferReviewReason reason,RedirectAttributes flash) {
+        return action("providers",flash,()->{switch(operation){case "approve"->offers.approve(id,version);case "reject"->offers.reject(id,version,reason);case "suspend"->offers.suspendForBanco(id,version);default->throw new IllegalArgumentException("Azione non valida");}});
+    }
+    private static String action(String page,RedirectAttributes flash,Runnable work) {
+        try {work.run();flash.addFlashAttribute("workflowSuccess","Operazione completata.");}
+        catch(IllegalArgumentException ex){flash.addFlashAttribute("workflowError","Dati non validi: controlla i campi.");}
+        catch(IllegalStateException ex){flash.addFlashAttribute("workflowError","Operazione non consentita: verifica lo stato aggiornato.");}
+        return "redirect:/banco/"+page;
+    }
+    @ExceptionHandler(ProviderOfferNotFoundException.class)
+    @ResponseStatus(org.springframework.http.HttpStatus.NOT_FOUND)
+    public void missing() {}
+    public record OrgRow(UUID id,String name,String municipality){}
+}

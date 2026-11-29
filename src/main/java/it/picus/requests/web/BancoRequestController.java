@@ -1,6 +1,11 @@
 package it.picus.requests.web;
 
 import it.picus.requests.api.RequestUseCases;
+import it.picus.organizations.api.OrganizationLookup;
+import it.picus.territory.api.TerritoryUseCases;
+import java.util.Map;
+import java.util.HashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import it.picus.requests.api.RequestView;
 import it.picus.requests.domain.RequestStatus;
 import java.security.Principal;
@@ -30,6 +35,8 @@ public class BancoRequestController {
             .withZone(ZoneId.of("Europe/Rome"));
 
     private final ObjectProvider<RequestUseCases> requestUseCases;
+    @Autowired(required = false) private OrganizationLookup organizations;
+    @Autowired(required = false) private TerritoryUseCases territory;
 
     public BancoRequestController(ObjectProvider<RequestUseCases> requestUseCases) {
         this.requestUseCases = requestUseCases;
@@ -39,9 +46,10 @@ public class BancoRequestController {
     public String list(Model model, Principal principal) {
         List<BancoRequestRow> rows = service().listForBanco().stream()
                 .sorted(Comparator.comparing(RequestView::createdAt).reversed())
-                .map(BancoRequestController::toRow)
+                .map(this::toRow)
                 .toList();
         model.addAttribute("requests", rows);
+        model.addAttribute("municipalityLabels", municipalityLabels(rows));
         model.addAttribute("accountName", accountName(principal));
         return "banco/requests";
     }
@@ -73,6 +81,19 @@ public class BancoRequestController {
         return "redirect:/banco/requests/" + id;
     }
 
+    /** The currently registered OPT municipality, not a historical snapshot of the request. */
+    private Map<UUID, String> municipalityLabels(List<BancoRequestRow> rows) {
+        Map<UUID, String> result = new HashMap<>();
+        if (territory == null || organizations == null || rows.isEmpty()) return result;
+        Map<String, String> names = new HashMap<>();
+        territory.listMunicipalities().forEach(m -> names.put(m.code(), m.name()));
+        rows.stream().map(BancoRequestRow::organizationId).distinct()
+            .filter(organizations::existsById)
+            .forEach(id -> territory.getForBanco(id).ifPresent(t ->
+                result.put(id, names.getOrDefault(t.municipalityCode(), t.municipalityCode()))));
+        return result;
+    }
+
     private RequestUseCases service() {
         RequestUseCases bean = requestUseCases.getIfAvailable();
         if (bean == null) {
@@ -86,23 +107,33 @@ public class BancoRequestController {
         return principal != null ? principal.getName() : "Banco Alimentare";
     }
 
-    private static String organizationLabel(UUID organizationId) {
+    private String organizationLabel(UUID organizationId) {
+        if (organizations != null) {
+            var known = organizations.lookup(organizationId);
+            if (known.isPresent()) return known.get().name();
+        }
         String id = organizationId.toString();
         return "OPT · " + id.substring(0, 8)
             + "…" + id.substring(id.length() - 4);
     }
 
     private static String statusLabel(RequestStatus status) {
-        return status == RequestStatus.DA_VALUTARE ? "Da valutare" : "In elaborazione";
+        return switch(status) {
+            case DA_VALUTARE -> "Da valutare";
+            case IN_ELABORAZIONE -> "In elaborazione";
+            case COMPLETATA -> "Completata";
+            case ANNULLATA -> "Annullata";
+            case RIFIUTATA -> "Rifiutata";
+        };
     }
 
-    private static BancoRequestRow toRow(RequestView r) {
+    private BancoRequestRow toRow(RequestView r) {
         String id = r.id().toString();
         return new BancoRequestRow(r.id(), id.substring(0, 8) + "…" + id.substring(id.length() - 4),
                 r.organizationId(), organizationLabel(r.organizationId()),
                 r.misuraRichiesta(), IT_DATE.format(r.createdAt()), r.status().name(),
                 statusLabel(r.status()), r.status() == RequestStatus.DA_VALUTARE,
-                id + " " + r.organizationId() + " " + r.misuraRichiesta());
+                id + " " + r.organizationId() + " " + organizationLabel(r.organizationId()) + " " + r.misuraRichiesta());
     }
 
     /** Record di sola presentazione, senza modificare il dominio del Gruppo 2. */

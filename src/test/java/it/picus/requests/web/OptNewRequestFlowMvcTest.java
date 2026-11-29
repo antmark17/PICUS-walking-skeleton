@@ -121,7 +121,7 @@ class OptNewRequestFlowMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("opt/request-detail"))
                 .andExpect(content().string(containsString("Misura B")))
-                .andExpect(content().string(containsString("Da valutare")))
+                .andExpect(content().string(containsString("In programmazione")))
                 .andExpect(content().string(containsString(id.toString())))
                 .andReturn();
         verify(requestUseCases).getMine(id);

@@ -29,6 +29,9 @@ public class OptRequestController {
             .ofPattern("dd/MM/yyyy, HH:mm", Locale.ITALIAN)
             .withZone(ZoneId.of("Europe/Rome"));
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OptPresentation presentation;
+
     private final ObjectProvider<RequestUseCases> requestUseCases;
 
     public OptRequestController(ObjectProvider<RequestUseCases> requestUseCases) {
@@ -46,7 +49,13 @@ public class OptRequestController {
                 .map(OptRequestController::toRow)
                 .toList();
         model.addAttribute("requests", rows);
-        model.addAttribute("accountName", principal != null ? principal.getName() : "Organizzazione partner");
+        model.addAttribute("inProgress", rows.stream().filter(r -> r.stato().equals("DA_VALUTARE") || r.stato().equals("IN_ELABORAZIONE")).count());
+        model.addAttribute("closedWithoutService", rows.stream().filter(r -> r.stato().equals("RIFIUTATA") || r.stato().equals("ANNULLATA")).count());
+        model.addAttribute("completed", rows.stream().filter(r -> r.stato().equals("COMPLETATA")).count());
+        model.addAttribute("measureOptions", rows.stream().map(RequestRow::misuraRichiesta).distinct().sorted().toList());
+        String fallback = principal != null ? principal.getName() : "Organizzazione partner";
+        model.addAttribute("accountName", presentation == null ? fallback : presentation.organization(fallback));
+        model.addAttribute("municipalityLabel", presentation == null ? "—" : presentation.municipality());
         return "opt/requests";
     }
 
@@ -55,12 +64,20 @@ public class OptRequestController {
         String fullId = id.toString();
         String shortId = fullId.substring(0, 8) + "…" + fullId.substring(fullId.length() - 4);
         String stato = v.status().name();
-        String statoLabel = v.status() == RequestStatus.DA_VALUTARE ? "Da valutare" : "In elaborazione";
+        String statoLabel = statusLabel(v.status());
         String searchText = fullId + " " + v.misuraRichiesta();
         return new RequestRow(id, shortId, v.misuraRichiesta(), IT_DATE.format(v.createdAt()),
                 stato, statoLabel, searchText);
     }
 
+    static String statusLabel(RequestStatus status) {
+        return switch(status) {
+            case DA_VALUTARE, IN_ELABORAZIONE -> "In programmazione";
+            case COMPLETATA -> "Completata";
+            case ANNULLATA -> "Annullata";
+            case RIFIUTATA -> "Rifiutata";
+        };
+    }
     /** Dati di sola presentazione; il dominio resta di G2. */
     public record RequestRow(UUID id, String idBreve, String misuraRichiesta, String dataInvio,
                              String stato, String statoLabel, String searchText) {}

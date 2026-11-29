@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, ${offersPage ? 'Sezione 1 OPT' : 'Catalogo'}, 'OPT', ${offersPage ? 'statistics' : 'measures'})}">
+<head><title>Misure e disponibilità</title>
+</head>
+<body>
+<main class="main" id="main-content" tabindex="-1">
+<div class="content dashboard-content g3-opt-page g3-opt-catalog">
+<div class="page-heading">
+<p class="g3-eyebrow">Area organizzazione OPT</p><h1 th:text="${offersPage ? 'Sezione 1 OPT' : 'Catalogo delle misure'}">Catalogo delle misure</h1><p th:text="${offersPage ? 'Gestisci le misure erogate, le disponibilità e i conteggi aggregati.' : 'Consulta le misure disponibili per una nuova richiesta.'}"></p>
+</div>
+<p class="dashboard-notice" role="status" th:if="${workflowSuccess != null}" th:text="${workflowSuccess}">
+</p>
+<p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
+</p>
+<div class="g3-tabbed" th:if="${offersPage}"><nav class="g3-tabs" aria-label="Sezione 1 OPT"><a th:href="@{/opt/measures(tab='offers')}" aria-current="page">Le mie offerte</a><a th:href="@{/opt/statistics}">Conteggi trimestrali</a></nav><section class="dashboard-panel"><div class="g3-opt-between g3-inline"><div><h2>Misure erogate e disponibilità</h2><p class="g3-muted">Intervalli settimanali, modalità e luogo delle prestazioni.</p></div><a class="primary-button" th:href="@{/opt/measures/new}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuova offerta</a></div>
+<p class="g3-muted">Le offerte vengono sottoposte al Banco. La disponibilità dichiarata non equivale a un incarico accettato.</p>
+<p th:if="${territory == null}" class="dashboard-notice">Territorio non assegnato: contatta il Banco prima di inviare offerte.</p>
+<p th:if="${#lists.isEmpty(offers)}">Nessuna offerta registrata.</p>
+<article class="g3-item" th:each="o : ${offers}">
+<h3 th:text="${measureNames[o.measureId()] != null ? measureNames[o.measureId()] : o.measureId()}">
+</h3><span class="dashboard-status" data-opt-label th:attr="data-badge=${o.status().name()}" th:text="${o.status()}"></span>
+<p th:text="${o.modes()}">
+</p>
+<p th:each="w : ${o.availability()}" th:text="|${w.day()} · ${w.start()} – ${w.end()}|">
+</p>
+<p th:each="x : ${o.unavailability()}" th:text="|Indisponibile: ${x.from()} – ${x.to()}|">
+</p><a class="secondary-button" th:href="@{/opt/measures/{id}(id=${o.id()})}">Modifica e storico</a>
+</article>
+</section></div>
+<section class="dashboard-panel g3-opt-catalog-panel" th:unless="${offersPage}"><h2>Catalogo delle misure</h2><p class="g3-muted">Misure e prestazioni disponibili nel programma PICUS.</p><input class="g3-input" type="search" placeholder="Cerca una misura..." aria-label="Cerca una misura" data-filter-list="g3-opt-catalog-list"><div class="g3-stack" id="g3-opt-catalog-list">
+<p th:if="${#lists.isEmpty(measures)}">Nessuna misura attiva.</p>
+<article class="g3-list-row" data-filter-row th:each="m : ${measures}"><div class="g3-row-copy">
+<div class="g3-inline"><strong th:text="${m.name()}"></strong><span class="dashboard-status badge-success">Attiva</span></div>
+<p class="g3-muted" th:text="${m.description()}"></p>
+<p class="g3-muted g3-measure-mode" th:text="${m.remoteAllowed() ? 'Modalità remota compatibile' : 'Modalità remota non prevista'}"></p>
+</div></article><p class="g3-empty" data-filter-empty hidden>Nessuna misura trovata.</p></div></section>
+</div>
+</main>
+</body>
+</html>

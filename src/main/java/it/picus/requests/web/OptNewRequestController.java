@@ -26,6 +26,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Controller
 public class OptNewRequestController {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OptPresentation presentation;
+
     private final ObjectProvider<RequestUseCases> requestUseCases;
     private final CatalogUseCases catalog;
 
@@ -63,8 +66,12 @@ public class OptNewRequestController {
     }
 
     private void prepareModel(Model model, Principal principal) {
-        model.addAttribute("measures", catalog.listActiveMeasures().stream().map(MeasureView::name).toList());
-        model.addAttribute("accountName", principal != null ? principal.getName() : "Organizzazione partner");
+        var active = catalog.listActiveMeasures();
+        model.addAttribute("measures", active.stream().map(MeasureView::name).toList());
+        model.addAttribute("measureDescriptions", active.stream().collect(java.util.stream.Collectors.toMap(MeasureView::name, m -> java.util.Objects.toString(m.description(), ""), (a,b) -> a)));
+        String fallback = principal != null ? principal.getName() : "Organizzazione partner";
+        model.addAttribute("accountName", presentation == null ? fallback : presentation.organization(fallback));
+        model.addAttribute("municipalityLabel", presentation == null ? "—" : presentation.municipality());
     }
 
     private RequestUseCases requireUseCases() {

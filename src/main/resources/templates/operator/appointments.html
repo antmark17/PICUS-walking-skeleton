@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Appuntamenti', 'OPERATORE', 'appointments')}">
+<head><title>Appuntamenti</title>
+</head>
+<body>
+<main class="main" id="main-content" tabindex="-1">
+<div class="content g3-operator-page">
+<div class="page-heading">
+<p class="g3-eyebrow">Area Operatore</p><h1>Appuntamenti</h1><p>Programmazione, conferme e storico delle prestazioni assegnate.</p>
+</div>
+<p class="dashboard-notice" role="status" th:if="${workflowSuccess != null}" th:text="${workflowSuccess}">
+</p>
+<p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
+</p>
+
+<section class="dashboard-panel"><header class="g3-section-heading"><h2>Elenco appuntamenti</h2><p class="g3-muted">Appuntamenti personali attivi e storico delle variazioni.</p></header>
+<div class="g3-form" th:if="${unavailable != true}"><div class="g3-fields g3-period-fields"><label>Periodo e storico<select id="g3-operator-period"><option value="all">Tutti</option><option value="active">Attivi</option><option value="history">Storico</option></select></label><label>Stato<select id="g3-operator-status"><option value="all">Tutti gli stati</option><option value="PENDING_CONFIRMATION">Da confermare</option><option value="CONFIRMED">Da pubblicare</option><option value="PUBLISHED">Pubblicato</option><option value="PERFORMED">Prestazione verificata</option><option value="CANCELLED">Annullato</option><option value="SUPERSEDED">Sostituito</option></select></label></div></div>
+
+<p role="status" class="dashboard-notice" th:if="${unavailable == true}">Servizio appuntamenti personali non disponibile: collegamento G1/G2 da completare.</p><p id="g3-operator-empty" class="g3-empty" th:if="${unavailable != true}" th:hidden="${!#lists.isEmpty(assigned)}">Nessun appuntamento assegnato.</p>
+<article class="g3-item g3-operator-item" th:each="a : ${assigned}" th:attr="data-operator-appointment=${a.status().name()}">
+<div th:replace="~{fragments/opt-appointment :: details(${a})}">
+</div>
+<form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/operator/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
+</form>
+<details th:if="${a.status().name() == 'PENDING_CONFIRMATION' or a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}"><summary>Segnala una modifica</summary>
+<form method="post" class="g3-form" th:action="@{/operator/appointments/{id}/change-requests(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}">
+<label>Tipo<select name="type" required><option value="RESCHEDULE">Riprogrammazione</option><option value="CANCEL">Annullamento</option><option value="PROVIDER_UNAVAILABLE">Indisponibilità erogatore</option></select>
+</label>
+<label>Motivo<select name="reason" required><option value="SCHEDULE_ISSUE">Problema di orario</option><option value="LOCATION_OR_CONTACT_ISSUE">Problema di luogo o contatto</option><option value="PROVIDER_UNAVAILABLE">Indisponibilità erogatore</option></select>
+</label><button class="secondary-button">Invia segnalazione al Banco</button>
+</form>
+</details>
+<div th:each="c : ${changes[a.id()]}"><span th:text="|${c.type()} · ${c.reason()} · ${c.status()}|"></span>
+</div>
+</article>
+</section>
+</div>
+</main>
+</body>
+</html>

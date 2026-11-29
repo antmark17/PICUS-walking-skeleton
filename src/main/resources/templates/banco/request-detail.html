@@ -4,7 +4,7 @@
 <head><title>PICUS · Dettaglio richiesta Banco</title></head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-  <div class="content">
+  <div class="content g3-direct-request">
     <nav class="breadcrumbs" aria-label="Percorso di navigazione">
       <a th:href="@{/banco/requests}">Richieste ricevute</a>
       <span aria-hidden="true">/</span>
@@ -21,7 +21,7 @@
     <div class="banco-error" role="status" th:if="${alreadyProcessing}">
       La richiesta è già in elaborazione: non è possibile avviarla di nuovo.
     </div>
-    <section class="detail-section" aria-labelledby="bancoDetailTitle">
+    <section class="detail-section dashboard-panel" aria-labelledby="bancoDetailTitle">
       <h2 id="bancoDetailTitle">Informazioni della richiesta</h2>
       <dl class="detail-grid">
         <div class="detail-field detail-field-wide">
@@ -46,7 +46,7 @@
         </div>
       </dl>
     </section>
-    <section class="banco-action" aria-label="Elaborazione della richiesta">
+    <section class="banco-action dashboard-panel" aria-label="Elaborazione della richiesta">
       <h2>Elaborazione della richiesta</h2>
       <p>Avvia l'elaborazione dopo aver consultato le informazioni della pratica.</p>
       <form th:if="${request.avviabile}" class="banco-start-form js-confirm-start" method="post"
@@ -54,9 +54,10 @@
         <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
         <button class="primary-button banco-start-button" type="submit">Avvia elaborazione</button>
       </form>
-      <button th:unless="${request.avviabile}" type="button" class="banco-inline-start" disabled>In elaborazione</button>
+      <button th:unless="${request.avviabile}" type="button" class="banco-inline-start" disabled th:text="${request.statoLabel}">In elaborazione</button>
     </section>
     <div class="detail-actions">
+      <a class="primary-button" th:href="@{/banco/requests/{id}/workflow(id=${request.id})}">Gestisci pratica e consulta storico</a>
       <a class="secondary-button" th:href="@{/banco/requests}">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M9 12h12"/></svg>
         Torna alle richieste ricevute

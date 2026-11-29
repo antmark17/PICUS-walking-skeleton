@@ -87,6 +87,18 @@ class CatalogIntegrationTest {
         assertThrows(AccessDeniedException.class, () -> catalog.setMeasureActive(existing.id(), existing.version(), false));
     }
 
+    @Test void operatorReadsActiveCatalogButCannotManageIt() {
+        MeasureView existing = catalog.listActiveMeasures().getFirst();
+        when(actors.currentActor()).thenReturn(new AuthenticatedActor("operator", ActorRole.OPERATORE,
+                Optional.empty(), Optional.of(UUID.randomUUID())));
+        assertFalse(catalog.listActiveMeasures().isEmpty());
+        assertThrows(AccessDeniedException.class, catalog::listForBanco);
+        assertThrows(AccessDeniedException.class, () -> catalog.createMeasure(new MeasureCommand("Altro", "Descrizione", false)));
+        assertThrows(AccessDeniedException.class, () -> catalog.updateMeasure(existing.id(), existing.version(),
+                new MeasureCommand("Altro", "Descrizione", false)));
+        assertThrows(AccessDeniedException.class, () -> catalog.setMeasureActive(existing.id(), existing.version(), false));
+    }
+
     @Test void rejectsReusedNamesEvenWithDifferentCaseOrAfterDeactivation() {
         MeasureView existing = catalog.createMeasure(new MeasureCommand("Nome univoco", "Descrizione", false));
         catalog.setMeasureActive(existing.id(), existing.version(), false);

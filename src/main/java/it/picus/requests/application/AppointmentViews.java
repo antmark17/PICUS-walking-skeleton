@@ -15,7 +15,7 @@ final class AppointmentViews {
     }
     static PublishedAppointmentView published(Appointment value) {
         return new PublishedAppointmentView(value.id(), value.requestId(), value.measureName(), value.details(),
-                Optional.ofNullable(value.municipalityName()), value.zoneId(), value.status(), value.publishedAt(),
+                Optional.ofNullable(value.municipalityName()), value.zoneId(), value.status(), value.version(), value.publishedAt(),
                 Optional.ofNullable(value.closure()).map(closure -> new AppointmentClosureView(closure.recordedAt(), closure.reason())));
     }
     static AppointmentChangeView change(AppointmentChangeRequest value) {
