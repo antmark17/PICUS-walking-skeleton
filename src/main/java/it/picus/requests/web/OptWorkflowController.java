@@ -23,6 +23,7 @@ public class OptWorkflowController {
         var incoming=proposals.listIncoming();
         var names=new HashMap<UUID,String>();
         incoming.stream().map(ProposalView::requestId).distinct().forEach(id -> names.put(id,reads.getAssigned(id).measureName()));
+        model.addAttribute("pendingProposalCount", incoming.stream().filter(p -> p.status().name().equals("PENDING")).count());
         model.addAttribute("proposals",incoming); model.addAttribute("measureNames",names); account(model,principal);
         return "opt/proposals";
     }

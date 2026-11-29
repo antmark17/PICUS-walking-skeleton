@@ -41,8 +41,11 @@ public class BancoCatalogController {
     public String organizations(Model model,Principal principal) {
         var ids=new TreeSet<UUID>();offers.listForBanco().forEach(o->ids.add(o.organizationId()));requests.listForBanco().forEach(r->ids.add(r.organizationId()));
         var active=operators.listActive();active.forEach(o->o.organizationId().ifPresent(ids::add));
-        model.addAttribute("organizations",ids.stream().filter(organizations::existsById).map(id->new OrgRow(id,name(id),territories.getForBanco(id).map(OptTerritoryView::municipalityCode).orElse("Non assegnato"))).toList());
-        model.addAttribute("operators",active);model.addAttribute("municipalities",territories.listMunicipalities());account(model,principal);return "banco/organizations";
+        var municipalities=territories.listMunicipalities();
+        Map<String,String> municipalityNames=new HashMap<>();
+        municipalities.forEach(m->municipalityNames.put(m.code(),m.name()));
+        model.addAttribute("organizations",ids.stream().filter(organizations::existsById).map(id->new OrgRow(id,name(id),territories.getForBanco(id).map(OptTerritoryView::municipalityCode).map(code->municipalityNames.getOrDefault(code,code)).orElse("Non assegnato"))).toList());
+        model.addAttribute("operators",active);model.addAttribute("municipalities",municipalities);account(model,principal);return "banco/organizations";
     }
     private String name(UUID id) {return organizations.lookup(id).map(o->o.name()).orElse(id.toString());}
     private static void account(Model model,Principal principal){model.addAttribute("accountName",principal==null?"Banco":principal.getName());}

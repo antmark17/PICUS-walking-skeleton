@@ -47,15 +47,15 @@ class IdentityWebSecurityIntegrationTest {
     void correctUsersRedirectToCorrectAreas() throws Exception {
         mvc.perform(formLogin()
                         .user("opt_a").password(PASSWORD))
-                .andExpect(redirectedUrl("/opt/requests"));
+                .andExpect(redirectedUrl("/opt/dashboard"));
  
         mvc.perform(formLogin()
                         .user("opt_b").password(PASSWORD))
-                .andExpect(redirectedUrl("/opt/requests"));
+                .andExpect(redirectedUrl("/opt/dashboard"));
  
         mvc.perform(formLogin()
                         .user("banco").password(PASSWORD))
-                .andExpect(redirectedUrl("/banco/requests"));
+                .andExpect(redirectedUrl("/banco/dashboard"));
     }
  
     @Test

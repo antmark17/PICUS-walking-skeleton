@@ -29,7 +29,8 @@ public class OperatorWorkflowController {
         catch(AccessDeniedException | ProposalIntegrationException ex){model.addAttribute("unavailable",true);model.addAttribute("proposals",List.of());account(model,principal);return "operator/proposals";}
         var names=new HashMap<UUID,String>();
         incoming.stream().map(ProposalView::requestId).distinct().forEach(id -> names.put(id,reads.getAssigned(id).measureName()));
-        model.addAttribute("proposals",incoming); model.addAttribute("measureNames",names); account(model,principal);
+        model.addAttribute("proposals",incoming); model.addAttribute("measureNames",names);
+        model.addAttribute("pendingProposalCount", incoming.stream().filter(p -> p.status() == ProposalStatus.PENDING).count()); account(model,principal);
         return "operator/proposals";
     }
     @GetMapping("/appointments")

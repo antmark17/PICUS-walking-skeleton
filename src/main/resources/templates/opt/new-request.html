@@ -4,20 +4,20 @@
             <label for="misuraRichiesta">Misura richiesta </label>
 
             <div class="measure-select-wrap">
-              <select id="misuraRichiesta" th:field="*{misuraRichiesta}" name="misuraRichiesta"
+              <select id="misuraRichiesta" name="misuraRichiesta"
                       required aria-required="true" th:attr="aria-invalid=${#fields.hasErrors('misuraRichiesta')} ? 'true' : null,
-                               aria-describedby=${#fields.hasErrors('misuraRichiesta')} ? 'measureHelp measureError' : 'measureHelp'"
+                               aria-describedby=${#fields.hasErrors('misuraRichiesta')} ? 'measureError' : null"
                       th:classappend="${#fields.hasErrors('misuraRichiesta')} ? 'is-invalid' : ''">
-                <option value="" disabled th:selected="${#strings.isEmpty(requestForm.misuraRichiesta)}">Seleziona una misura</option>
-                <option th:each="misura : ${measures}" th:value="${misura}" th:text="${misura}" th:attr="data-description=${measureDescriptions.get(misura)}">Misura</option>
+                <option value="" disabled th:selected="${#strings.isEmpty(requestForm.misuraRichiesta) or !#lists.contains(measures, requestForm.misuraRichiesta)}">Seleziona una misura</option>
+                <option th:each="misura : ${measures}" th:value="${misura}" th:text="${misura}" th:selected="${misura == requestForm.misuraRichiesta}">Misura</option>
               </select>
-            </div><p id="measureHelp" class="g3-muted" data-measure-description></p>
+            </div>
             <p class="field-error" id="measureError" role="alert"
                th:if="${#fields.hasErrors('misuraRichiesta')}"
                th:errors="*{misuraRichiesta}">Seleziona una misura valida</p>
           </div>
 
-          <div class="g3-opt-info"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Non inserire dati personali degli assistiti. La richiesta sarà valutata dal Banco.</span></div></div><div class="g3-opt-form-actions">
+          <div class="g3-opt-info"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Non inserire dati personali degli assistiti.</span></div></div><div class="g3-opt-form-actions">
             <a class="secondary-button" data-opt-cancel th:href="@{/opt/requests}" href="/opt/requests">Annulla</a>
             <button type="submit" class="primary-button" data-opt-submit>
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg>

@@ -40,6 +40,12 @@ class ReportingMvcFlowTest {
         mvc.perform(get(url).session(other)).andExpect(status().isNotFound());
         mvc.perform(get(bancoUrl).session(banco)).andExpect(status().isNotFound());
         var draft=detail(url,operator);assertEquals(ReportStatus.BOZZA,draft.summary().status());
+        mvc.perform(get(url).session(operator)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("3 · Riepilogo e invio")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("form=\"report-save-form\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"report-submit-form\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Nessuna attività registrata")));
+
         mvc.perform(save(url,operator,draft.summary().version(),"4")).andExpect(status().is3xxRedirection());
         var saved=detail(url,operator);assertEquals(4,saved.statistics().totalDistinctBeneficiaries());assertNull(saved.statistics().minors());
         mvc.perform(post(url+"/submit").session(operator).with(csrf()).param("expectedVersion",saved.summary().version().toString()).param("accuracyConfirmed","true")).andExpect(status().is3xxRedirection());
@@ -87,10 +93,26 @@ class ReportingMvcFlowTest {
                     .andExpect(content().string(org.hamcrest.Matchers.containsString("<strong>OPT A</strong>")));
         }
         var operator=newOperator();
-        for (String page : List.of("/operator/dashboard", "/operator/reports", "/operator/proposals", "/operator/appointments")) {
+        for (String page : List.of("/operator/dashboard", "/operator/reports", "/operator/proposals", "/operator/appointments", "/operator/profile")) {
             mvc.perform(get(page).session(operator)).andExpect(status().isOk())
                     .andExpect(model().attribute("sidebarAccountName", "Operatore Test"));
         }
+    }
+    @Test void operatorProfileIsSeparateAndProtected() throws Exception {
+        var operator=newOperator();var opt=login("opt_a","password-sintetica-per-reporting-mvc");
+        mvc.perform(get("/operator/profile").session(operator)).andExpect(status().isOk())
+                .andExpect(view().name("operator/profile"))
+                .andExpect(model().attribute("accountName","Operatore Test"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Misure e disponibilità")));
+        mvc.perform(get("/operator/dashboard").session(operator)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/operator/profile")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("id=\"profile\""))));
+        mvc.perform(get("/operator/profile").session(opt)).andExpect(status().isForbidden());
+        mvc.perform(get("/operator/reports").session(operator)).andExpect(status().isOk())
+                .andExpect(model().attribute("year",ReportWebSupport.year()))
+                .andExpect(model().attribute("quarter",ReportWebSupport.quarter()));
+        mvc.perform(get("/operator/reports").session(operator).param("year", "2025").param("quarter", "2"))
+                .andExpect(status().isOk()).andExpect(model().attribute("year",2025)).andExpect(model().attribute("quarter",2));
     }
     private ReportDetailDto detail(String url,MockHttpSession session) throws Exception {return (ReportDetailDto)Objects.requireNonNull(mvc.perform(get(url).session(session)).andExpect(status().isOk()).andReturn().getModelAndView()).getModel().get("report");}
     private MockHttpServletRequestBuilder save(String url,MockHttpSession session,Long version,String total){return post(url+"/save").session(session).with(csrf()).param("expectedVersion",version.toString()).param("totalDistinctBeneficiaries",total).param("withDisability","0").param("thirdCountryNationals","0").param("foreignersAndMinorities","0").param("homeless","0");}

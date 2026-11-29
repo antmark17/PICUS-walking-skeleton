@@ -110,11 +110,10 @@ class OptRequestsThymeleafRenderingTest {
         Path fileHtml = cartella.resolve("opt-requests.html");
         Files.writeString(fileHtml, htmlLocale, StandardCharsets.UTF_8);
 
-        for (String css : List.of("picus.css", "picus-shadcn.css", "picus-theme.css", "picus-components-v3.css", "picus-buttons-v4.css", "picus-motion-v5.css", "picus-banco-v6.css", "picus-precision-v7.css", "picus-opt-v8.css")) {
+        for (String css : List.of("picus.css", "picus-buttons.css", "picus-motion.css", "picus-pages.css", "picus-opt.css")) {
             copiaRisorsaStatica(cartella, "css/" + css);
         }
-        copiaRisorsaStatica(cartella, "js/picus-components-v5.js");
-        copiaRisorsaStatica(cartella, "js/picus-opt-v8.js");
+        copiaRisorsaStatica(cartella, "js/picus-opt.js");
         copiaRisorsaStatica(cartella, "js/picus-theme.js");
         copiaRisorsaStatica(cartella, "js/picus-layout.js");
         copiaRisorsaStatica(cartella, "js/picus-opt-requests.js");

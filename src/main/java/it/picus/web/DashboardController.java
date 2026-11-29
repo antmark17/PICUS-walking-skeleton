@@ -19,6 +19,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,8 +63,10 @@ public class DashboardController {
                 metric("Appuntamenti da confermare", scheduled.stream().filter(a -> a.status() == AppointmentStatus.PENDING_CONFIRMATION).count()),
                 metric("Appuntamenti da pubblicare", scheduled.stream().filter(a -> a.status() == AppointmentStatus.CONFIRMED).count()),
                 metric("Schede ricevute · T" + quarter + " " + now.getYear(), inbox.stream().filter(r -> r.receiptState() == ReportInboxItemDto.ReceiptState.RECEIVED).count()));
-        common(model, actor, "Banco Alimentare", metrics, "Ultime richieste", rows(all, true),
-                List.of(new QuickLink("Consulta le richieste", "/banco/requests"), new QuickLink("Schede ricevute", "/banco/reports"), new QuickLink("Statistiche OPT", "/banco/opt-statistics")));
+        common(model, actor, "Banco Alimentare", metrics, "Richieste recenti", rows(all, true),
+                List.of(new QuickLink("Richieste", "/banco/requests"), new QuickLink("Catalogo e offerte", "/banco/catalog"),
+                        new QuickLink("Appuntamenti", "/banco/appointments"), new QuickLink("Anagrafiche", "/banco/organizations"),
+                        new QuickLink("Rendicontazione", "/banco/reports"), new QuickLink("Statistiche OPT", "/banco/opt-statistics")));
         return "dashboard";
     }
 
@@ -172,10 +175,17 @@ public class DashboardController {
             case DA_CORREGGERE -> "Da correggere"; case VERIFICATA -> "Verificata";
         };
     }
-    private static List<Row> rows(List<RequestView> requests, boolean banco) {
+    private List<Row> rows(List<RequestView> requests, boolean banco) {
         return requests.stream().sorted(Comparator.comparing(RequestView::createdAt).reversed()).limit(5)
-                .map(r -> new Row(r.misuraRichiesta(), requestLabel(r.status(), banco), DATE.format(r.createdAt()),
+                .map(r -> new Row(r.misuraRichiesta(), requestLabel(r.status(), banco), shortId(r.id()) + " · " + organizationLabel(r.organizationId()) + " · " + DATE.format(r.createdAt()),
                         (banco ? "/banco/requests/" : "/opt/requests/") + r.id())).toList();
+    }
+    private static String shortId(UUID id) {
+        String value = id.toString();
+        return value.substring(0, 8) + "…" + value.substring(value.length() - 4);
+    }
+    private String organizationLabel(UUID id) {
+        return organizations.lookup(id).map(o -> o.name()).orElseGet(() -> "OPT · " + shortId(id));
     }
     private static void common(Model model, AuthenticatedActor actor, String name, List<Metric> metrics,
                                String recentTitle, List<Row> recent, List<QuickLink> links) {
@@ -187,6 +197,7 @@ public class DashboardController {
         model.addAttribute("quickLinks", links);
     }
     public record Metric(String label, String value) {}
+    // date is the display subtitle; request rows also include reference and organization.
     public record Row(String title, String status, String date, String href) {}
     public record QuickLink(String label, String href) {}
 }

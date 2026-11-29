@@ -15,3 +15,19 @@ document.addEventListener('click', event => {
     fieldset.querySelector('[data-add]')?.focus();
   }
 });
+
+// Read-only filters and preselection. Native GET forms remain usable without JavaScript.
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('form[data-opt-offer-picker]').forEach(form=>{
+    const select=form.querySelector('select[name=measureId]'),button=form.querySelector('button[type=submit]');
+    const blocked=button.disabled;const sync=()=>button.disabled=blocked||!select.value;
+    select.addEventListener('change',sync);sync();
+  });
+  document.querySelectorAll('form[data-opt-stat-filter]').forEach(form=>{
+    const filter=form.querySelector('[data-opt-filter-submit]');if(!form.requestSubmit||!filter)return;
+    filter.hidden=true;let submitting=false;
+    form.addEventListener('submit',()=>submitting=true);
+    window.addEventListener('pageshow',()=>submitting=false);
+    form.addEventListener('change',e=>{if(e.target.matches('select,input[type=number]')&&!submitting&&form.checkValidity())form.requestSubmit(filter);});
+  });
+});

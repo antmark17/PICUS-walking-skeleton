@@ -42,7 +42,7 @@ class AuthenticationSecurityTest {
                         .password(PASSWORD))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(authenticated().withUsername("banco"))
-                .andExpect(redirectedUrl("/banco/requests"));
+                .andExpect(redirectedUrl("/banco/dashboard"));
     }
 
     // T02 - Login OPT A
@@ -53,7 +53,7 @@ class AuthenticationSecurityTest {
                         .password(PASSWORD))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(authenticated().withUsername("opt_a"))
-                .andExpect(redirectedUrl("/opt/requests"));
+                .andExpect(redirectedUrl("/opt/dashboard"));
     }
 
     // T03 - Password errata

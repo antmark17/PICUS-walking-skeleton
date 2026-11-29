@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Storico revisioni', 'OPERATORE', 'reports')}">
 <head><title>Storico revisioni</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content g3-report-page">
-<div class="page-heading"><p class="g3-eyebrow">Area Operatore</p><h1>Storico revisioni</h1></div>
+<div class="page-heading"><h1>Storico revisioni</h1></div>
 <p class="dashboard-notice" role="status" th:if="${reportSuccess != null}" th:text="${reportSuccess}"></p>
 <p class="dashboard-notice" role="alert" th:if="${reportError != null}" th:text="${reportError}"></p>
 <a class="secondary-button" th:href="@{/operator/reports/{id}(id=${report.summary().id()})}">Torna al dettaglio</a><section th:replace="~{fragments/report-view :: revisions(${revisions})}"></section><section th:replace="~{fragments/report-view :: reviews(${report.reviews()})}"></section>

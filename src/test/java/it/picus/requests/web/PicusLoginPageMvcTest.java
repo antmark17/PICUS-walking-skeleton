@@ -33,8 +33,8 @@ class PicusLoginPageMvcTest {
                 .andExpect(view().name("login"))
                 .andExpect(content().string(containsString("Accedi a PICUS")))
                 .andExpect(content().string(containsString("class=\"picus-mark\"")))
-                .andExpect(content().string(containsString("/css/picus-login-shadcn-v2.css")))
-                .andExpect(content().string(containsString("/js/picus-login-shadcn-v2.js")))
+                .andExpect(content().string(containsString("/css/picus-login.css")))
+                .andExpect(content().string(containsString("/js/picus-login.js")))
                 .andExpect(content().string(containsString("name=\"username\"")))
                 .andExpect(content().string(containsString("name=\"password\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
@@ -57,10 +57,10 @@ class PicusLoginPageMvcTest {
 
     @Test
     void fileGraficiSonoAccessibiliSenzaLogin() throws Exception {
-        mvc.perform(get("/css/picus-login-shadcn-v2.css"))
+        mvc.perform(get("/css/picus-login.css"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(".login-content")));
-        mvc.perform(get("/js/picus-login-shadcn-v2.js"))
+        mvc.perform(get("/js/picus-login.js"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("togglePassword")));
         mvc.perform(get("/assets/banco-alimentare.svg"))

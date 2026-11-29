@@ -3,6 +3,7 @@ package it.picus.web;
 import it.picus.identity.api.*;
 import it.picus.operators.api.*;
 import it.picus.organizations.api.OrganizationLookup;
+import it.picus.organizations.api.OrganizationSummary;
 import it.picus.reporting.api.*;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.RequestStatus;
@@ -31,25 +32,56 @@ class DashboardControllerTest {
     }
     @Test void bancoUsesActualRequestsAndInbox() {
         when(actors.currentActor()).thenReturn(new AuthenticatedActor("banco", ActorRole.BANCO, Optional.empty()));
-        when(requests.listForBanco()).thenReturn(List.of(new RequestView(UUID.randomUUID(), UUID.randomUUID(), "Misura", RequestStatus.DA_VALUTARE, Instant.now())));
+        UUID requestId = UUID.fromString("12345678-0000-4000-8000-00000000abcd");
+        UUID orgId = UUID.randomUUID();
+        when(organizations.lookup(orgId)).thenReturn(Optional.of(new OrganizationSummary(orgId, "OPT A")));
+        when(requests.listForBanco()).thenReturn(List.of(new RequestView(requestId, orgId, "Misura", RequestStatus.DA_VALUTARE, Instant.now())));
         when(appointments.listForBanco()).thenReturn(List.of());
         when(reports.listReceived(any(ReportFilter.class))).thenReturn(List.of());
         var model = new ExtendedModelMap();
         assertEquals("dashboard", controller.banco(model));
         assertTrue(((List<?>) model.get("metrics")).contains(new DashboardController.Metric("Da valutare", "1")));
+        var recent = (DashboardController.Row) ((List<?>) model.get("recent")).get(0);
+        assertTrue(recent.date().startsWith("12345678…abcd · OPT A · "));
+        assertEquals("/banco/requests/" + requestId, recent.href());
+        assertEquals("Richieste recenti", model.get("recentTitle"));
+        assertEquals(List.of("Richieste", "Catalogo e offerte", "Appuntamenti", "Anagrafiche", "Rendicontazione", "Statistiche OPT"),
+                ((List<?>) model.get("quickLinks")).stream().map(l -> ((DashboardController.QuickLink) l).label()).toList());
         verify(requests, never()).listMine();
+    }
+    @Test void bancoKeepsAllThreeRecentRowsOrderedWithMetadataAndStatus() {
+        when(actors.currentActor()).thenReturn(new AuthenticatedActor("banco", ActorRole.BANCO, Optional.empty()));
+        UUID orgId = UUID.randomUUID();
+        when(organizations.lookup(orgId)).thenReturn(Optional.of(new OrganizationSummary(orgId, "OPT A")));
+        var first = new RequestView(UUID.randomUUID(), orgId, "Prima", RequestStatus.DA_VALUTARE, Instant.parse("2026-11-29T10:00:00Z"));
+        var second = new RequestView(UUID.randomUUID(), orgId, "Seconda", RequestStatus.COMPLETATA, Instant.parse("2026-11-29T11:00:00Z"));
+        var third = new RequestView(UUID.randomUUID(), orgId, "Terza", RequestStatus.ANNULLATA, Instant.parse("2026-11-29T12:00:00Z"));
+        when(requests.listForBanco()).thenReturn(List.of(second, first, third));
+        when(appointments.listForBanco()).thenReturn(List.of());
+        when(reports.listReceived(any(ReportFilter.class))).thenReturn(List.of());
+        var model = new ExtendedModelMap();
+        controller.banco(model);
+        var rows = ((List<?>) model.get("recent")).stream().map(DashboardController.Row.class::cast).toList();
+        assertEquals(List.of("Terza", "Seconda", "Prima"), rows.stream().map(DashboardController.Row::title).toList());
+        assertEquals(List.of("Annullata", "Completata", "Da valutare"), rows.stream().map(DashboardController.Row::status).toList());
+        assertTrue(rows.stream().allMatch(row -> row.date().contains(" · OPT A · 29/11/2026 ")));
     }
     @Test void optDoesNotQueryBancoOrPersonalReports() {
         UUID id = UUID.randomUUID();
         when(actors.currentActor()).thenReturn(new AuthenticatedActor("opt", ActorRole.OPT, Optional.of(id)));
         when(organizations.lookup(id)).thenReturn(Optional.empty());
-        when(requests.listMine()).thenReturn(List.of());
+        UUID requestId = UUID.fromString("abcd1234-0000-4000-8000-00000000ef12");
+        when(requests.listMine()).thenReturn(List.of(new RequestView(requestId, id, "Misura", RequestStatus.DA_VALUTARE, Instant.now())));
         when(appointments.listPublishedMine()).thenReturn(List.of());
         when(appointments.listAssigned()).thenReturn(List.of());
         when(proposals.countPendingIncoming()).thenReturn(2L);
         var model = new ExtendedModelMap();
         assertEquals("dashboard", controller.opt(model));
         assertTrue(((List<?>) model.get("metrics")).contains(new DashboardController.Metric("Proposte ricevute in attesa", "2")));
+        var recent = (DashboardController.Row) ((List<?>) model.get("recent")).get(0);
+        assertTrue(recent.date().startsWith("abcd1234…ef12 · OPT · "));
+        assertEquals("In programmazione", recent.status());
+        assertEquals("/opt/requests/" + requestId, recent.href());
         verify(requests, never()).listForBanco(); verifyNoInteractions(reports);
     }
     @Test void operatorDoesNotPretendUnavailableDependenciesAreEmpty() {

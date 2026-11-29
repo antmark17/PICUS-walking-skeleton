@@ -33,3 +33,19 @@
 .picus-app .g3-opt-catalog .g3-list-row .g3-row-copy{gap:4px}
 .picus-app .g3-opt-catalog .g3-list-row .dashboard-status{align-self:center}
 .picus-app .g3-opt-catalog .g3-measure-mode{font-size:12px;line-height:16px}
+
+/* V16: OPT inbox, read-only filters and consistent empty states. */
+.picus-app .g3-opt-inbox{max-width:72rem;margin-inline:auto}
+.picus-app .g3-opt-proposal-list{display:flex;flex-direction:column;gap:16px;min-width:0}
+.picus-app .g3-inbox-heading h2{font:600 18px/28px var(--font);margin:0}
+.picus-app .g3-inbox-heading p{margin:0}
+.picus-app .g3-opt-page .g3-inbox-empty{align-items:center;text-align:center;justify-content:center;min-height:192px;gap:12px;padding:32px 16px}
+.picus-app .g3-inbox-empty>svg{width:28px;height:28px;color:var(--muted-foreground)}
+.picus-app .g3-inbox-empty strong{font:500 14px/20px var(--font)}
+.picus-app .g3-opt-modal .dashboard-panel>p.g3-muted{font:400 14px/20px var(--font);margin:0}
+.picus-app .g3-offer-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.picus-app .g3-opt-page .g3-opt-stat-period{grid-template-columns:repeat(4,minmax(0,1fr))}
+.picus-app .g3-opt-compile{width:100%}
+.picus-app [data-opt-filter-submit][hidden]{display:none!important}
+@media(max-width:1023px){.picus-app .g3-opt-page .g3-opt-stat-period{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:639px){.picus-app .g3-opt-page .g3-opt-stat-period,.picus-app .g3-offer-picker{grid-template-columns:minmax(0,1fr)}.picus-app .g3-offer-picker button{width:100%}}

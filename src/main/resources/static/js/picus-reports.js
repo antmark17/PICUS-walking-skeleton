@@ -7,10 +7,20 @@
   const submit = document.getElementById('report-submit');
   const importLink = document.getElementById('report-import-link');
   const message = document.getElementById('report-unsaved');
-  let dirty = false;
+  const confirmation = document.querySelector('#report-submit-form input[name="accuracyConfirmed"]');
+  let dirty = !!(submit && submit.disabled);
+  function updateSubmission() {
+    if (confirmation) {
+      confirmation.disabled = dirty;
+      if (dirty) confirmation.checked = false;
+    }
+    if (submit) submit.disabled = dirty || !confirmation?.checked;
+  }
+  confirmation?.addEventListener('change', updateSubmission);
+  updateSubmission();
   function changed() {
     dirty = true;
-    if (submit) submit.disabled = true;
+    updateSubmission();
     if (message) message.hidden = false;
     if (importLink) importLink.setAttribute('aria-disabled', 'true');
   }
@@ -30,5 +40,5 @@
     changed();
   });
   importLink?.addEventListener('click', event => { if (dirty) event.preventDefault(); });
-  document.getElementById('report-submit-form')?.addEventListener('submit', event => { if (dirty) event.preventDefault(); });
+  document.getElementById('report-submit-form')?.addEventListener('submit', event => { if (dirty || !confirmation?.checked) event.preventDefault(); });
 })();

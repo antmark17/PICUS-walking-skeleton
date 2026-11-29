@@ -28,12 +28,20 @@ public class OptOfferController {
         model.addAttribute("offersPage", "offers".equals(tab));
         var own=offers.listMine();var measures=catalog.listActiveMeasures();
         var names=new HashMap<UUID,String>();own.forEach(o->lookup.findById(o.measureId()).ifPresent(m->names.put(m.id(),m.name())));
+        var offeredIds=own.stream().map(ProviderOfferView::measureId).collect(java.util.stream.Collectors.toSet());
+        model.addAttribute("availableMeasures",measures.stream().filter(m->!offeredIds.contains(m.id())).toList());
         model.addAttribute("offers",own);model.addAttribute("measureNames",names);model.addAttribute("measures",measures);
-        model.addAttribute("territory",territories.getMine().orElse(null));account(model,principal);return "opt/measures";
+        var territory=territories.getMine().orElse(null);
+        model.addAttribute("territory",territory);
+        if(territory!=null)model.addAttribute("municipalityLabel",territories.listMunicipalities().stream().filter(m->m.code().equals(territory.municipalityCode())).findFirst().map(m->m.name()).orElse(territory.municipalityCode()));
+        account(model,principal);return "opt/measures";
     }
     @GetMapping("/new")
-    public String createForm(Model model,Principal principal){
-        return form(model,principal,null,OfferForm.empty(),null);
+    public String createForm(@RequestParam(name="measureId",required=false) UUID measureId,Model model,Principal principal){
+        var empty=OfferForm.empty();
+        if(measureId!=null && catalog.listActiveMeasures().stream().anyMatch(m->m.id().equals(measureId)))
+            empty=new OfferForm(measureId.toString(),empty.version(),empty.inPerson(),empty.remote(),empty.venue(),empty.weeks(),empty.exceptions());
+        return form(model,principal,null,empty,null);
     }
     @GetMapping("/{id}")
     public String editForm(@PathVariable UUID id,Model model,Principal principal){

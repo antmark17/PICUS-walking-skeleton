@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Sezione 1 · Statistiche OPT', 'OPT', 'statistics')}">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Sezione 1 OPT', 'OPT', 'statistics')}">
 <head><title>Sezione 1 · Statistiche OPT</title>
 </head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
 <div class="content dashboard-content g3-opt-page">
 <div class="page-heading">
-<p class="g3-eyebrow">Area organizzazione OPT</p><h1>Sezione 1 OPT</h1><p>Beneficiari distinti dichiarati per misura e periodo. Nessun dato personale.</p>
+<h1>Sezione 1 OPT</h1><p>Gestisci le misure erogate, le disponibilità e i conteggi aggregati.</p>
 </div>
 <p class="dashboard-notice" role="status" th:if="${workflowSuccess != null}" th:text="${workflowSuccess}">
 </p>
@@ -14,8 +14,18 @@
 </p>
 <div class="g3-tabbed"><nav class="g3-tabs" aria-label="Statistiche"><a th:href="@{/opt/measures(tab='offers')}">Le mie offerte</a><a th:href="@{/opt/statistics}" aria-current="page">Conteggi trimestrali</a></nav><section class="dashboard-panel">
 <h2>Sezione 1 · Conteggi aggregati OPT</h2>
-<p class="g3-muted">Rendicontazione aggregata dell’organizzazione, distinta dalle schede personali degli operatori. Le categorie possono sovrapporsi.</p>
-<p role="status" class="dashboard-notice" th:unless="${statisticsAvailable}">Salvataggio non disponibile: mancano i collegamenti del catalogo e dell’idoneità G1/G2.</p>
+<p class="g3-muted">Beneficiari distinti dichiarati per misura e periodo. Nessun dato personale.</p>
+<p role="status" class="dashboard-notice" th:unless="${statisticsAvailable}">Compilazione temporaneamente non disponibile.</p>
+<form class="g3-form g3-opt-stat-filters" method="get" th:action="@{/opt/statistics}" data-opt-stat-filter>
+<div class="g3-fields g3-opt-stat-period"><label>Anno<input name="year" type="number" min="1" max="9999" th:value="${statsForm.year()}" required></label>
+<label>Trimestre<select name="quarter"><option th:each="q : ${#numbers.sequence(1,4)}" th:value="${q}" th:text="|${q}° trimestre|" th:selected="${q.toString() == statsForm.quarter()}"></option></select></label>
+<label>Misura<select name="measureId"><option value="">Tutte le misure</option><option th:each="entry : ${measureNames}" th:value="${entry.key}" th:text="${entry.value}" th:selected="${entry.key.toString() == statsForm.measureId()}"></option></select></label></div>
+<button class="secondary-button" type="submit" data-opt-filter-submit>Filtra</button>
+<button class="primary-button g3-opt-compile" type="submit" name="compile" value="true" data-opt-compile th:disabled="${!statisticsAvailable or #strings.isEmpty(statsForm.measureId())}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m16 3 5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15Z"/></svg>Compila / aggiorna conteggi</button></form>
+<div class="g3-stack"><p class="g3-empty" th:if="${#lists.isEmpty(statisticsRows)}">Nessun conteggio salvato per i filtri selezionati.</p>
+<article class="g3-item" th:each="r : ${statisticsRows}"><h3 th:text="|${measureNames[r.measureId()]} · T${r.quarter()} ${r.year()}|"></h3><p th:text="|Beneficiari unici: ${r.statistics().totalDistinctBeneficiaries()}|"></p><a th:href="@{/opt/statistics/{id}(id=${r.id()})}" class="secondary-button">Consulta o modifica</a></article></div>
+</section></div>
+<section class="dashboard-panel" th:if="${showEditor}" id="opt-stat-editor"><h2>Compila / aggiorna conteggi</h2><p class="g3-muted">Le categorie possono sovrapporsi.</p>
 <form class="g3-form" method="post" th:action="@{/opt/statistics}"><input type="hidden" name="expectedVersion" th:value="${statsForm.expectedVersion()}">
 <div class="g3-fields">
 <label th:if="${statsForm.expectedVersion().isEmpty()}">Misura<select name="measureId" required><option value="">Seleziona</option><option th:each="entry : ${measureNames}" th:value="${entry.key}" th:text="${entry.value}" th:selected="${entry.key.toString() == statsForm.measureId()}"></option></select>
@@ -49,18 +59,8 @@
 </label>
 <label>Nuclei familiari (facoltativo)<input type="number" min="0" step="1" name="familyUnits" th:value="${statsForm.familyUnits()}" >
 </label>
-</div><button class="primary-button" th:disabled="${!statisticsAvailable}">Salva conteggi</button><a th:href="@{/opt/statistics}">Nuova registrazione</a>
+</div><div class="g3-inline"><a class="secondary-button" th:href="@{/opt/statistics(year=${statsForm.year()},quarter=${statsForm.quarter()},measureId=${statsForm.measureId()})}">Annulla</a><button class="primary-button" th:disabled="${!statisticsAvailable}">Salva conteggi</button></div>
 </form>
-</section></div>
-<section class="dashboard-panel">
-<h2>Storico delle mie statistiche</h2>
-<p th:if="${#lists.isEmpty(statisticsRows)}">Nessuna registrazione.</p>
-<article class="g3-item" th:each="r : ${statisticsRows}">
-<h3 th:text="|${measureNames[r.measureId()]} · T${r.quarter()} ${r.year()}|">
-</h3>
-<p th:text="|Beneficiari unici: ${r.statistics().totalDistinctBeneficiaries()}|">
-</p><a th:href="@{/opt/statistics/{id}(id=${r.id()})}" class="secondary-button">Consulta o modifica</a>
-</article>
 </section>
 </div>
 </main>

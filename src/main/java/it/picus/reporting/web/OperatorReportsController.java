@@ -31,10 +31,12 @@ public class OperatorReportsController {
         this.reports=reports;this.catalog=catalog;this.territory=territory;this.reportingMeasures=reportingMeasures;this.completed=completed;
     }
     @GetMapping
-    public String index(@RequestParam(required=false) Integer year,@RequestParam(required=false) Integer quarter,@RequestParam(required=false) ReportStatus status,Model model,Principal principal){
-        var mine=reports.listMine().stream().filter(r->year==null||r.year()==year).filter(r->quarter==null||r.quarter()==quarter).filter(r->status==null||r.status()==status)
+    public String index(@RequestParam(required=false) Integer year,@RequestParam(required=false) Integer quarter,@RequestParam(required=false) ReportStatus status,Model model,Principal principal,jakarta.servlet.http.HttpServletRequest request){
+        Integer selectedYear=request.getParameterMap().containsKey("year") ? year : Integer.valueOf(ReportWebSupport.year());
+        Integer selectedQuarter=request.getParameterMap().containsKey("quarter") ? quarter : Integer.valueOf(ReportWebSupport.quarter());
+        var mine=reports.listMine().stream().filter(r->selectedYear==null||r.year()==selectedYear).filter(r->selectedQuarter==null||r.quarter()==selectedQuarter).filter(r->status==null||r.status()==status)
                 .sorted(Comparator.comparingInt(ReportSummaryDto::year).thenComparingInt(ReportSummaryDto::quarter).reversed()).toList();
-        model.addAttribute("rows",mine);model.addAttribute("year",year);model.addAttribute("quarter",quarter);model.addAttribute("status",status);
+        model.addAttribute("rows",mine);model.addAttribute("year",selectedYear);model.addAttribute("quarter",selectedQuarter);model.addAttribute("status",status);
         model.addAttribute("currentYear",ReportWebSupport.year());model.addAttribute("currentQuarter",ReportWebSupport.quarter());ReportWebSupport.account(model,principal);return "operator/reports/index";
     }
     @PostMapping

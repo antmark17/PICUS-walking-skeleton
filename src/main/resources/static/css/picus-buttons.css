@@ -43,3 +43,6 @@
 .picus-app .topbar .mobile-menu{display:none}
 @media(max-width:767px){.picus-app .topbar .mobile-menu{display:inline-flex}.picus-app .topbar .desktop-menu{display:none}}
 @media(prefers-reduced-motion:reduce){:is(.picus-app,.login-page) :is(.primary-button,.secondary-button,.action-detail,.banco-inline-start,.reset-filter,.theme-toggle,.password-toggle,.g3-dialog-close,.icon-button,.pagination-button,.g3-destructive-button){transition:none!important;translate:none!important}}
+
+/* V14: outline small buttons retain the original shadcn medium weight. */
+.picus-app .g3-catalog .secondary-button.g3-small{font-weight:500;font-synthesis:none}

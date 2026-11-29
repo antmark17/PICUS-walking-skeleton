@@ -20,6 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/banco")
 public class BancoWorkflowController {
     private final RequestReadUseCases reads;
+    private final RequestUseCases requests;
     private final RequestLifecycleUseCases lifecycle;
     private final MatchingUseCases matching;
     private final ProposalUseCases proposals;
@@ -30,8 +31,8 @@ public class BancoWorkflowController {
 
     public BancoWorkflowController(RequestReadUseCases reads, RequestLifecycleUseCases lifecycle,
             MatchingUseCases matching, ProposalUseCases proposals, AppointmentUseCases appointments,
-            TerritoryUseCases territories, OrganizationLookup organizations, OperatorDirectory operators) {
-        this.reads=reads; this.lifecycle=lifecycle; this.matching=matching; this.proposals=proposals;
+            TerritoryUseCases territories, OrganizationLookup organizations, OperatorDirectory operators, RequestUseCases requests) {
+        this.reads=reads; this.requests=requests; this.lifecycle=lifecycle; this.matching=matching; this.proposals=proposals;
         this.appointments=appointments; this.territories=territories; this.organizations=organizations; this.operators=operators;
     }
 
@@ -46,7 +47,7 @@ public class BancoWorkflowController {
         model.addAttribute("activeProposal", expectation.proposal().isPresent());
         model.addAttribute("activeAppointment", expectation.appointment().isPresent());
         model.addAttribute("accepted", detail.proposals().stream().map(ProposalDecisionView::proposal)
-                .filter(p -> p.status()==ProposalStatus.ACCEPTED).findFirst().orElse(null));
+                .filter(p -> p.status()==ProposalStatus.ACCEPTED && expectation.proposal().map(v -> v.id().equals(p.id())).orElse(false)).findFirst().orElse(null));
         model.addAttribute("processing", processing);
         model.addAttribute("terminal", detail.request().status().terminal());
         model.addAttribute("openChanges", state.openChanges());
@@ -103,6 +104,16 @@ public class BancoWorkflowController {
     public String appointments(Model model, Principal principal) {
         model.addAttribute("appointments",appointments.listForBanco().stream()
                 .sorted(Comparator.comparing((AppointmentView a)->a.details().date()).thenComparing(a->a.details().startTime())).toList());
+        // A request is awaiting scheduling only with an active accepted assignment and no active appointment.
+        List<RequestView> ready = new ArrayList<>();
+        for (var request : requests.listForBanco()) {
+            if (request.status() != RequestStatus.IN_ELABORAZIONE) continue;
+            var expectation = lifecycle.getForBanco(request.id()).expectation();
+            if (expectation.status() != RequestStatus.IN_ELABORAZIONE || expectation.appointment().isPresent() || expectation.proposal().isEmpty()) continue;
+            var proposal = proposals.getProposal(expectation.proposal().get().id());
+            if (proposal.status() == ProposalStatus.ACCEPTED && proposal.requestId().equals(request.id())) ready.add(request);
+        }
+        model.addAttribute("readyToSchedule", ready);
         model.addAttribute("accountName",principal==null?"Banco":principal.getName());
         return "banco/appointments";
     }
