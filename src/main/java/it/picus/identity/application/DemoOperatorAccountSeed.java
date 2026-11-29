@@ -15,8 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 @Component
-@Profile("demo")
+@Profile({"demo", "integrated-demo"})
 @Order(20)
+
 public class DemoOperatorAccountSeed
         implements ApplicationRunner {
 

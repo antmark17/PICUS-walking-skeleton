@@ -181,7 +181,7 @@ public class OperatorReportsController {
                 measures = catalog.listActiveMeasures();
                 catalogAvailable = reportingMeasures.getIfAvailable() != null;
             } catch (AccessDeniedException ex) {
-                /* Il catalogo G2 attuale non ammette OPERATORE. */}
+                /* Catalogo non disponibile per l'attore corrente. */}
         }
         model.addAttribute("report", report);
         model.addAttribute("unsavedForm", error != null);

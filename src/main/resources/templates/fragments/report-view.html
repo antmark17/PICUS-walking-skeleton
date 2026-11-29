@@ -109,7 +109,8 @@
 
         </p>
 
-        <p class="g3-muted">
+        <p class="g3-muted"
+            th:if="${report.summary().totalParticipations() != report.summary().totalDistinctBeneficiaries()}">
             Le partecipazioni registrate non coincidono
             con i beneficiari unici dichiarati.
         </p>

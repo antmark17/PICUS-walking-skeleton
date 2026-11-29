@@ -15,8 +15,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Profile("demo")
+@Profile({"demo", "integrated-demo"})
 @Order(10)
+
 public class DemoOperatorSeed implements ApplicationRunner {
 
     private final OperatorRepository operators;
