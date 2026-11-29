@@ -2,6 +2,8 @@
 package it.picus.identity.infrastructure;
 
 import it.picus.identity.api.ActorRole;
+import it.picus.identity.infrastructure.persistence.OperatorAccountService;
+import it.picus.operators.api.OperatorDirectory;
 import it.picus.organizations.domain.DemoOrganizationIds;
 
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 
 class DemoUserDetailsServiceTest {
 
@@ -19,7 +22,9 @@ class DemoUserDetailsServiceTest {
     private final DemoUserDetailsService service =
             new DemoUserDetailsService(
                     encoder,
-                    "password-sintetica-per-test"
+                    "password-sintetica-per-test",
+                    mock(OperatorAccountService.class),
+                    mock(OperatorDirectory.class)
             );
 
     @Test

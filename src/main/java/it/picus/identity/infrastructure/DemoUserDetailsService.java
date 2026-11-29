@@ -2,7 +2,11 @@
 package it.picus.identity.infrastructure;
 
 import it.picus.identity.api.ActorRole;
-import it.picus.organizations.domain.DemoOrganizationIds;
+import it.picus.identity.domain.OperatorAccount;
+import it.picus.identity.infrastructure.persistence.OperatorAccountService;
+import it.picus.operators.api.OperatorDirectory;
+import it.picus.operators.api.OperatorSummary;
+import it.picus.organizations.api.DemoOrganizationIds;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -16,13 +20,10 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Utenti sintetici del Walking Skeleton PICUS.
+ * Servizio di autenticazione PICUS.
  *
- * Gli account sono memorizzati in RAM.
- * La password viene letta dalla variabile
- * d'ambiente PICUS_DEMO_PASSWORD.
- *
- * Nessuna credenziale reale viene salvata nel codice.
+ * BANCO e OPT: account dimostrativi in memoria.
+ * OPERATORE: account persistenti nel database.
  */
 @Service
 public final class DemoUserDetailsService
@@ -30,14 +31,24 @@ public final class DemoUserDetailsService
 
     private final Map<String, PicusUserPrincipal> users;
 
+    private final OperatorAccountService operatorAccounts;
+    private final OperatorDirectory operatorDirectory;
+
     public DemoUserDetailsService(
             PasswordEncoder encoder,
-            @Value("${PICUS_DEMO_PASSWORD:}") String configuredPassword
+            @Value("${PICUS_DEMO_PASSWORD:}") String configuredPassword,
+            OperatorAccountService operatorAccounts,
+            OperatorDirectory operatorDirectory
     ) {
+
         Objects.requireNonNull(encoder, "encoder");
 
+        this.operatorAccounts = operatorAccounts;
+        this.operatorDirectory = operatorDirectory;
+
         String rawPassword =
-                configuredPassword == null || configuredPassword.isBlank()
+                configuredPassword == null
+                        || configuredPassword.isBlank()
                         ? UUID.randomUUID().toString()
                         : configuredPassword;
 
@@ -80,12 +91,48 @@ public final class DemoUserDetailsService
 
         PicusUserPrincipal user = users.get(username);
 
-        if (user == null) {
+        if (user != null) {
+            return user;
+        }
+
+        if (!username.startsWith("operator_")) {
             throw new UsernameNotFoundException(
                     "Utente non trovato"
             );
         }
 
-        return user;
+        return loadOperator(username);
+    }
+
+    private PicusUserPrincipal loadOperator(String username) {
+
+        OperatorAccount account = operatorAccounts
+                .findByUsername(username)
+                .orElseThrow(() ->
+                        new UsernameNotFoundException(
+                                "Utente non trovato"
+                        )
+                );
+
+        OperatorSummary operator = operatorDirectory
+                .findById(account.operatorId())
+                .orElseThrow(() ->
+                        new UsernameNotFoundException(
+                                "Utente non trovato"
+                        )
+                );
+
+        boolean enabled =
+                operator.active()
+                        && operator.personalAccountEligible();
+
+        return new PicusUserPrincipal(
+                account.username(),
+                account.passwordHash(),
+                ActorRole.OPERATORE,
+                null,
+                account.operatorId(),
+                enabled
+        );
     }
 }

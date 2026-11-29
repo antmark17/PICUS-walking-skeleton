@@ -2,6 +2,7 @@
 package it.picus.identity.infrastructure;
 
 import it.picus.identity.api.ActorRole;
+
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -13,22 +14,23 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Principal Spring Security per il Walking Skeleton PICUS.
- *
- * Conserva il ruolo e l'organizzazione dell'utente.
- * L'organizationId non proviene mai dal browser.
+ * Principal Spring Security per il sistema PICUS.
+ * Conserva l'identita autenticata e lo stato dell'account.
  */
 public record PicusUserPrincipal(
         String username,
         String password,
         ActorRole role,
-        UUID organizationId
+        UUID organizationId,
+        UUID operatorId,
+        boolean enabled
 ) implements UserDetails {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
     public PicusUserPrincipal {
+
         Objects.requireNonNull(username, "username");
         Objects.requireNonNull(password, "password");
         Objects.requireNonNull(role, "role");
@@ -39,17 +41,52 @@ public record PicusUserPrincipal(
             );
         }
 
-        if (role == ActorRole.OPT && organizationId == null) {
-            throw new IllegalArgumentException(
-                    "Una OPT deve avere organizationId"
-            );
-        }
+        switch (role) {
 
-        if (role == ActorRole.BANCO && organizationId != null) {
-            throw new IllegalArgumentException(
-                    "Il Banco non deve avere organizationId"
-            );
+            case BANCO -> {
+                if (organizationId != null || operatorId != null) {
+                    throw new IllegalArgumentException(
+                            "BANCO non deve avere organizationId o operatorId"
+                    );
+                }
+            }
+
+            case OPT -> {
+                if (organizationId == null || operatorId != null) {
+                    throw new IllegalArgumentException(
+                            "OPT richiede solo organizationId"
+                    );
+                }
+            }
+
+            case OPERATORE -> {
+                if (operatorId == null || organizationId != null) {
+                    throw new IllegalArgumentException(
+                            "OPERATORE richiede solo operatorId"
+                    );
+                }
+            }
         }
+    }
+
+    /**
+     * Costruttore mantenuto per compatibilita
+     * con gli account e i test della baseline.
+     */
+    public PicusUserPrincipal(
+            String username,
+            String password,
+            ActorRole role,
+            UUID organizationId
+    ) {
+        this(
+                username,
+                password,
+                role,
+                organizationId,
+                null,
+                true
+        );
     }
 
     @Override
@@ -86,13 +123,15 @@ public record PicusUserPrincipal(
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return enabled;
     }
 
     @Override
     public String toString() {
         return "PicusUserPrincipal[username=" + username
                 + ", role=" + role
-                + ", organizationId=" + organizationId + "]";
+                + ", organizationId=" + organizationId
+                + ", operatorId=" + operatorId
+                + ", enabled=" + enabled + "]";
     }
 }
