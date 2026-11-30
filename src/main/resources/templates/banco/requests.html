@@ -37,22 +37,22 @@
           <thead><tr><th scope="col">Codice</th><th scope="col">OPT</th><th scope="col">Misura</th><th scope="col" title="Comune attuale dell'OPT">Comune</th><th scope="col">Data</th><th scope="col">Stato</th><th scope="col" class="actions-heading">Azioni</th></tr></thead>
           <tbody id="bancoRequestsBody">
             <tr class="request-row" th:each="request : ${requests}"
-                th:attr="data-status=${request.stato},data-search=|${request.searchText} ${request.dataInvio} ${municipalityLabels.get(request.organizationId)}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
-              <td><abbr class="id-code" th:text="${request.idBreve}" th:title="${request.id}">—</abbr></td><td class="banco-organization" th:text="${request.organizationLabel}">—</td><td class="measure-cell" th:text="${request.misuraRichiesta}">—</td><td th:text="${municipalityLabels.get(request.organizationId) ?: '—'}">—</td><td class="date-cell" th:text="${request.dataInvio}">—</td><td><span class="status-pill" th:attr="data-badge=${request.stato}">
+                th:attr="data-status=${request.stato},data-search=|${request.searchText} ${request.dataInvio} ${picusUi.municipality(municipalityLabels.get(request.organizationId))}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
+              <td><abbr class="id-code" th:text="${request.idBreve}" th:title="${request.id}">—</abbr></td><td class="banco-organization" th:text="${request.organizationLabel}">—</td><td class="measure-cell" th:text="${request.misuraRichiesta}">—</td><td th:text="${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')}">—</td><td class="date-cell" th:text="${request.dataInvio}">—</td><td><span class="status-pill" th:attr="data-badge=${request.stato}">
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8v4l3 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18"/></svg>
                 <span th:text="${request.statoLabel}">Da valutare</span></span>
               </td><td class="banco-action-cell"><form hidden th:if="${request.avviabile}" method="post" class="banco-start-form js-confirm-start"
                       th:action="@{/banco/requests/{id}/start(id=${request.id})}">
                   <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                   <button class="banco-inline-start" type="submit">Avvia elaborazione</button>
-                </form><a class="action-detail" th:href="@{/banco/requests/{id}(id=${request.id})}" th:attr="data-workflow-url=@{/banco/requests/{id}/workflow(id=${request.id})},data-request-title=|Richiesta ${request.idBreve}|,data-request-subtitle=|${request.organizationLabel} · ${request.misuraRichiesta} · ${municipalityLabels.get(request.organizationId) ?: '—'} · ${request.dataInvio}|">Dettagli</a></td>
+                </form><a class="action-detail" th:href="@{/banco/requests/{id}(id=${request.id})}" th:attr="data-workflow-url=@{/banco/requests/{id}/workflow(id=${request.id})},data-request-title=|Richiesta ${request.idBreve}|,data-request-subtitle=|${request.organizationLabel} · ${request.misuraRichiesta} · ${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')} · ${request.dataInvio}|">Dettagli</a></td>
             </tr>
           </tbody>
         </table>
       </div>
       <div id="bancoMobileCards" class="mobile-cards" aria-label="Richieste ricevute per dispositivi mobili">
         <article class="mobile-card request-card" th:each="request : ${requests}"
-                 th:attr="data-status=${request.stato},data-search=|${request.searchText} ${request.dataInvio} ${municipalityLabels.get(request.organizationId)}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
+                 th:attr="data-status=${request.stato},data-search=|${request.searchText} ${request.dataInvio} ${picusUi.municipality(municipalityLabels.get(request.organizationId))}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
           <div class="mobile-card-top">
             <span class="status-pill" th:attr="data-badge=${request.stato}">
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8v4l3 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18"/></svg>
@@ -61,7 +61,7 @@
             <span class="mobile-date" th:text="${request.dataInvio}">—</span>
           </div>
           <p class="banco-mobile-org" th:text="${request.organizationLabel}">—</p>
-          <h2 class="mobile-measure" th:text="${request.misuraRichiesta}">—</h2><p class="g3-muted" th:text="${municipalityLabels.get(request.organizationId) ?: '—'}"></p>
+          <h2 class="mobile-measure" th:text="${request.misuraRichiesta}">—</h2><p class="g3-muted" th:text="${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')}"></p>
           <div class="banco-mobile-processing" hidden>
             <form th:if="${request.avviabile}" method="post" class="banco-start-form js-confirm-start"
                   th:action="@{/banco/requests/{id}/start(id=${request.id})}">
@@ -72,7 +72,7 @@
           </div>
           <div class="mobile-card-bottom">
             <abbr class="id-code" th:text="${request.idBreve}" th:title="${request.id}">—</abbr>
-            <a class="action-detail" th:href="@{/banco/requests/{id}(id=${request.id})}" th:attr="data-workflow-url=@{/banco/requests/{id}/workflow(id=${request.id})},data-request-title=|Richiesta ${request.idBreve}|,data-request-subtitle=|${request.organizationLabel} · ${request.misuraRichiesta} · ${municipalityLabels.get(request.organizationId) ?: '—'} · ${request.dataInvio}|">Dettagli
+            <a class="action-detail" th:href="@{/banco/requests/{id}(id=${request.id})}" th:attr="data-workflow-url=@{/banco/requests/{id}/workflow(id=${request.id})},data-request-title=|Richiesta ${request.idBreve}|,data-request-subtitle=|${request.organizationLabel} · ${request.misuraRichiesta} · ${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')} · ${request.dataInvio}|">Dettagli
               <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
           </div>
         </article>

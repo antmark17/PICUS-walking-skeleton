@@ -49,3 +49,13 @@
 .picus-app [data-opt-filter-submit][hidden]{display:none!important}
 @media(max-width:1023px){.picus-app .g3-opt-page .g3-opt-stat-period{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:639px){.picus-app .g3-opt-page .g3-opt-stat-period,.picus-app .g3-offer-picker{grid-template-columns:minmax(0,1fr)}.picus-app .g3-offer-picker button{width:100%}}
+
+
+/* V32.2 — align accept/reject actions; reveal the mandatory reason only on rejection. */
+.picus-app .g3-opt-inbox .g3-proposal-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
+.picus-app .g3-opt-inbox .g3-proposal-actions>form{margin:0;display:block}
+.picus-app .g3-opt-inbox .g3-opt-decline-dialog{width:min(480px,calc(100% - 32px));max-height:calc(100dvh - 32px)}
+.picus-app .g3-opt-inbox .g3-opt-decline-dialog .g3-form{margin:0;max-width:none;gap:0}
+.picus-app .g3-opt-inbox .g3-opt-decline-dialog .g3-dialog-footer{flex-wrap:wrap}
+.picus-app .g3-opt-inbox .g3-opt-decline-dialog .g3-dialog-body>p{margin:0}
+@media(max-width:639px){.picus-app .g3-opt-inbox .g3-proposal-actions{justify-content:flex-start}}

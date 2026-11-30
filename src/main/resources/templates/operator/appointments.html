@@ -18,7 +18,7 @@
 
 <p role="status" class="dashboard-notice" th:if="${unavailable == true}">Appuntamenti personali temporaneamente non disponibili.</p><p id="g3-operator-empty" class="g3-empty" th:if="${unavailable != true}" th:hidden="${!#lists.isEmpty(assigned)}">Nessun appuntamento assegnato.</p>
 <article class="g3-item g3-operator-item" th:each="a : ${assigned}" th:attr="data-operator-appointment=${a.status().name()}">
-<div th:replace="~{fragments/opt-appointment :: details(${a})}">
+<div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
 </div>
 <p class="g3-muted" th:text="${a.provider().kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Incarico professionale'}"></p>
 <form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/operator/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
@@ -31,7 +31,7 @@
 </label><button class="secondary-button">Invia segnalazione al Banco</button>
 </form>
 </details>
-<div th:each="c : ${changes[a.id()]}"><span th:text="|${c.type()} · ${c.reason()} · ${c.status()}|"></span>
+<div th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span>
 </div>
 </article>
 </section>

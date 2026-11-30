@@ -68,6 +68,10 @@ class ProfessionalOffersMvcIntegrationTest {
         mvc.perform(get(BANCO + "/" + personal.id()).session(banco)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Approva")))
                 .andExpect(content().string(containsString("g3-professional-summary")))
+                .andExpect(content().string(containsString("Vico Equense (demo)")))
+                .andExpect(content().string(containsString("In attesa di approvazione")))
+                .andExpect(content().string(containsString("Lunedì")))
+                .andExpect(content().string(not(containsString("Candidabile nel matching"))))
                 .andExpect(content().string(containsString("id=\"professional-reject\"")))
                 .andExpect(content().string(not(containsString("name=\"municipalityCode\""))));
         mvc.perform(post(BANCO + "/" + personal.id() + "/decision").session(banco).with(csrf())
@@ -113,14 +117,52 @@ class ProfessionalOffersMvcIntegrationTest {
         mvc.perform(post("/operator/proposals/" + proposal.id() + "/accept").session(other).with(csrf()).param("version", "" + proposal.version()))
                 .andExpect(redirectedUrl("/operator/proposals")).andExpect(flash().attributeExists("workflowSuccess"));
         mvc.perform(get(workflow).session(banco)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Crea appuntamento")));
+                .andExpect(content().string(containsString("Crea appuntamento")))
+                .andExpect(content().string(containsString("Disponibilità dell’erogatore")))
+                .andExpect(content().string(containsString("09:00–12:00")));
         var day = LocalDate.now(ZoneId.of("Europe/Rome")).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
+        // A malformed URL must not mask unrelated errors in the declared calendar.
+        var multiple = mvc.perform(post(workflow + "/appointment").session(banco).with(csrf())
+                .param("assignmentId", proposal.id().toString()).param("date", day.plusDays(1).toString())
+                .param("startTime", "22:20").param("endTime", "23:00")
+                .param("mode", "REMOTE").param("videoUrl", "http://example.test/invalid"))
+                .andExpect(redirectedUrl(workflow)).andReturn();
+        var errors = (Map<?,?>) multiple.getFlashMap().get("appointmentFieldErrors");
+        assertNotNull(errors);
+        assertTrue(errors.keySet().containsAll(Set.of("date", "startTime", "endTime", "videoUrl")));
+        mvc.perform(get(workflow).session(banco).flashAttrs(multiple.getFlashMap())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"22:20\"")))
+                .andExpect(content().string(containsString("value=\"http://example.test/invalid\"")))
+                .andExpect(content().string(containsString("aria-describedby=\"create-" + proposal.id() + "-date-error\"")));
+        var invalid = mvc.perform(post(workflow + "/appointment").session(banco).with(csrf()).param("assignmentId", proposal.id().toString())
+                .param("date", day.toString()).param("startTime", "10:00").param("endTime", "09:00")
+                .param("mode", "REMOTE").param("videoUrl", "https://example.test/colloquio"))
+                .andExpect(redirectedUrl(workflow)).andExpect(flash().attributeExists("appointmentFieldErrors")).andReturn();
+        mvc.perform(get(workflow).session(banco).flashAttrs(invalid.getFlashMap())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("L’ora finale deve essere successiva all’inizio.")))
+                .andExpect(content().string(containsString("value=\"10:00\"")))
+                .andExpect(content().string(containsString("value=\"https://example.test/colloquio\"")));
         mvc.perform(post(workflow + "/appointment").session(banco).with(csrf()).param("assignmentId", proposal.id().toString())
                 .param("date", day.toString()).param("startTime", "10:00").param("endTime", "11:00")
                 .param("mode", "REMOTE").param("videoUrl", "https://example.test/colloquio"))
                 .andExpect(redirectedUrl(workflow)).andExpect(flash().attributeExists("workflowSuccess"));
         mvc.perform(get("/operator/appointments").session(other)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Centro PICUS")));
+        var booked = (BancoRequestDetailView) model(mvc.perform(get(workflow).session(banco)).andExpect(status().isOk()).andReturn(), "detail");
+        var appointment = booked.appointments().getFirst();
+        mvc.perform(post("/operator/appointments/" + appointment.id() + "/confirm").session(other).with(csrf())
+                .param("version", "" + appointment.version())).andExpect(redirectedUrl("/operator/appointments"))
+                .andExpect(flash().attributeExists("workflowSuccess"));
+        var confirmed = ((BancoRequestDetailView) model(mvc.perform(get(workflow).session(banco)).andExpect(status().isOk()).andReturn(), "detail")).appointments().getFirst();
+        mvc.perform(post(workflow + "/publish").session(banco).with(csrf()).param("appointmentId", confirmed.id().toString())
+                .param("version", "" + confirmed.version())).andExpect(redirectedUrl(workflow)).andExpect(flash().attributeExists("workflowSuccess"));
+        String html = mvc.perform(get(target).session(opt)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(1, html.split("Segnala una modifica al Banco", -1).length - 1);
+        mvc.perform(get("/opt/dashboard").session(opt)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Appuntamenti recenti")))
+                .andExpect(content().string(containsString("10:00–11:00")));
+        mvc.perform(get("/banco/dashboard").session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Appuntamenti recenti")));
     }
 
     private void approve(MockHttpSession banco, ProfessionalOfferView o) throws Exception {

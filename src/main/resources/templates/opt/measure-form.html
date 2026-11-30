@@ -12,13 +12,13 @@
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
-<section class="dashboard-panel"><a class="secondary-button g3-offer-back" th:href="@{/opt/measures(tab='offers')}">Torna alle offerte</a>
+<section class="dashboard-panel g3-opt-offer-editor"><a class="secondary-button g3-offer-back" th:href="@{/opt/measures(tab='offers')}">Torna alle offerte</a>
 <form method="post" class="g3-form" th:action="@{${offer == null ? '/opt/measures/new' : '/opt/measures/' + offer.id()}}"><input type="hidden" name="version" th:value="${formData.version()}">
 <label th:if="${offer == null}">Misura<select name="measureId" required><option value="">Seleziona misura</option><option th:each="m : ${measures}" th:value="${m.id()}" th:text="${m.name()}" th:selected="${m.id().toString() == formData.measureId()}"></option></select>
 </label>
 <div th:if="${offer != null}">
-<p th:text="${measureName}">
-</p><input type="hidden" name="measureId" th:value="${formData.measureId()}">
+<h2 th:text="${measureName}">
+</h2><input type="hidden" name="measureId" th:value="${formData.measureId()}">
 </div>
 <fieldset class="g3-fields">
 <legend>Modalità di erogazione</legend>
@@ -32,48 +32,47 @@
 <div class="g3-fields" data-row th:each="w : ${formData.weeks()}">
 <label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}" th:selected="${d.name() == w.day()}"></option></select>
 </label>
-<label>Inizio<input type="time" step="1" name="start" th:value="${w.start()}">
+<label>Inizio<input type="time" name="start" th:attr="step=${picusUi.minuteStep(w.start())}" th:value="${picusUi.minuteInput(w.start())}">
 </label>
-<label>Fine<input type="time" step="1" name="end" th:value="${w.end()}">
-</label><button type="button" class="secondary-button" data-remove>Rimuovi intervallo</button>
+<label>Fine<input type="time" name="end" th:attr="step=${picusUi.minuteStep(w.end())}" th:value="${picusUi.minuteInput(w.end())}">
+</label><button type="button" class="g3-destructive-button" data-remove>Rimuovi intervallo</button>
 </div>
 <template>
 <div class="g3-fields" data-row>
 <label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></option></select>
 </label>
-<label>Inizio<input type="time" step="1" name="start">
+<label>Inizio<input type="time" step="60" name="start">
 </label>
-<label>Fine<input type="time" step="1" name="end">
-</label><button type="button" class="secondary-button" data-remove>Rimuovi intervallo</button>
+<label>Fine<input type="time" step="60" name="end">
+</label><button type="button" class="g3-destructive-button" data-remove>Rimuovi intervallo</button>
 </div>
 </template><button type="button" class="secondary-button" data-add>Aggiungi intervallo</button>
 </fieldset>
 <fieldset class="g3-form g3-exception-fields" data-rows>
 <legend>Eccezioni di indisponibilità (facoltative)</legend>
 <div class="g3-fields" data-row th:each="x : ${formData.exceptions()}">
-<label>Da<input type="datetime-local" step="1" name="from" th:value="${x.from()}">
+<label>Da<input type="datetime-local" name="from" th:attr="step=${picusUi.minuteStep(x.from())}" th:value="${picusUi.minuteInput(x.from())}">
 </label>
-<label>A<input type="datetime-local" step="1" name="to" th:value="${x.to()}">
-</label><button class="secondary-button" type="button" data-remove>Rimuovi eccezione</button>
+<label>A<input type="datetime-local" name="to" th:attr="step=${picusUi.minuteStep(x.to())}" th:value="${picusUi.minuteInput(x.to())}">
+</label><button class="g3-destructive-button" type="button" data-remove>Rimuovi eccezione</button>
 </div>
 <template>
 <div class="g3-fields" data-row>
-<label>Da<input type="datetime-local" step="1" name="from">
+<label>Da<input type="datetime-local" step="60" name="from">
 </label>
-<label>A<input type="datetime-local" step="1" name="to">
-</label><button class="secondary-button" type="button" data-remove>Rimuovi eccezione</button>
+<label>A<input type="datetime-local" step="60" name="to">
+</label><button class="g3-destructive-button" type="button" data-remove>Rimuovi eccezione</button>
 </div>
 </template><button class="secondary-button" type="button" data-add>Aggiungi eccezione</button>
-</fieldset><p class="g3-muted">Dopo il salvataggio, l’offerta deve essere approvata dal Banco prima di poter essere selezionata nel matching.</p><button class="primary-button">Salva offerta</button>
+</fieldset><p class="g3-muted">L’offerta può essere utilizzata per assegnare richieste dopo l’approvazione del Banco.</p><button class="primary-button">Salva offerta</button>
 </form>
-<form th:if="${offer != null and offer.status().name() != 'SUSPENDED'}" class="g3-form" method="post" th:action="@{/opt/measures/{id}/suspend(id=${offer.id()})}"><input type="hidden" name="version" th:value="${offer.version()}">
+<form th:if="${offer != null and offer.status().name() != 'SUSPENDED'}" class="g3-form g3-offer-suspend" method="post" th:action="@{/opt/measures/{id}/suspend(id=${offer.id()})}"><input type="hidden" name="version" th:value="${offer.version()}">
 <label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo la sospensione dell'offerta</label><button class="secondary-button">Sospendi offerta</button>
 </form>
 </section>
 <section class="dashboard-panel" th:if="${offer != null}">
 <h2>Storico offerta</h2>
-<p th:each="e : ${history}" th:text="|${e.occurredAt()} · ${e.status()} · ${e.reason().orElse(null)}|">
-</p>
+<div class="g3-list-row" th:each="e : ${history}"><div class="g3-row-copy"><strong th:text="${picusUi.label(e.status())}"></strong><small class="g3-muted" th:if="${e.reason().isPresent()}" th:text="${picusUi.label(e.reason().get())}"></small></div><time class="g3-muted" th:text="${picusUi.dateTime(e.occurredAt())}"></time></div>
 </section>
 </div>
 </main>

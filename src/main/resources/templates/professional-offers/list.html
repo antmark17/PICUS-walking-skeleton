@@ -10,8 +10,7 @@
 <article class="g3-item" th:each="o : ${offers}">
 <div class="g3-item-heading"><h3 th:text="${measureNames.get(o.measureId())}"></h3><span class="dashboard-status" th:attr="data-badge=${o.status().name()}" th:switch="${o.status().name()}"><span th:case="'PENDING_APPROVAL'">In attesa di approvazione</span><span th:case="'APPROVED'">Approvata</span><span th:case="'REJECTED'">Rifiutata</span><span th:case="'SUSPENDED'">Sospesa</span></span></div>
 <p th:if="${banco}" th:text="${operatorNames.get(o.operatorId())}"></p><p th:text="${o.kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Professionista del programma'}"></p>
-<p th:if="${o.municipalityCode().isPresent()}" th:text="|Comune: ${municipalityNames.getOrDefault(o.municipalityCode().get(),o.municipalityCode().get())}|"></p>
+<p th:if="${o.municipalityCode().isPresent()}" th:text="|Comune: ${picusUi.municipality(municipalityNames.getOrDefault(o.municipalityCode().get(),o.municipalityCode().get()))}|"></p>
 <p><span th:each="m, s : ${o.modes()}" th:text="|${m.name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}${s.last ? '' : ' · '}|"></span></p>
-<p class="g3-muted" th:text="${o.eligible() ? 'Candidabile nel matching' : 'Non candidabile nel matching'}"></p>
 <a class="secondary-button" th:href="@{${basePath + '/' + o.id()}}">Dettagli e storico</a>
 </article></section></div></main></body></html>

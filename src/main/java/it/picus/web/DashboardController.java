@@ -63,6 +63,7 @@ public class DashboardController {
                 metric("Appuntamenti da confermare", scheduled.stream().filter(a -> a.status() == AppointmentStatus.PENDING_CONFIRMATION).count()),
                 metric("Appuntamenti da pubblicare", scheduled.stream().filter(a -> a.status() == AppointmentStatus.CONFIRMED).count()),
                 metric("Schede ricevute · T" + quarter + " " + now.getYear(), inbox.stream().filter(r -> r.receiptState() == ReportInboxItemDto.ReceiptState.RECEIVED).count()));
+        model.addAttribute("recentAppointments", recentAppointments(scheduled, List.of(), "/banco/appointments"));
         common(model, actor, "Banco Alimentare", metrics, "Richieste recenti", rows(all, true),
                 List.of(new QuickLink("Richieste", "/banco/requests"), new QuickLink("Catalogo e offerte", "/banco/catalog"),
                         new QuickLink("Appuntamenti", "/banco/appointments"), new QuickLink("Anagrafiche", "/banco/organizations"),
@@ -88,6 +89,7 @@ public class DashboardController {
                 assigned.stream().filter(a -> a.status() == AppointmentStatus.PUBLISHED || a.status() == AppointmentStatus.CONFIRMED || a.status() == AppointmentStatus.PENDING_CONFIRMATION).map(AppointmentView::id))
                 .distinct().count();
         model.addAttribute("optOverview", List.of(metric("Le mie richieste", own.size()), metrics.get(0), metrics.get(1), metric("Appuntamenti attivi", activeAppointments)));
+        model.addAttribute("recentAppointments", recentAppointments(assigned, published, "/opt/appointments"));
         common(model, actor, name, metrics, "Le mie ultime richieste", rows(own, false),
                 List.of(new QuickLink("Le mie richieste", "/opt/requests"), new QuickLink("Nuova richiesta", "/opt/requests/new"), new QuickLink("Proposte ricevute", "/opt/proposals"), new QuickLink("Appuntamenti", "/opt/appointments"), new QuickLink("Sezione 1", "/opt/statistics")));
         return "dashboard";
@@ -122,7 +124,9 @@ public class DashboardController {
         model.addAttribute("operatorAppointments", assigned.stream().filter(DashboardController::active)
                 .filter(a -> LocalDateTime.of(a.details().date(), a.details().endTime() == null ? a.details().startTime() : a.details().endTime()).atZone(ZoneId.of(a.zoneId())).toInstant().compareTo(now) >= 0)
                 .sorted(Comparator.comparing((AppointmentView a) -> a.details().date()).thenComparing(a -> a.details().startTime())).limit(4)
-                .map(a -> new Row(a.measureName(), appointmentLabel(a.status()), a.details().date().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " · " + a.details().startTime(), "/operator/appointments")).toList());
+                .map(a -> new Row(a.measureName(), appointmentLabel(a.status()), a.details().date().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + " · " + a.details().startTime().format(DateTimeFormatter.ofPattern("HH:mm")), "/operator/appointments")).toList());
+        model.addAttribute("recentAppointments", recentAppointments(assigned.stream()
+                .filter(a -> !active(a)).toList(), List.of(), "/operator/appointments"));
         common(model, actor, profile.firstName() + " " + profile.lastName(), metrics,
                 "Rendicontazione trimestrale", recent, List.of(new QuickLink("Le mie schede", "/operator/reports"), new QuickLink("Proposte ricevute", "/operator/proposals"), new QuickLink("Appuntamenti", "/operator/appointments")));
         model.addAttribute("profile", profile);
@@ -135,6 +139,23 @@ public class DashboardController {
         return "operator/dashboard";
     }
 
+    private record RecentAppointment(UUID id, Instant timestamp, Row row) {}
+    private static List<Row> recentAppointments(List<AppointmentView> assigned, List<PublishedAppointmentView> published, String href) {
+        var entries = new java.util.LinkedHashMap<UUID, RecentAppointment>();
+        for (var a : assigned) {
+            entries.put(a.id(), new RecentAppointment(a.id(), a.createdAt(), appointmentRow(a.measureName(), a.status(), a.details(), href)));
+        }
+        for (var a : published) {
+            entries.putIfAbsent(a.id(), new RecentAppointment(a.id(), a.publishedAt(), appointmentRow(a.measureName(), a.status(), a.details(), href)));
+        }
+        return entries.values().stream().sorted(Comparator.comparing(RecentAppointment::timestamp).reversed().thenComparing(RecentAppointment::id))
+                .limit(5).map(RecentAppointment::row).toList();
+    }
+    private static Row appointmentRow(String title, AppointmentStatus status, AppointmentDetails details, String href) {
+        var time = DateTimeFormatter.ofPattern("HH:mm");
+        return new Row(title, appointmentLabel(status), details.date().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                + " · " + details.startTime().format(time) + (details.endTime() == null ? "" : "–" + details.endTime().format(time)), href);
+    }
     private String proposalTitle(ProposalView proposal) {
         if (requestReads != null) {
             try { return requestReads.getAssigned(proposal.requestId()).measureName(); }

@@ -20,13 +20,13 @@
   </div>
   <div class="g3-professional-summary" th:if="${offer != null and !editable}">
     <dl class="g3-professional-facts">
-      <div><dt>Comune</dt><dd th:text="${municipalityName}"></dd></div>
+      <div><dt>Comune</dt><dd th:text="${picusUi.municipality(municipalityName)}"></dd></div>
       <div><dt>Modalità</dt><dd><span th:each="m,s : ${offer.modes()}" th:text="|${m.name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}${s.last ? '' : ' · '}|"></span></dd></div>
       <div><dt>Sede</dt><dd th:text="${offer.venue().orElse('Non indicata')}"></dd></div>
     </dl>
     <div class="g3-professional-availability"><h3>Disponibilità settimanale</h3>
       <p class="g3-muted" th:if="${#lists.isEmpty(offer.availability())}">Nessun intervallo dichiarato.</p>
-      <ul class="g3-professional-slots" th:unless="${#lists.isEmpty(offer.availability())}"><li th:each="w : ${offer.availability()}"><span th:text="${w.day().name() == 'MONDAY' ? 'Lunedì' : w.day().name() == 'TUESDAY' ? 'Martedì' : w.day().name() == 'WEDNESDAY' ? 'Mercoledì' : w.day().name() == 'THURSDAY' ? 'Giovedì' : w.day().name() == 'FRIDAY' ? 'Venerdì' : w.day().name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></span><span class="g3-muted" th:text="|${w.start()} – ${w.end()}|"></span></li></ul>
+      <ul class="g3-professional-slots" th:unless="${#lists.isEmpty(offer.availability())}"><li th:each="w : ${offer.availability()}"><span th:text="${w.day().name() == 'MONDAY' ? 'Lunedì' : w.day().name() == 'TUESDAY' ? 'Martedì' : w.day().name() == 'WEDNESDAY' ? 'Mercoledì' : w.day().name() == 'THURSDAY' ? 'Giovedì' : w.day().name() == 'FRIDAY' ? 'Venerdì' : w.day().name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></span><span class="g3-muted" th:text="|${picusUi.time(w.start())} – ${picusUi.time(w.end())}|"></span></li></ul>
     </div>
     <div class="g3-professional-availability"><h3>Eccezioni di indisponibilità</h3>
       <p class="g3-muted" th:if="${#lists.isEmpty(offer.unavailability())}">Nessuna eccezione dichiarata.</p>
@@ -42,7 +42,7 @@
 <div th:if="${offer != null}">
 <input type="hidden" name="measureId" th:value="${formData.measureId()}">
 </div>
-<label th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Comune<select name="municipalityCode" required><option value="">Seleziona comune</option><option th:each="m : ${municipalities}" th:value="${m.code()}" th:text="${m.name()}" th:selected="${m.code() == municipalityCode}"></option></select></label>
+<label th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Comune<select name="municipalityCode" required><option value="">Seleziona comune</option><option th:each="m : ${municipalities}" th:value="${m.code()}" th:text="${picusUi.municipality(m.name())}" th:selected="${m.code() == municipalityCode}"></option></select></label>
 <p th:if="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Modalità esclusiva: da remoto (senza comune).</p>
 <input th:if="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}" type="hidden" name="remote" value="true">
 <fieldset class="g3-fields" th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">
@@ -57,18 +57,18 @@
 <div class="g3-fields" data-row th:each="w : ${formData.weeks()}">
 <label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}" th:selected="${d.name() == w.day()}"></option></select>
 </label>
-<label>Inizio<input type="time" step="1" name="start" th:value="${w.start()}">
+<label>Inizio<input type="time" name="start" th:attr="step=${picusUi.minuteStep(w.start())}" th:value="${picusUi.minuteInput(w.start())}">
 </label>
-<label>Fine<input type="time" step="1" name="end" th:value="${w.end()}">
+<label>Fine<input type="time" name="end" th:attr="step=${picusUi.minuteStep(w.end())}" th:value="${picusUi.minuteInput(w.end())}">
 </label><button type="button" class="secondary-button" data-remove th:if="${editable}">Rimuovi intervallo</button>
 </div>
 <template>
 <div class="g3-fields" data-row>
 <label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></option></select>
 </label>
-<label>Inizio<input type="time" step="1" name="start">
+<label>Inizio<input type="time" step="60" name="start">
 </label>
-<label>Fine<input type="time" step="1" name="end">
+<label>Fine<input type="time" step="60" name="end">
 </label><button type="button" class="secondary-button" data-remove th:if="${editable}">Rimuovi intervallo</button>
 </div>
 </template><button type="button" class="secondary-button" data-add th:if="${editable}">Aggiungi intervallo</button>
@@ -76,23 +76,22 @@
 <fieldset class="g3-form g3-exception-fields" data-rows>
 <legend>Eccezioni di indisponibilità (facoltative)</legend>
 <div class="g3-fields" data-row th:each="x : ${formData.exceptions()}">
-<label>Da<input type="datetime-local" step="1" name="from" th:value="${x.from()}">
+<label>Da<input type="datetime-local" name="from" th:attr="step=${picusUi.minuteStep(x.from())}" th:value="${picusUi.minuteInput(x.from())}">
 </label>
-<label>A<input type="datetime-local" step="1" name="to" th:value="${x.to()}">
+<label>A<input type="datetime-local" name="to" th:attr="step=${picusUi.minuteStep(x.to())}" th:value="${picusUi.minuteInput(x.to())}">
 </label><button class="secondary-button" type="button" data-remove th:if="${editable}">Rimuovi eccezione</button>
 </div>
 <template>
 <div class="g3-fields" data-row>
-<label>Da<input type="datetime-local" step="1" name="from">
+<label>Da<input type="datetime-local" step="60" name="from">
 </label>
-<label>A<input type="datetime-local" step="1" name="to">
+<label>A<input type="datetime-local" step="60" name="to">
 </label><button class="secondary-button" type="button" data-remove th:if="${editable}">Rimuovi eccezione</button>
 </div>
 </template><button class="secondary-button" type="button" data-add th:if="${editable}">Aggiungi eccezione</button>
 </fieldset></fieldset><p class="g3-muted" th:if="${editable}">Dopo il salvataggio, l’offerta deve essere approvata dal Banco.</p><button class="primary-button" th:if="${editable}">Salva offerta</button>
 </form>
   <footer class="g3-professional-footer" th:if="${offer != null}">
-    <p class="g3-muted" th:text="${offer.eligible() ? 'Candidabile nel matching' : 'Non candidabile nel matching'}"></p>
     <div class="g3-professional-actions" th:if="${offer.status().name() != 'SUSPENDED'}">
       <button type="button" class="secondary-button" data-open-dialog="professional-suspend">Sospendi offerta</button>
       <button type="button" class="g3-destructive-button" data-open-dialog="professional-reject" th:if="${banco and offer.status().name() == 'PENDING_APPROVAL'}">Rifiuta offerta</button>
@@ -116,7 +115,7 @@
     <form method="post" class="g3-form" th:action="@{${basePath + '/' + offer.id() + '/decision'}}">
       <input type="hidden" name="version" th:value="${offer.version()}"><input type="hidden" name="operation" value="approve">
       <header class="g3-dialog-header"><h2 id="professional-approve-title">Approva offerta</h2><p class="g3-muted" th:text="${measureName}"></p><button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
-      <div class="g3-dialog-body"><p class="g3-muted">L’offerta approvata potrà essere utilizzata nel matching se soddisfa i requisiti.</p><label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo l’approvazione</label></div>
+      <div class="g3-dialog-body"><p class="g3-muted">L’offerta approvata potrà essere utilizzata per assegnare richieste, se soddisfa i requisiti.</p><label class="g3-check"><input type="checkbox" name="confirmed" value="true" required>Confermo l’approvazione</label></div>
       <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="primary-button">Conferma approvazione</button></footer>
     </form>
   </dialog>

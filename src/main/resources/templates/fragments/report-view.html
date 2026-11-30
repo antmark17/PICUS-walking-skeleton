@@ -58,14 +58,14 @@
                 <tbody>
                     <tr th:each="a : ${items}">
                         <td
-                            th:text="|${a.date()} · ${a.startTime()}–${a.endTime() == null ? 'Da completare' : a.endTime()}|">
+                            th:text="|${picusUi.date(a.date())} · ${picusUi.time(a.startTime())}–${a.endTime() == null ? 'Da completare' : picusUi.time(a.endTime())}|">
                         </td>
                         <td th:text="${a.measureDescription()}"></td>
                         <td><span
                                 th:text="${a.mode().name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}"></span><br><span
-                                th:text="${a.municipality() == null ? '—' : a.municipality()}"></span></td>
+                                th:text="${picusUi.municipality(a.municipality() == null ? '—' : a.municipality())}"></span></td>
                         <td th:text="${a.origin().name() == 'PICUS' ? 'PICUS' : 'Diretta'}"></td>
-                        <td th:text="|${a.beneficiariesCount()} · ${a.beneficiaryType()}|"></td>
+                        <td th:text="|${a.beneficiariesCount()} · ${picusUi.label(a.beneficiaryType())}|"></td>
                         <td th:text="${a.organizationId() == null ? '—' : a.organizationId()}"></td>
                     </tr>
                 </tbody>
@@ -75,8 +75,8 @@
     <section class="dashboard-panel" th:fragment="reportOverview(report)">
         <h2 th:text="|T${report.summary().quarter()} ${report.summary().year()}|"></h2>
         <p class="dashboard-status" data-g3-label th:attr="data-badge=${report.summary().status().name()}"
-            th:text="${report.summary().status().name()}"></p>
-        <p th:text="|Aggiornata: ${report.summary().updatedAt()}|"></p>
+            th:text="${picusUi.label(report.summary().status().name())}"></p>
+        <p th:text="|Aggiornata: ${picusUi.dateTime(report.summary().updatedAt())}|"></p>
         <div class="g3-fields">
             <div><strong>Attività registrate</strong>
                 <p th:text="${report.summary().activityCount()}"></p>
@@ -119,20 +119,20 @@
         <h2>Esiti di verifica</h2>
         <p th:if="${#lists.isEmpty(items)}">Nessun esito registrato.</p>
         <article class="g3-item" th:each="v : ${items}"><strong
-                th:text="|Revisione ${v.revisionNumber()} · ${#strings.replace(v.outcome().name(), '_', ' ')}|"></strong>
-            <p th:text="|${v.reviewedAt()} · ${v.reviewerUsername()}|"></p>
+                th:text="|Revisione ${v.revisionNumber()} · ${picusUi.label(v.outcome().name())}|"></strong>
+            <p th:text="|${picusUi.dateTime(v.reviewedAt())} · ${v.reviewerUsername()}|"></p>
             <p th:if="${v.correctionReason() != null}"
-                th:text="${#strings.replace(v.correctionReason().name(), '_', ' ')}"></p>
+                th:text="${picusUi.label(v.correctionReason().name())}"></p>
         </article>
     </section>
     <section class="dashboard-panel" th:fragment="revisions(items)">
         <h2>Revisioni trasmesse</h2>
         <p th:if="${#lists.isEmpty(items)}">Nessuna revisione ancora trasmessa.</p>
         <details class="g3-item" th:each="rev : ${items}">
-            <summary th:text="|Revisione ${rev.revisionNumber()} · ${rev.submittedAt()}|"></summary>
+            <summary th:text="|Revisione ${rev.revisionNumber()} · ${picusUi.dateTime(rev.submittedAt())}|"></summary>
             <div th:replace="~{fragments/report-view :: activities(${rev.activities()})}"></div>
             <dl th:replace="~{fragments/report-view :: statistics(${rev.statistics()})}"></dl>
-            <p th:text="${rev.note() == null ? 'Nessuna nota' : #strings.replace(rev.note().name(), '_', ' ')}"></p>
+            <p th:text="${rev.note() == null ? 'Nessuna nota' : picusUi.label(rev.note().name())}"></p>
             <p th:text="${rev.accuracyConfirmed() ? 'Accuratezza confermata' : 'Accuratezza non confermata'}"></p>
         </details>
     </section>

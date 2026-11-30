@@ -13,21 +13,25 @@
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
 <section class="g3-opt-proposal-list" aria-labelledby="opt-proposals-title">
-<div class="g3-inbox-heading"><h2 id="opt-proposals-title">Proposte ricevute</h2><p class="g3-muted" th:text="|${pendingProposalCount} proposte in attesa di risposta|">0 proposte in attesa di risposta</p></div>
+<div class="g3-inbox-heading"><h2 id="opt-proposals-title">Elenco proposte</h2><p class="g3-muted" th:text="|${pendingProposalCount} proposte in attesa di risposta|">0 proposte in attesa di risposta</p></div>
 <div class="dashboard-panel g3-inbox-empty" th:if="${#lists.isEmpty(proposals)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg><p><strong>Nessuna proposta ricevuta</strong></p><p class="g3-muted">Non ci sono incarichi da consultare.</p></div>
 <article class="dashboard-panel g3-item" th:each="p : ${proposals}">
-<h3 th:text="${measureNames[p.requestId()]}">Misura</h3><span class="dashboard-status" data-opt-label th:attr="data-badge=${p.status().name()}" th:text="${p.status().name() == 'PENDING' ? 'In attesa di risposta' : (p.status().name() == 'ACCEPTED' ? 'Incarico attivo' : p.status())}"></span>
+<div class="g3-item-heading"><h3 th:text="${measureNames[p.requestId()]}">Misura</h3><span class="dashboard-status" data-opt-label th:attr="data-badge=${p.status().name()}" th:text="${p.status().name() == 'PENDING' ? 'In attesa di risposta' : (p.status().name() == 'ACCEPTED' ? 'Incarico attivo' : picusUi.label(p.status()))}"></span></div>
 <p class="g3-muted" th:text="|Pratica ${p.requestId()}|">
 </p>
-<p th:if="${p.reason().isPresent()}" th:text="${p.reason().get()}">
+<p th:if="${p.reason().isPresent()}" th:text="${picusUi.label(p.reason().get())}">
 </p>
-<div th:if="${p.status().name() == 'PENDING'}">
-<form class="g3-form" method="post" th:action="@{/opt/proposals/{id}/accept(id=${p.id()})}"><input type="hidden" name="version" th:value="${p.version()}"><button type="submit" class="primary-button">Accetta incarico</button>
-</form>
-<form class="g3-form" method="post" th:action="@{/opt/proposals/{id}/decline(id=${p.id()})}"><input type="hidden" name="version" th:value="${p.version()}">
-<label>Motivo del rifiuto<select name="reason" required><option value="">Seleziona motivo</option><option value="PROVIDER_UNAVAILABLE">Erogatore indisponibile</option><option value="SCHEDULE_NOT_COMPATIBLE">Orari incompatibili</option><option value="CANNOT_TAKE_ASSIGNMENT">Impossibile assumere l'incarico</option></select>
-</label><button class="g3-destructive-button" type="submit">Rifiuta proposta</button>
-</form>
+<div class="g3-proposal-actions" th:if="${p.status().name() == 'PENDING'}">
+  <button class="g3-destructive-button" type="button" th:attr="data-open-dialog=|opt-decline-${p.id()}|">Rifiuta proposta</button>
+  <form class="g3-form" method="post" th:action="@{/opt/proposals/{id}/accept(id=${p.id()})}"><input type="hidden" name="version" th:value="${p.version()}"><button type="submit" class="primary-button">Accetta incarico</button></form>
+  <dialog class="g3-modal g3-opt-decline-dialog" th:id="|opt-decline-${p.id()}|" th:attr="aria-labelledby=|opt-decline-title-${p.id()}|">
+    <form class="g3-form" method="post" th:action="@{/opt/proposals/{id}/decline(id=${p.id()})}">
+      <input type="hidden" name="version" th:value="${p.version()}">
+      <header class="g3-dialog-header"><h2 th:id="|opt-decline-title-${p.id()}|">Rifiutare la proposta?</h2><button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+      <div class="g3-dialog-body"><p class="g3-muted">Indica il motivo del rifiuto. Il Banco potrà cercare un altro erogatore.</p><label>Motivo del rifiuto<select name="reason" required><option value="">Seleziona motivo</option><option value="PROVIDER_UNAVAILABLE">Erogatore indisponibile</option><option value="SCHEDULE_NOT_COMPATIBLE">Orari incompatibili</option><option value="CANNOT_TAKE_ASSIGNMENT">Impossibile assumere l'incarico</option></select></label></div>
+      <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="g3-destructive-button">Conferma rifiuto</button></footer>
+    </form>
+  </dialog>
 </div>
 </article>
 </section>

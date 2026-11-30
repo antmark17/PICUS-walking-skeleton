@@ -13,24 +13,31 @@
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
 <section class="g3-operator-proposal-list" aria-labelledby="operator-proposals-title">
-<div class="g3-inbox-heading"><h2 id="operator-proposals-title">Proposte ricevute</h2><p class="g3-muted" th:if="${unavailable != true}" th:text="|${pendingProposalCount} proposte in attesa di risposta|"></p></div>
+<div class="g3-inbox-heading"><h2 id="operator-proposals-title">Elenco proposte</h2><p class="g3-muted" th:if="${unavailable != true}" th:text="|${pendingProposalCount} proposte in attesa di risposta|"></p></div>
 <p role="status" class="dashboard-notice" th:if="${unavailable == true}">Proposte personali temporaneamente non disponibili.</p>
 <div class="dashboard-panel g3-inbox-empty" th:if="${unavailable != true and #lists.isEmpty(proposals)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg><p><strong>Nessuna proposta ricevuta</strong></p><p class="g3-muted">Le proposte del Banco compariranno qui.</p></div>
 <article class="g3-operator-proposal" th:each="p : ${proposals}">
   <div class="g3-operator-proposal-body">
-    <div class="g3-item-heading"><p class="g3-muted" th:text="|Proposta ${p.id().toString().substring(0,8)}|">Proposta</p><span class="dashboard-status" data-g3-label th:attr="data-badge=${p.status().name()}" th:text="${p.status().name()}"></span></div>
+    <div class="g3-item-heading"><p class="g3-muted" th:text="|Proposta ${p.id().toString().substring(0,8)}|">Proposta</p><span class="dashboard-status" data-g3-label th:attr="data-badge=${p.status().name()}" th:text="${picusUi.label(p.status().name())}"></span></div>
     <h3 th:text="${measureNames[p.requestId()]}">Misura</h3>
 <p class="g3-muted" th:text="${p.provider().kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Incarico professionale'}"></p>
     <p class="g3-muted" th:text="|Richiesta ${p.requestId()}|">Richiesta</p>
-    <div><p class="g3-muted">Data proposta</p><time data-g3-date th:datetime="${p.createdAt()}" th:text="${p.createdAt()}"></time></div>
-    <p class="g3-muted" data-g3-label th:if="${p.reason().isPresent()}" th:text="${p.reason().get()}"></p>
+    <div><p class="g3-muted">Data proposta</p><time data-g3-date th:datetime="${p.createdAt()}" th:text="${picusUi.dateTime(p.createdAt())}"></time></div>
+    <p class="g3-muted" data-g3-label th:if="${p.reason().isPresent()}" th:text="${picusUi.label(p.reason().get())}"></p>
     <p class="dashboard-notice" th:if="${p.status().name() == 'ACCEPTED'}">Incarico accettato. Consulta gli appuntamenti per confermare la programmazione del Banco.</p>
     <th:block th:if="${p.status().name() == 'PENDING'}">
       <form class="g3-form" method="post" th:id="|accept-${p.id()}|" th:action="@{/operator/proposals/{id}/accept(id=${p.id()})}"><input type="hidden" name="version" th:value="${p.version()}"></form>
-      <form class="g3-form" method="post" th:id="|decline-${p.id()}|" th:action="@{/operator/proposals/{id}/decline(id=${p.id()})}"><input type="hidden" name="version" th:value="${p.version()}"><label>Motivo dell'eventuale rifiuto<select name="reason" data-decline-reason required><option value="">Seleziona motivo</option><option value="PROVIDER_UNAVAILABLE">Erogatore indisponibile</option><option value="SCHEDULE_NOT_COMPATIBLE">Orari incompatibili</option><option value="CANNOT_TAKE_ASSIGNMENT">Impossibile assumere l'incarico</option></select></label></form>
+      <dialog class="g3-modal g3-operator-decline-dialog" th:id="|operator-decline-${p.id()}|" th:attr="aria-labelledby=|operator-decline-title-${p.id()}|">
+    <form class="g3-form" method="post" th:action="@{/operator/proposals/{id}/decline(id=${p.id()})}">
+      <input type="hidden" name="version" th:value="${p.version()}">
+      <header class="g3-dialog-header"><h2 th:id="|operator-decline-title-${p.id()}|">Rifiutare la proposta?</h2><button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+      <div class="g3-dialog-body"><p class="g3-muted">Indica il motivo del rifiuto. Il Banco potrà cercare un altro erogatore.</p><label>Motivo del rifiuto<select name="reason" required><option value="">Seleziona motivo</option><option value="PROVIDER_UNAVAILABLE">Erogatore indisponibile</option><option value="SCHEDULE_NOT_COMPATIBLE">Orari incompatibili</option><option value="CANNOT_TAKE_ASSIGNMENT">Impossibile assumere l'incarico</option></select></label></div>
+      <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="g3-destructive-button">Conferma rifiuto</button></footer>
+    </form>
+  </dialog>
     </th:block>
   </div>
-  <footer class="g3-operator-proposal-footer" th:if="${p.status().name() == 'PENDING'}"><button class="secondary-button" type="submit" data-decline-submit th:attr="form=|decline-${p.id()}|"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>Rifiuta</button><button type="submit" class="primary-button" th:attr="form=|accept-${p.id()}|"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>Accetta incarico</button></footer>
+  <footer class="g3-operator-proposal-footer" th:if="${p.status().name() == 'PENDING'}"><button class="g3-destructive-button" type="button" th:attr="data-open-dialog=|operator-decline-${p.id()}|">Rifiuta proposta</button><button type="submit" class="primary-button" th:attr="form=|accept-${p.id()}|"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>Accetta incarico</button></footer>
 </article>
 </section>
 </div>

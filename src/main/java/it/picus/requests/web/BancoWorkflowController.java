@@ -3,7 +3,10 @@ package it.picus.requests.web;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.RequestStatus;
 import it.picus.matching.api.*;
-import it.picus.providers.api.DeliveryMode;
+import it.picus.providers.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
 import it.picus.territory.api.TerritoryUseCases;
 import it.picus.organizations.api.OrganizationLookup;
 import it.picus.operators.api.OperatorDirectory;
@@ -28,6 +31,8 @@ public class BancoWorkflowController {
     private final TerritoryUseCases territories;
     private final OrganizationLookup organizations;
     private final OperatorDirectory operators;
+    @Autowired private ProviderOfferUseCases optOffers;
+    @Autowired private ProfessionalOfferUseCases professionalOffers;
 
     public BancoWorkflowController(RequestReadUseCases reads, RequestLifecycleUseCases lifecycle,
             MatchingUseCases matching, ProposalUseCases proposals, AppointmentUseCases appointments,
@@ -68,7 +73,7 @@ public class BancoWorkflowController {
         String date = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy, HH:mm", Locale.ITALIAN)
                 .withZone(ZoneId.of("Europe/Rome")).format(request.createdAt());
         model.addAttribute("workflowTitle", "Richiesta " + requestId.substring(0, 8) + "…" + requestId.substring(32));
-        model.addAttribute("workflowSubtitle", organization + " · " + request.misuraRichiesta() + " · " + municipality + " · " + date);
+        model.addAttribute("workflowSubtitle", organization + " · " + request.misuraRichiesta() + " · " + new it.picus.web.PicusUi().municipality(municipality) + " · " + date);
         model.addAttribute("modes", DeliveryMode.values());
         model.addAttribute("remoteModes", List.of(DeliveryMode.REMOTE));
         model.addAttribute("changeTypes", AppointmentChangeType.values());
@@ -91,7 +96,48 @@ public class BancoWorkflowController {
             } catch (MatchingPreconditionException ex) { model.addAttribute("matchingUnavailable",true); }
         }
         model.addAttribute("providerNames",names);
+        var accepted = (ProposalView) model.asMap().get("accepted");
+        if (accepted != null) {
+            var slots = new ArrayList<String>();
+            var exceptions = new ArrayList<String>();
+            var modesAvailable = new ArrayList<DeliveryMode>();
+            declaredOffer(accepted).ifPresent(o -> availabilityRows(o.availability().weekly(),
+                    o.availability().exceptions(), o.modes(), slots, exceptions, modesAvailable));
+            model.addAttribute("declaredSlots", slots);
+            model.addAttribute("declaredExceptions", exceptions);
+            model.addAttribute("declaredModes", modesAvailable.stream().map(m -> m == DeliveryMode.IN_PERSON ? "In presenza" : "Da remoto").toList());
+        }
         return "banco/workflow";
+    }
+    private record DeclaredOffer(DeclaredAvailability availability, Set<DeliveryMode> modes) {}
+
+    private Optional<DeclaredOffer> declaredOffer(ProposalView accepted) {
+        if (accepted.provider().kind() == ProviderKind.OPT) {
+            return optOffers.listForBanco().stream()
+                    .filter(o -> o.id().equals(accepted.offerId()) && o.organizationId().equals(accepted.provider().id()) && o.eligible())
+                    .findFirst().map(o -> new DeclaredOffer(new DeclaredAvailability(o.availability(), o.unavailability()), o.modes()));
+        }
+        return professionalOffers.listForBanco().stream()
+                .filter(o -> o.id().equals(accepted.offerId()) && o.operatorId().equals(accepted.provider().id())
+                        && o.kind() == accepted.provider().kind() && o.eligible())
+                .findFirst().map(o -> new DeclaredOffer(new DeclaredAvailability(o.availability(), o.unavailability()), o.modes()));
+    }
+
+    // Only read the current accepted assignment, never lock the calendar or execute a second command.
+    private Optional<DeclaredOffer> currentDeclaredOffer(UUID requestId) {
+        return lifecycle.getForBanco(requestId).expectation().proposal()
+                .map(p -> proposals.getProposal(p.id()))
+                .filter(p -> p.requestId().equals(requestId) && p.status() == ProposalStatus.ACCEPTED)
+                .flatMap(this::declaredOffer);
+    }
+
+    private static void availabilityRows(List<WeeklyAvailability> weekly, List<UnavailabilityPeriod> unavailable,
+            Set<DeliveryMode> modes, List<String> slots, List<String> exceptions, List<DeliveryMode> modeRows) {
+        var time = DateTimeFormatter.ofPattern("HH:mm");
+        var date = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        weekly.forEach(w -> slots.add(w.day().getDisplayName(TextStyle.FULL, Locale.ITALIAN) + " · " + w.start().format(time) + "–" + w.end().format(time)));
+        unavailable.forEach(u -> exceptions.add(u.from().format(date) + " – " + u.to().format(date)));
+        modeRows.addAll(modes);
     }
     public record CandidateGroup(String label, List<ProviderCandidateDto> rows) {}
     private String name(ProviderKey key) {
@@ -135,12 +181,12 @@ public class BancoWorkflowController {
     @PostMapping("/requests/{id}/workflow/appointment")
     public String schedule(@PathVariable UUID id,@RequestParam UUID assignmentId,
             @ModelAttribute AppointmentForm form, RedirectAttributes flash) {
-        return action(id,flash,()->warnings(appointments.create(id,new CreateAppointmentCommand(assignmentId,form.details())),flash));
+        return appointmentAction(id,flash,"create-"+assignmentId,form,()->warnings(appointments.create(id,new CreateAppointmentCommand(assignmentId,form.details())),flash));
     }
     @PostMapping("/requests/{id}/workflow/edit-appointment")
     public String edit(@PathVariable UUID id,@RequestParam UUID appointmentId,@RequestParam long version,
             @ModelAttribute AppointmentForm form,RedirectAttributes flash) {
-        return action(id,flash,()->{checkAppointment(id,appointmentId); warnings(appointments.updateDetails(appointmentId,version,form.details()),flash);});
+        return appointmentAction(id,flash,"edit-"+appointmentId+"-"+version,form,()->{checkAppointment(id,appointmentId); warnings(appointments.updateDetails(appointmentId,version,form.details()),flash);});
     }
     @PostMapping("/requests/{id}/workflow/publish")
     public String publish(@PathVariable UUID id,@RequestParam UUID appointmentId,@RequestParam long version,RedirectAttributes flash) {
@@ -154,7 +200,7 @@ public class BancoWorkflowController {
     @PostMapping("/requests/{id}/workflow/revise-change")
     public String revise(@PathVariable UUID id,@RequestParam UUID changeId,@RequestParam long changeVersion,
             @RequestParam UUID appointmentId,@RequestParam long appointmentVersion,@ModelAttribute AppointmentForm form,RedirectAttributes flash) {
-        return action(id,flash,()->{checkChange(id,changeId,appointmentId);warnings(appointments.reviseForChange(changeId,changeVersion,appointmentVersion,form.details()),flash);});
+        return appointmentAction(id,flash,"revise-"+changeId+"-"+changeVersion+"-"+appointmentVersion,form,()->{checkChange(id,changeId,appointmentId);warnings(appointments.reviseForChange(changeId,changeVersion,appointmentVersion,form.details()),flash);});
     }
     @PostMapping("/requests/{id}/workflow/dismiss")
     public String dismiss(@PathVariable UUID id,@RequestParam UUID changeId,@RequestParam UUID appointmentId,@RequestParam long version,
@@ -206,6 +252,20 @@ public class BancoWorkflowController {
     private static void warnings(AppointmentResult result,RedirectAttributes flash) {
         if(!result.warnings().isEmpty()) flash.addFlashAttribute("appointmentWarnings",result.warnings().stream().map(w->w.code().name()).toList());
     }
+    private String appointmentAction(UUID id, RedirectAttributes flash, String target, AppointmentForm form, Runnable work) {
+        return action(id, flash, () -> {
+            try { work.run(); }
+            catch (IllegalArgumentException | DateTimeException ex) {
+                flash.addFlashAttribute("appointmentFormTarget", target);
+                flash.addFlashAttribute("appointmentFormValues", form);
+                var offer = currentDeclaredOffer(id);
+                var errors = form.errors(ex, offer.map(DeclaredOffer::availability).orElse(null),
+                        offer.map(DeclaredOffer::modes).orElse(Set.of()));
+                flash.addFlashAttribute("appointmentFieldErrors", errors);
+                throw ex;
+            }
+        });
+    }
     private String action(UUID id,RedirectAttributes flash,Runnable work) {
         try { work.run(); flash.addFlashAttribute("workflowSuccess","Operazione completata."); }
         catch(ProposalIntegrationException|AppointmentIntegrationException|LifecycleIntegrationException ex) {
@@ -220,12 +280,90 @@ public class BancoWorkflowController {
     @ExceptionHandler({AppointmentNotFoundException.class, ProposalNotFoundException.class})
     @ResponseStatus(org.springframework.http.HttpStatus.NOT_FOUND)
     public void missing() {}
-    public record AppointmentForm(String date,String startTime,String endTime,DeliveryMode mode,String municipalityCode,
+    public record AppointmentForm(String date,String startTime,String endTime,String mode,String municipalityCode,
             String venue,String contactName,String contactPhone,String videoUrl) {
         AppointmentDetails details() {
-            if(date==null || startTime==null) throw new IllegalArgumentException("Data e ora obbligatorie");
-            return new AppointmentDetails(LocalDate.parse(date),LocalTime.parse(startTime),
-                    endTime==null || endTime.isBlank()?null:LocalTime.parse(endTime),mode,municipalityCode,venue,contactName,contactPhone,videoUrl);
+            return new AppointmentDetails(LocalDate.parse(date == null ? "" : date), LocalTime.parse(startTime == null ? "" : startTime),
+                    endTime==null || endTime.isBlank()?null:LocalTime.parse(endTime), DeliveryMode.valueOf(mode == null ? "" : mode), municipalityCode,venue,contactName,contactPhone,videoUrl);
+        }
+        Map<String,String> errors(RuntimeException failure, DeclaredAvailability availability, Set<DeliveryMode> offeredModes) {
+            Map<String,String> result = new LinkedHashMap<>();
+            LocalDate day = null;
+            try { day = LocalDate.parse(date == null ? "" : date); } catch (DateTimeException ex) { result.put("date", "Inserisci una data valida."); }
+            LocalTime start = null, end = null;
+            try { start = LocalTime.parse(startTime == null ? "" : startTime); } catch (DateTimeException ex) { result.put("startTime", "Inserisci un orario iniziale valido."); }
+            if (endTime != null && !endTime.isBlank()) {
+                try { end = LocalTime.parse(endTime); } catch (DateTimeException ex) { result.put("endTime", "Inserisci un orario finale valido."); }
+                if (start != null && end != null && !end.isAfter(start)) result.put("endTime", "L’ora finale deve essere successiva all’inizio.");
+            }
+            if (!"IN_PERSON".equals(mode) && !"REMOTE".equals(mode)) result.put("mode", "Seleziona una modalità valida.");
+            if ("IN_PERSON".equals(mode)) {
+                required(result,"municipalityCode",municipalityCode,32,"Comune");
+                required(result,"venue",venue,255,"Luogo");
+                required(result,"contactName",contactName,120,"Referente professionale");
+                required(result,"contactPhone",contactPhone,32,"Telefono professionale");
+                if (contactPhone != null && !contactPhone.isBlank()) {
+                    String phone = contactPhone.strip(); long digits = phone.chars().filter(Character::isDigit).count();
+                    if (!phone.matches("\\+?[0-9][0-9 ()-]*") || digits < 7 || digits > 15) result.put("contactPhone", "Inserisci un telefono valido (7–15 cifre).");
+                }
+            } else if ("REMOTE".equals(mode)) {
+                required(result,"videoUrl",videoUrl,2048,"Link HTTPS");
+                if (!result.containsKey("videoUrl")) {
+                    try { var uri = java.net.URI.create(videoUrl.strip()); if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost()==null || uri.getUserInfo()!=null || uri.getPort()==0 || uri.getPort()>65535) throw new IllegalArgumentException(); }
+                    catch (IllegalArgumentException ex) { result.put("videoUrl", "Inserisci un link HTTPS valido."); }
+                }
+            }
+            // Check independent fields even if AppointmentDetails rejected an earlier field (e.g. phone).
+            if (availability != null) {
+                if (!result.containsKey("mode") && !offeredModes.contains(DeliveryMode.valueOf(mode))) {
+                    result.put("mode", "Modalità non dichiarata dall’erogatore.");
+                }
+                var daySlots = day == null ? List.<WeeklyAvailability>of() : slotsOn(availability, day.getDayOfWeek());
+                if (day != null && daySlots.isEmpty()) result.put("date", "L’erogatore non è disponibile in questo giorno.");
+                // If the day is invalid, still check times against the declared weekly intervals.
+                var slots = daySlots.isEmpty() ? availability.weekly() : daySlots;
+                boolean startCovered = start != null && coversTime(slots, start, false);
+                if (start != null && (!startCovered || (day != null && !daySlots.isEmpty()
+                        && !availability.coversStart(day.atTime(start))))) {
+                    result.putIfAbsent("startTime", "Scegli un orario iniziale nella disponibilità dell’erogatore.");
+                    startCovered = false;
+                }
+                if (end != null && !result.containsKey("endTime")) {
+                    boolean endCovered = coversTime(slots, end, true);
+                    if (startCovered && start != null && end.isAfter(start)) {
+                        if (day != null && !daySlots.isEmpty()) {
+                            endCovered = availability.covers(day.atTime(start), day.atTime(end));
+                        } else {
+                            endCovered = coversInterval(slots, start, end);
+                        }
+                    }
+                    if (!endCovered) result.put("endTime", "L’intero intervallo deve rientrare nella disponibilità.");
+                }
+            }
+            String message = Objects.toString(failure.getMessage(), "");
+            if (message.equals("Appuntamento fuori dalla disponibilita dichiarata") && availability == null) {
+                result.putIfAbsent("date", "Controlla il giorno e le eventuali indisponibilità.");
+                result.putIfAbsent("startTime", "Scegli una fascia dichiarata dall’erogatore.");
+                if (end != null) result.putIfAbsent("endTime", "L’intero intervallo deve rientrare nella disponibilità.");
+            } else if (message.equals("Comune appuntamento non registrato")) result.putIfAbsent("municipalityCode", "Seleziona un comune registrato.");
+            else if (message.equals("Modalita non dichiarata dall'erogatore")) result.putIfAbsent("mode", "Modalità non dichiarata dall’erogatore.");
+            if (result.isEmpty()) result.put("form", "Controlla i dettagli dell’appuntamento; nessuna modifica è stata salvata.");
+            return result;
+        }
+        private static List<WeeklyAvailability> slotsOn(DeclaredAvailability availability, DayOfWeek day) {
+            return availability.weekly().stream().filter(slot -> slot.day() == day).toList();
+        }
+        private static boolean coversTime(List<WeeklyAvailability> slots, LocalTime time, boolean end) {
+            return slots.stream().anyMatch(slot -> end
+                    ? time.isAfter(slot.start()) && !time.isAfter(slot.end())
+                    : !time.isBefore(slot.start()) && time.isBefore(slot.end()));
+        }
+        private static boolean coversInterval(List<WeeklyAvailability> slots, LocalTime start, LocalTime end) {
+            return slots.stream().anyMatch(slot -> !start.isBefore(slot.start()) && !end.isAfter(slot.end()));
+        }
+        private static void required(Map<String,String> errors,String key,String value,int max,String label) {
+            if (value == null || value.isBlank()) errors.put(key,label+": campo obbligatorio.");
+            else if (value.strip().length()>max) errors.put(key,label+": massimo "+max+" caratteri.");
         }
     }
 }

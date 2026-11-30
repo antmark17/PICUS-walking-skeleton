@@ -17,17 +17,17 @@
 <p class="g3-muted">Appuntamenti pubblicati dal Banco, incluso lo storico.</p>
 <p class="g3-empty" data-opt-empty th:hidden="${not #lists.isEmpty(published)}">Nessun appuntamento pubblicato.</p>
 <article class="g3-opt-appointment" th:each="a : ${published}" th:attr="data-opt-appointment=${a.status().name()}">
-<div th:replace="~{fragments/opt-appointment :: details(${a})}">
+<div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
 </div><a class="secondary-button" th:href="@{/opt/requests/{id}(id=${a.requestId()})}">Dettaglio richiesta</a>
-<div th:replace="~{fragments/opt-appointment :: requesterSignal(${a})}"></div>
-<div th:each="c : ${changes[a.id()]}"><span th:text="|${c.type()} · ${c.reason()} · ${c.status()}|"></span></div>
+<th:block th:if="${a.status().name() == 'PUBLISHED'}"><div th:replace="~{fragments/opt-appointment :: requesterSignal(${a})}"></div></th:block>
+<div th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span></div>
 </article>
 </section>
 <section class="dashboard-panel" data-opt-appointment-group>
 <h2>Come erogatrice</h2>
 <p class="g3-empty" data-opt-empty th:hidden="${not #lists.isEmpty(assigned)}">Nessun appuntamento assegnato.</p>
 <article class="g3-opt-appointment" th:each="a : ${assigned}" th:attr="data-opt-appointment=${a.status().name()}">
-<div th:replace="~{fragments/opt-appointment :: details(${a})}">
+<div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
 </div>
 <form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/opt/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
 </form>
@@ -39,7 +39,7 @@
 </label><button class="secondary-button">Invia segnalazione al Banco</button>
 </form>
 </details>
-<div th:each="c : ${changes[a.id()]}"><span th:text="|${c.type()} · ${c.reason()} · ${c.status()}|"></span>
+<div th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span>
 </div>
 </article>
 </section>

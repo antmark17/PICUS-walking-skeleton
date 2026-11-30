@@ -101,3 +101,92 @@
  .picus-app .g3-professional-actions{flex-direction:column;align-items:stretch;margin:0}
  .picus-app .g3-professional-actions button{width:100%;height:auto;min-height:32px;white-space:normal}
 }
+
+/* V31 — appointment form feedback and declared availability. */
+.picus-app .g3-form [aria-invalid="true"]{border-color:var(--destructive);}
+.picus-app .g3-form .field-error{color:var(--destructive);font-size:13px;font-weight:400;line-height:1.45;}
+.picus-app .g3-declared-availability{display:grid;gap:8px;margin-bottom:12px;}
+.picus-app .g3-declared-availability ul{margin:0;padding-inline-start:20px;}
+.picus-app .g3-declared-availability :is(h3,p){margin:0;}
+
+.picus-app .g3-operator-dashboard .dashboard-list li:has(>.g3-recent-link){padding:0;display:block;}
+.picus-app .g3-operator-dashboard .g3-recent-link{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px;color:inherit;text-decoration:none;border-radius:inherit;}
+.picus-app .g3-operator-dashboard .g3-recent-link:focus-visible{outline:2px solid var(--ring);outline-offset:2px;}
+
+/* V31.1 — keep captions and controls aligned independently of error height. */
+.picus-app .g3-schedule-panel .g3-declared-availability{margin-bottom:0;padding-bottom:0;}
+.picus-app .g3-form .g3-appointment-fields{align-items:start;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));min-inline-size:0;}
+.picus-app .g3-form .g3-appointment-field{align-self:start;align-content:start;min-width:0;gap:6px;grid-template-rows:auto auto auto;}
+.picus-app .g3-form .g3-appointment-field .g3-field-caption{font:500 14px/20px var(--font);}
+.picus-app .g3-form .g3-appointment-field :is(input,select){min-width:0;margin:0;align-self:start;}
+.picus-app .g3-form .g3-appointment-fields .g3-appointment-field :is(input,select)[aria-invalid="true"]{border-color:var(--destructive);}
+.picus-app .g3-form .g3-appointment-fields .g3-appointment-field :is(input,select)[aria-invalid="true"]:focus-visible{box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive) 20%,transparent);}
+.picus-app .g3-form .g3-appointment-field .field-error{display:block;margin:0;overflow-wrap:anywhere;font-size:12px;line-height:18px;}
+.picus-app .g3-form .g3-appointment-feedback{border:1px solid color-mix(in oklch,var(--destructive) 35%,transparent);background:color-mix(in oklch,var(--destructive) 7%,var(--background));color:var(--foreground);border-radius:8px;padding:10px 12px;font-size:13px;line-height:19px;}
+@supports(grid-template-rows:subgrid){
+ .picus-app .g3-form .g3-appointment-field{grid-row:span 3;grid-template-rows:subgrid;row-gap:6px;align-self:stretch;}
+ .picus-app .g3-form .g3-appointment-fields{row-gap:6px;}
+}
+@media(max-width:639px){
+ .picus-app .g3-form .g3-appointment-fields{grid-template-columns:minmax(0,1fr);row-gap:12px;}
+ .picus-app .g3-form .g3-appointment-field{grid-row:auto;grid-template-rows:auto auto auto;align-self:start;}
+}
+
+/* V33 — common request table density, action hierarchy and compact offer cards. */
+.picus-app .g3-requests-v7 .g3-requests-panel{min-width:0;}
+.picus-app .g3-requests-v7 .g3-requests-panel .table-wrap{max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+.picus-app .g3-requests-v7 :is(.banco-table,.g3-opt-requests-table){width:100%;table-layout:auto;border-collapse:collapse;}
+.picus-app .g3-requests-v7 .banco-table{min-width:800px;}
+.picus-app .g3-requests-v7 .g3-opt-requests-table{min-width:680px;}
+.picus-app .g3-requests-v7 :is(.banco-table,.g3-opt-requests-table) :is(th,td){padding:10px 12px;line-height:20px;vertical-align:middle;}
+.picus-app .g3-requests-v7 :is(.banco-table,.g3-opt-requests-table) th{background:var(--muted);font-weight:500;white-space:nowrap;}
+.picus-app .g3-requests-v7 :is(.banco-table,.g3-opt-requests-table) tbody td:first-child{white-space:nowrap;}
+.picus-app .g3-requests-v7 :is(.banco-table,.g3-opt-requests-table) :is(td,th):last-child{text-align:right;white-space:nowrap;}
+.picus-app .g3-requests-v7 :is(.banco-table,.g3-opt-requests-table) :is(.dashboard-status,.status-pill){max-width:100%;white-space:normal;text-align:center;padding-block:2px;}
+.picus-app .g3-requests-v7 :is(.banco-table,.g3-opt-requests-table) :is(.action-detail,.secondary-button){min-height:32px;}
+.picus-app .g3-requests-v7 .banco-table .date-cell{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.picus-app .g3-requests-v7 .g3-opt-requests-table td:nth-child(4){font-variant-numeric:tabular-nums;white-space:nowrap;}
+.picus-app .g3-requests-v7 :is(.banco-table,.g3-opt-requests-table) .id-code{font-variant-numeric:tabular-nums;}
+/* Destructive controls remain distinguishable in either theme. */
+.picus-app .g3-destructive-button{border:1px solid color-mix(in oklch,var(--destructive) 25%,var(--border));}
+.picus-app .g3-workflow-v11 .g3-decision-panel{padding:16px;border:1px solid var(--border);border-radius:var(--g3-card-radius);background:var(--card);}
+.picus-app .g3-workflow-v11 .g3-decision-panel .g3-decision-title{display:block;}
+.picus-app .g3-workflow-v11 .g3-critical-disclosure{min-width:0;border-top:1px solid var(--border);padding-top:12px;}
+.picus-app .g3-workflow-v11 .g3-critical-disclosure summary{cursor:pointer;font-weight:500;color:var(--destructive);}
+.picus-app .g3-workflow-v11 .g3-critical-disclosure[open] .g3-final-decision{margin-top:12px;}
+.picus-app .g3-workflow-v11 .g3-critical-disclosure .g3-destructive-button{width:auto;justify-self:start;align-self:flex-start;}
+/* Same compact action patterns for OPT and personal accounts. */
+.picus-app .g3-opt-inbox .g3-item-heading{align-items:flex-start;}
+.picus-app .g3-opt-inbox .g3-item-heading .dashboard-status{flex:none;}
+.picus-app .g3-operator-inbox .g3-operator-decline-dialog{width:min(480px,calc(100% - 32px));max-height:calc(100dvh - 32px);}
+.picus-app .g3-operator-inbox .g3-operator-decline-dialog .g3-form{margin:0;gap:0;max-width:none;}
+.picus-app .g3-operator-inbox .g3-operator-decline-dialog .g3-dialog-footer{flex-wrap:wrap;}
+.picus-app .g3-operator-inbox .g3-operator-decline-dialog .g3-dialog-body>p{margin:0;}
+/* Avoid oversized navigation links and tall availability lists in OPT. */
+.picus-app .g3-opt-page .g3-opt-offer-editor .g3-offer-back{align-self:flex-start;margin:0;}
+.picus-app .g3-opt-page .g3-opt-offer-editor .g3-form{gap:16px;}
+.picus-app .g3-opt-page .g3-opt-offer-editor .g3-form.g3-offer-suspend{padding-top:16px;border-top:1px solid var(--border);}
+.picus-app .g3-opt-page .g3-opt-offer-editor fieldset[data-rows]>.g3-fields{align-items:end;}
+.picus-app .g3-opt-page .g3-opt-offer-card{padding:16px;gap:8px;}
+.picus-app .g3-opt-page .g3-opt-offer-card .g3-item-heading{align-items:flex-start;}
+.picus-app .g3-opt-page .g3-opt-offer-card h3{font:600 16px/22px var(--font);}
+.picus-app .g3-opt-page .g3-offer-slots{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:4px 0;}
+.picus-app .g3-opt-page .g3-offer-slots li{padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius);font:400 12px/18px var(--font);font-variant-numeric:tabular-nums;}
+.picus-app .g3-opt-page .g3-offer-card-actions{display:flex;justify-content:flex-end;}
+@media(min-width:768px){
+ .picus-app .g3-opt-page .g3-opt-offer-editor fieldset.g3-weekly-fields[data-rows]>.g3-fields{grid-template-columns:repeat(3,minmax(0,1fr));}
+ .picus-app .g3-opt-page .g3-opt-offer-editor fieldset.g3-exception-fields[data-rows]>.g3-fields{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(min-width:1280px){
+ .picus-app .g3-opt-page .g3-opt-offer-editor fieldset.g3-weekly-fields[data-rows]>.g3-fields{grid-template-columns:repeat(3,minmax(0,1fr)) auto;}
+ .picus-app .g3-opt-page .g3-opt-offer-editor fieldset.g3-exception-fields[data-rows]>.g3-fields{grid-template-columns:repeat(2,minmax(0,1fr)) auto;}
+}
+@media(max-width:767px){
+ .picus-app .g3-requests-v7 .g3-requests-panel .table-wrap{border:0;}
+ .picus-app .g3-opt-page .g3-opt-offer-editor fieldset[data-rows]>.g3-fields{grid-template-columns:minmax(0,1fr);}
+ .picus-app .g3-opt-page .g3-offer-card-actions{justify-content:flex-start;}
+}
+@media(max-width:479px){
+ .picus-app .g3-operator-inbox .g3-operator-proposal-footer{justify-content:flex-start;}
+ .picus-app .g3-opt-page .g3-offer-card-actions a{width:100%;}
+}

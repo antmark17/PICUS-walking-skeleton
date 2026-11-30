@@ -43,3 +43,35 @@
  .picus-app .g3-provider-actions{flex-direction:column;align-items:stretch;margin:0}
  .picus-app .g3-provider-actions form,.picus-app .g3-provider-actions button{width:100%;min-width:0;white-space:normal;height:auto;min-height:32px}
 }
+
+
+/* V32.2 — compact availability and territory administration. */
+.picus-app .g3-match-table .g3-availability-cell{width:24%;min-width:170px}
+.picus-app .g3-match-table tbody td{vertical-align:top}
+.picus-app .g3-availability-block{display:grid;gap:4px;min-width:0}
+.picus-app .g3-availability-mode{font:500 13px/18px var(--font);overflow-wrap:anywhere}
+.picus-app .g3-availability-details{min-width:0;font:400 12px/18px var(--font)}
+.picus-app .g3-availability-details summary{cursor:pointer;color:var(--muted-foreground)}
+.picus-app .g3-availability-details summary small{display:block;margin-inline-start:12px;color:var(--muted-foreground)}
+.picus-app .g3-availability-details[open] .g3-availability-slots{margin-top:8px}
+.picus-app .g3-availability-slots{display:grid;gap:4px;min-width:0}
+.picus-app .g3-availability-slot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;font:400 12px/18px var(--font);color:var(--muted-foreground)}
+.picus-app .g3-availability-slot strong{font:500 12px/18px var(--font);font-variant-numeric:tabular-nums;color:var(--foreground);white-space:nowrap}
+.picus-app .g3-availability-slot--muted{overflow-wrap:anywhere;border-top:1px dashed var(--border);padding-top:4px}
+.picus-app .g3-org-shell{display:flex;flex-direction:column;gap:16px}
+.picus-app .g3-org-section-head{display:grid;gap:4px}
+.picus-app .g3-org-section-head :is(h2,p){margin:0}
+.picus-app .g3-org-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.picus-app .g3-org-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;min-width:0}
+.picus-app .g3-org-grid .g3-org-split{grid-template-columns:minmax(0,1fr)}
+.picus-app .g3-org-list{display:grid;gap:0;align-content:start;border:1px solid var(--border);border-radius:var(--radius);min-width:0;overflow:hidden}
+.picus-app .g3-org-shell .g3-org-list .g3-list-row{margin:0;border:0;border-radius:0;padding:10px 12px;min-height:0}
+.picus-app .g3-org-list .g3-list-row + .g3-list-row{border-top:1px solid var(--border)}
+.picus-app .g3-org-list .g3-row-copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.picus-app .g3-org-form{padding:12px;border:1px solid var(--border);border-radius:var(--radius);background:color-mix(in oklch,var(--muted) 30%,transparent);min-width:0;max-width:none}
+.picus-app .g3-org-form h3{margin:0;font:500 14px/20px var(--font)}
+.picus-app .g3-org-shell .g3-org-territory-fields{grid-template-columns:minmax(0,1fr)}
+.picus-app .g3-org-shell .g3-org-form .g3-fields{grid-template-columns:minmax(0,1fr)}
+.picus-app .g3-org-inline-actions{justify-content:flex-start}
+.picus-app .g3-org-shell .g3-form :is(input,select,.g3-select){min-width:0}
+@media(max-width:1023px){.picus-app .g3-org-grid,.picus-app .g3-org-split{grid-template-columns:minmax(0,1fr)}}
