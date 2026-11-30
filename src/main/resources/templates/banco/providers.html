@@ -13,13 +13,13 @@
       </nav>
       <th:block th:replace="~{fragments/banco-forms :: feedback}"/>
       <section class="dashboard-panel g3-provider-panel">
-        <div><h2>Offerte dichiarate dalle OPT</h2><p class="g3-muted">Consulta le disponibilità e gestisci l'approvazione delle offerte.</p></div>
+        <div class="dashboard-heading"><div><h2>Offerte dichiarate dalle OPT</h2><p class="g3-muted">Consulta le disponibilità e gestisci l'approvazione delle offerte.</p></div></div>
         <p class="g3-empty g3-muted" th:if="${#lists.isEmpty(offers)}">Nessuna offerta registrata.</p>
         <article class="g3-provider-card" th:each="o : ${offers}">
           <div class="g3-provider-head">
             <div class="g3-provider-name">
-              <h3 th:text="${orgNames.get(o.organizationId)}">OPT</h3>
-              <p class="g3-muted" th:text="${measureNames.get(o.measureId)}">Misura</p>
+              <h3 th:text="${measureNames.get(o.measureId)}">Misura</h3>
+              <p class="g3-muted" th:text="${orgNames.get(o.organizationId)}">OPT</p>
             </div>
             <span class="dashboard-status" th:attr="data-badge=${o.status.name()}" th:switch="${o.status.name()}">
               <span th:case="'PENDING_APPROVAL'">In attesa di approvazione</span>
@@ -33,68 +33,18 @@
             <div><dt>Modalità</dt><dd><span th:each="m,s : ${o.modes}" th:text="|${m.name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}${s.last ? '' : ' · '}|"></span></dd></div>
             <div th:if="${o.venue.isPresent()}"><dt>Sede</dt><dd th:text="${o.venue.get()}"></dd></div>
           </dl>
-          <div class="g3-provider-availability">
-            <h4>Disponibilità settimanale</h4>
-            <p class="g3-muted" th:if="${#lists.isEmpty(o.availability)}">Nessun intervallo dichiarato.</p>
-            <ul class="g3-provider-slots" th:unless="${#lists.isEmpty(o.availability)}">
-              <li th:each="w : ${o.availability}">
-                <span th:text="${w.day.name() == 'MONDAY' ? 'Lunedì' : w.day.name() == 'TUESDAY' ? 'Martedì' : w.day.name() == 'WEDNESDAY' ? 'Mercoledì' : w.day.name() == 'THURSDAY' ? 'Giovedì' : w.day.name() == 'FRIDAY' ? 'Venerdì' : w.day.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></span>
-                <span class="g3-provider-time" th:text="|${picusUi.time(w.start)} – ${picusUi.time(w.end)}|"></span>
-              </li>
-            </ul>
-            <div th:unless="${#lists.isEmpty(o.unavailability)}" class="g3-provider-exceptions">
-              <h4>Eccezioni di indisponibilità</h4>
-              <ul class="g3-provider-slots"><li th:each="u : ${o.unavailability}" th:text="|${#temporals.format(u.from,'dd/MM/yyyy HH:mm')} – ${#temporals.format(u.to,'dd/MM/yyyy HH:mm')}|"></li></ul>
-            </div>
-          </div>
-          <footer class="g3-provider-footer">
-            <div class="g3-provider-actions" th:if="${o.status.name() != 'SUSPENDED'}">
-              <button type="button" class="secondary-button" th:attr="data-open-dialog=|provider-suspend-${o.id}|">Sospendi offerta</button>
-              <button type="button" class="g3-destructive-button" th:if="${o.status.name() == 'PENDING_APPROVAL'}" th:attr="data-open-dialog=|provider-reject-${o.id}|">Rifiuta offerta</button>
-              <form method="post" th:action="@{/banco/providers/{id}/decision(id=${o.id})}" th:if="${o.status.name() == 'PENDING_APPROVAL'}">
-                <th:block th:replace="~{fragments/banco-forms :: csrf}"/>
-                <input type="hidden" name="version" th:value="${o.version}">
-                <input type="hidden" name="operation" value="approve">
-                <button type="submit" class="primary-button">Approva</button>
-              </form>
+          <th:block th:replace="~{fragments/offer-availability :: availability(${o.availability()},${o.unavailability()})}"/>
+          <footer class="g3-provider-footer" th:if="${o.status.name() == 'PENDING_APPROVAL' or o.status.name() == 'APPROVED'}">
+            <div class="g3-provider-actions">
+              <button type="button" class="secondary-button g3-warning-button" th:if="${o.status.name() == 'APPROVED'}" th:attr="data-open-dialog=${'provider-' + o.id() + '-suspend'}">Sospendi offerta</button>
+              <button type="button" class="g3-destructive-button" th:if="${o.status.name() == 'PENDING_APPROVAL'}" th:attr="data-open-dialog=${'provider-' + o.id() + '-reject'}">Rifiuta offerta</button>
+              <button type="button" class="primary-button" th:if="${o.status.name() == 'PENDING_APPROVAL'}" th:attr="data-open-dialog=${'provider-' + o.id() + '-approve'}">Approva</button>
             </div>
           </footer>
         </article>
       </section>
     </div>
-    <th:block th:each="o : ${offers}">
-      <dialog class="g3-modal" th:if="${o.status.name() == 'PENDING_APPROVAL'}" th:id="|provider-reject-${o.id}|" th:attr="aria-labelledby=|provider-reject-title-${o.id}|">
-        <form method="post" class="g3-form" th:action="@{/banco/providers/{id}/decision(id=${o.id})}">
-          <th:block th:replace="~{fragments/banco-forms :: csrf}"/>
-          <input type="hidden" name="version" th:value="${o.version}">
-          <input type="hidden" name="operation" value="reject">
-          <header class="g3-dialog-header">
-            <h2 th:id="|provider-reject-title-${o.id}|">Rifiuta offerta</h2>
-            <p class="g3-muted" th:text="|${orgNames.get(o.organizationId)} · ${measureNames.get(o.measureId)}|"></p>
-            <button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-          </header>
-          <div class="g3-dialog-body">
-            <p class="g3-muted">L'offerta rifiutata non sarà utilizzabile nella ricerca degli erogatori.</p>
-            <label>Motivo del rifiuto<select name="reason" required><option value="">Seleziona motivo</option><option value="DETAILS_TO_REVIEW">Dati da rivedere</option><option value="CAPACITY_NOT_CONFIRMED">Capacità non confermata</option></select></label>
-          </div>
-          <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="g3-destructive-button">Conferma rifiuto</button></footer>
-        </form>
-      </dialog>
-      <dialog class="g3-modal" th:if="${o.status.name() != 'SUSPENDED'}" th:id="|provider-suspend-${o.id}|" th:attr="aria-labelledby=|provider-suspend-title-${o.id}|">
-        <form method="post" class="g3-form" th:action="@{/banco/providers/{id}/decision(id=${o.id})}">
-          <th:block th:replace="~{fragments/banco-forms :: csrf}"/>
-          <input type="hidden" name="version" th:value="${o.version}">
-          <input type="hidden" name="operation" value="suspend">
-          <header class="g3-dialog-header">
-            <h2 th:id="|provider-suspend-title-${o.id}|">Sospendi offerta</h2>
-            <p class="g3-muted" th:text="|${orgNames.get(o.organizationId)} · ${measureNames.get(o.measureId)}|"></p>
-            <button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-          </header>
-          <div class="g3-dialog-body"><p class="g3-muted">La sospensione esclude l'offerta dalla ricerca degli erogatori. Vuoi procedere?</p></div>
-          <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="g3-destructive-button">Conferma sospensione</button></footer>
-        </form>
-      </dialog>
-    </th:block>
+    <th:block th:each="o : ${offers}"><th:block th:replace="~{fragments/offer-decisions :: decisions(${o},true,'/banco/providers',${orgNames.get(o.organizationId()) + ' · ' + measureNames.get(o.measureId())},${'provider-' + o.id()})}"/></th:block>
   </div>
 </main>
 </body>

@@ -14,6 +14,26 @@
   window.PicusMotion={closeDialog};
   const svg=d=>{const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('aria-hidden','true');el.setAttribute('fill','none');el.setAttribute('stroke','currentColor');el.setAttribute('stroke-width','2');el.setAttribute('stroke-linecap','round');el.setAttribute('stroke-linejoin','round');const p=document.createElementNS(el.namespaceURI,'path');p.setAttribute('d',d);el.append(p);return el;};
   window.addEventListener('load',()=>{
+    document.querySelectorAll('[data-proposal-inbox]').forEach(inbox=>{
+      const filters=inbox.querySelector('[data-proposal-filters]');
+      const cards=[...inbox.querySelectorAll('[data-proposal-status]')];
+      if(!filters||!cards.length)return;
+      const matches=(card,key)=>key==='all'||(key==='history'? !['PENDING','ACCEPTED'].includes(card.dataset.proposalStatus):card.dataset.proposalStatus===key);
+      // Stable partition: pending first, original ordering within each group.
+      [...cards.filter(c=>matches(c,'PENDING')),...cards.filter(c=>!matches(c,'PENDING'))].forEach(c=>inbox.append(c));
+      const empty=inbox.querySelector('[data-proposal-empty]');
+      const buttons=[...filters.querySelectorAll('[data-proposal-filter]')];
+      buttons.forEach(button=>{
+        const key=button.dataset.proposalFilter;
+        button.textContent+=` (${cards.filter(c=>matches(c,key)).length})`;
+        button.addEventListener('click',()=>{
+          buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+          let visible=0;cards.forEach(c=>{c.hidden=!matches(c,key);if(!c.hidden)visible++;});
+          if(empty)empty.hidden=visible!==0;
+        });
+      });
+      filters.hidden=false;
+    });
     const dialogs=document.querySelectorAll('dialog.g3-modal,dialog.confirmation-dialog');
     dialogs.forEach(dialog=>{
       dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog(dialog);});

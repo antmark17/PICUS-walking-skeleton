@@ -1,6 +1,6 @@
 <!doctype html><html lang="it" xmlns:th="http://www.thymeleaf.org"><body>
 <th:block th:fragment="feedback">
- <p class="dashboard-notice" role="status" th:if="${workflowSuccess}" th:text="${workflowSuccess}"></p>
+ <p class="dashboard-notice g3-notice-success" role="status" th:if="${workflowSuccess}" th:text="${workflowSuccess}"></p>
  <p class="banco-error" role="alert" th:if="${workflowError}" th:text="${workflowError}"></p>
  <section class="dashboard-notice" th:if="${appointmentWarnings != null}" role="status"><strong>Avvisi di programmazione</strong><ul><li th:each="warning : ${appointmentWarnings}" th:text="${warning}"></li></ul></section>
 </th:block>

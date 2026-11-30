@@ -1,16 +1,18 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Offerte professionali', ${areaName}, ${sectionName})}">
-<head><title>Offerte professionali</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-stack">
-<div class="page-heading"><h1 th:text="${banco ? 'Offerte professionali' : 'Le mie offerte professionali'}">Offerte professionali</h1><p th:text="${banco ? 'Approva le offerte personali e configura il Centro PICUS da remoto.' : 'Gestisci misure e disponibilità personali soggette ad approvazione del Banco.'}"></p></div>
+<head><title>Offerte professionali</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-catalog g3-provider-review">
+<div class="page-heading"><h1 th:text="${banco ? 'Catalogo e offerte' : 'Le mie offerte professionali'}"></h1><p th:text="${banco ? 'Gestisci misure e disponibilità.' : 'Gestisci misure e disponibilità personali.'}"></p></div>
+<div class="g3-tabbed">
 <nav class="g3-tabs" aria-label="Catalogo e offerte" th:if="${banco}"><a th:href="@{/banco/catalog}">Catalogo</a><a th:href="@{/banco/providers}">Erogatori OPT</a><a th:href="@{/banco/professional-offers}" aria-current="page">Professionisti e PICUS</a></nav>
-<a th:unless="${banco}" th:href="@{/operator/profile}">Torna al profilo</a>
+<a class="secondary-button g3-fit-action" th:unless="${banco}" th:href="@{/operator/profile}">Torna al profilo</a>
 <th:block th:replace="~{fragments/banco-forms :: feedback}"/>
-<section class="dashboard-panel g3-stack"><div class="dashboard-heading"><h2 th:text="${banco ? 'Offerte registrate' : 'Misure e disponibilità'}"></h2><a class="primary-button" th:href="@{${basePath + '/new'}}" th:text="${banco ? 'Nuova offerta PICUS remoto' : 'Nuova offerta'}"></a></div>
+<section class="dashboard-panel g3-provider-panel"><div class="dashboard-heading"><div><h2 th:text="${banco ? 'Offerte professionali e PICUS' : 'Misure e disponibilità'}"></h2><p class="g3-muted" th:text="${banco ? 'Consulta le disponibilità e gestisci l’approvazione delle offerte.' : 'Consulta e modifica le tue offerte.'}"></p></div><a class="primary-button" th:href="@{${basePath + '/new'}}" th:text="${banco ? 'Nuova offerta PICUS remoto' : 'Nuova offerta'}"></a></div>
 <p class="g3-empty" th:if="${#lists.isEmpty(offers)}">Nessuna offerta registrata.</p>
-<article class="g3-item" th:each="o : ${offers}">
-<div class="g3-item-heading"><h3 th:text="${measureNames.get(o.measureId())}"></h3><span class="dashboard-status" th:attr="data-badge=${o.status().name()}" th:switch="${o.status().name()}"><span th:case="'PENDING_APPROVAL'">In attesa di approvazione</span><span th:case="'APPROVED'">Approvata</span><span th:case="'REJECTED'">Rifiutata</span><span th:case="'SUSPENDED'">Sospesa</span></span></div>
-<p th:if="${banco}" th:text="${operatorNames.get(o.operatorId())}"></p><p th:text="${o.kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Professionista del programma'}"></p>
-<p th:if="${o.municipalityCode().isPresent()}" th:text="|Comune: ${picusUi.municipality(municipalityNames.getOrDefault(o.municipalityCode().get(),o.municipalityCode().get()))}|"></p>
-<p><span th:each="m, s : ${o.modes()}" th:text="|${m.name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}${s.last ? '' : ' · '}|"></span></p>
-<a class="secondary-button" th:href="@{${basePath + '/' + o.id()}}">Dettagli e storico</a>
-</article></section></div></main></body></html>
+<article class="g3-provider-card" th:each="o : ${offers}">
+<div class="g3-provider-head"><div class="g3-provider-name"><h3 th:text="${measureNames.get(o.measureId())}"></h3><p class="g3-muted" th:if="${banco}" th:text="${operatorNames.get(o.operatorId())}"></p></div><span class="dashboard-status" th:attr="data-badge=${o.status().name()}" th:text="${picusUi.label(o.status())}"></span></div>
+<dl class="g3-provider-facts"><div><dt>Tipologia</dt><dd th:text="${o.kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS' : 'Professionista del programma'}"></dd></div><div><dt>Modalità</dt><dd th:text="${picusUi.modes(o.modes())}"></dd></div><div th:if="${o.municipalityCode().isPresent()}"><dt>Comune</dt><dd th:text="${picusUi.municipality(municipalityNames.getOrDefault(o.municipalityCode().get(),o.municipalityCode().get()))}"></dd></div><div th:if="${o.venue().isPresent()}"><dt>Sede</dt><dd th:text="${o.venue().get()}"></dd></div></dl>
+<th:block th:replace="~{fragments/offer-availability :: availability(${o.availability()},${o.unavailability()})}"/>
+<footer class="g3-provider-footer"><a class="secondary-button" th:href="@{${basePath + '/' + o.id()}}">Dettagli e storico</a><div class="g3-provider-actions" th:if="${banco and (o.status().name() == 'PENDING_APPROVAL' or o.status().name() == 'APPROVED')}"><button type="button" class="secondary-button g3-warning-button" th:if="${o.status().name() == 'APPROVED'}" th:attr="data-open-dialog=${'professional-' + o.id() + '-suspend'}">Sospendi offerta</button><button type="button" class="g3-destructive-button" th:if="${o.status().name() == 'PENDING_APPROVAL'}" th:attr="data-open-dialog=${'professional-' + o.id() + '-reject'}">Rifiuta offerta</button><button type="button" class="primary-button" th:if="${o.status().name() == 'PENDING_APPROVAL'}" th:attr="data-open-dialog=${'professional-' + o.id() + '-approve'}">Approva</button></div></footer>
+</article></section></div>
+<th:block th:if="${banco}"><th:block th:each="o : ${offers}"><th:block th:replace="~{fragments/offer-decisions :: decisions(${o},${banco},${basePath},${measureNames.get(o.measureId())},${'professional-' + o.id()})}"/></th:block></th:block>
+</div></main></body></html>

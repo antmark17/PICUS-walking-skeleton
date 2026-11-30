@@ -61,6 +61,12 @@ class ProfessionalOffersMvcIntegrationTest {
                 .andExpect(redirectedUrl(OWN));
         var personal = offers(OWN, operator).stream().filter(o -> o.measureId().toString().equals(measure)).findFirst().orElseThrow();
         assertEquals(ProviderOfferStatus.PENDING_APPROVAL, personal.status());
+        mvc.perform(get(BANCO).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"professional-" + personal.id() + "-approve\"")))
+                .andExpect(content().string(containsString("id=\"professional-" + personal.id() + "-reject\"")))
+                .andExpect(content().string(not(containsString("id=\"professional-" + personal.id() + "-suspend\""))))
+                .andExpect(content().string(containsString("Disponibilità settimanale")));
+
         mvc.perform(get(OWN + "/" + personal.id()).session(other)).andExpect(status().isNotFound());
         mvc.perform(post(OWN + "/" + personal.id() + "/decision").session(operator).with(csrf())
                 .param("version", "" + personal.version()).param("operation", "approve").param("confirmed", "true"))
@@ -73,13 +79,19 @@ class ProfessionalOffersMvcIntegrationTest {
                 .andExpect(content().string(containsString("Lunedì")))
                 .andExpect(content().string(not(containsString("Candidabile nel matching"))))
                 .andExpect(content().string(containsString("id=\"professional-reject\"")))
+                .andExpect(content().string(not(containsString("id=\"professional-suspend\""))))
                 .andExpect(content().string(not(containsString("name=\"municipalityCode\""))));
         mvc.perform(post(BANCO + "/" + personal.id() + "/decision").session(banco).with(csrf())
                 .param("version", "" + personal.version()).param("operation", "approve"))
                 .andExpect(redirectedUrl(BANCO)).andExpect(flash().attributeExists("workflowError"));
         assertEquals(ProviderOfferStatus.PENDING_APPROVAL, offers(BANCO, banco).stream()
                 .filter(o -> o.id().equals(personal.id())).findFirst().orElseThrow().status());
+        mvc.perform(get(OWN + "/" + personal.id()).session(operator)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ritira offerta")));
         approve(banco, personal);
+        mvc.perform(get(BANCO + "/" + personal.id()).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"professional-suspend\"")))
+                .andExpect(content().string(not(containsString("id=\"professional-reject\""))));
         mvc.perform(post(BANCO + "/new").session(banco).with(csrf())
                 .param("measureId", measure).param("operatorId", DemoOperatorIds.EXTERNAL.toString())
                 .param("day", "MONDAY").param("start", "09:00").param("end", "12:00"))

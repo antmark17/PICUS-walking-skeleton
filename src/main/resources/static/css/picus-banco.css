@@ -14,37 +14,6 @@
 .picus-app .shadcn-dashboard .dashboard-list .dashboard-status{align-self:center;flex:none}
 .picus-app .shadcn-dashboard .dashboard-list .dashboard-row-text{gap:0;flex:1 1 160px}
 
-/* V29 — OPT offer review: scoped layout and existing semantic buttons. */
-.picus-app .g3-provider-panel{display:grid;gap:16px;min-width:0}
-.picus-app .g3-provider-panel>div>p{margin:4px 0 0}
-.picus-app .g3-provider-card{display:grid;gap:16px;min-width:0;border:1px solid var(--border);border-radius:var(--radius);padding:16px;overflow-wrap:anywhere}
-.picus-app .g3-provider-card :is(h3,h4,p,dl,dd,ul){margin:0}
-.picus-app .g3-provider-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
-.picus-app .g3-provider-name{display:grid;gap:4px;min-width:0}
-.picus-app .g3-provider-name h3{font:600 16px/22px var(--font)}
-.picus-app .g3-provider-head .dashboard-status{white-space:normal;text-align:center}
-.picus-app .g3-provider-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
-.picus-app .g3-provider-facts>div{display:grid;gap:4px;min-width:0;align-content:start}
-.picus-app .g3-provider-facts dt{color:var(--muted-foreground);font:400 12px/18px var(--font)}
-.picus-app .g3-provider-facts dd{font:500 14px/20px var(--font)}
-.picus-app :is(.g3-provider-availability,.g3-provider-exceptions){display:grid;gap:8px;min-width:0}
-.picus-app .g3-provider-availability h4{font:500 14px/20px var(--font)}
-.picus-app .g3-provider-slots{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
-.picus-app .g3-provider-slots li{display:flex;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);font:400 13px/18px var(--font);min-width:0}
-.picus-app .g3-provider-time{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
-.picus-app .g3-provider-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:16px;border-top:1px solid var(--border)}
-.picus-app .g3-provider-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;min-width:0;margin-inline-start:auto}
-.picus-app .g3-provider-actions form{margin:0;padding:0;display:flex}
-.picus-app .g3-provider-review .g3-dialog-body>p{margin:0}
-.picus-app .g3-provider-review .g3-dialog-footer{flex-wrap:wrap}
-@media(max-width:639px){
- .picus-app .g3-provider-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
- .picus-app .g3-provider-footer{align-items:stretch;flex-direction:column}
- .picus-app .g3-provider-actions{flex-direction:column;align-items:stretch;margin:0}
- .picus-app .g3-provider-actions form,.picus-app .g3-provider-actions button{width:100%;min-width:0;white-space:normal;height:auto;min-height:32px}
-}
-
-
 /* V32.2 — compact availability and territory administration. */
 .picus-app .g3-match-table .g3-availability-cell{width:24%;min-width:170px}
 .picus-app .g3-match-table tbody td{vertical-align:top}

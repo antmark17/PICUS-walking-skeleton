@@ -190,3 +190,170 @@
  .picus-app .g3-operator-inbox .g3-operator-proposal-footer{justify-content:flex-start;}
  .picus-app .g3-opt-page .g3-offer-card-actions a{width:100%;}
 }
+
+/* V33.1 — shared compact surfaces and semantic controls. */
+.picus-app{--g3-warning: #92400e;--g3-success-text:#166534;--g3-danger-text:#b91c1c;}
+.dark .picus-app{--g3-warning:#fcd34d;--g3-success-text:#86efac;--g3-danger-text:#fca5a5;}
+.picus-app .main .content .dashboard-panel :is(h2,h3,h4,p){margin-block:0;}
+.picus-app .main .content .dashboard-panel .g3-muted{line-height:1.45;}
+.picus-app .main .content .g3-stack{gap:12px;}
+.picus-app .main .content .g3-list-row{padding:10px 12px;gap:8px;}
+.picus-app .main .content .g3-list-row .g3-row-copy{gap:4px;min-width:0;}
+.picus-app .main .content .g3-list-row :is(p,h3){margin:0;}
+.picus-app .main .content .g3-fit-action{width:fit-content;align-self:start;justify-self:start;max-width:100%;}
+.picus-app .main .content .dashboard-panel .g3-item-heading{align-items:flex-start;gap:8px;}
+.picus-app .main .content .dashboard-panel .g3-item-heading h3{font:600 16px/22px var(--font);}
+.picus-app .main .content .g3-form label{min-width:0;}
+.picus-app .g3-form :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,.g3-select-trigger),.picus-app .g3-input{min-height:36px;}
+.picus-app .g3-form .g3-select-trigger{height:36px;}
+.picus-app .g3-form .field-error{color:var(--g3-danger-text);}
+.picus-app .g3-form :is(input,textarea,select)[aria-invalid=true]{border-color:var(--g3-danger-text);}
+.picus-app .dashboard-notice{margin:0;padding:10px 12px;background:var(--muted);color:var(--foreground);border:1px solid var(--border);font:400 14px/20px var(--font);}
+.picus-app .dashboard-notice.g3-notice-success{color:var(--g3-success-text);background:color-mix(in srgb,var(--g3-success-text) 7%,var(--background));border-color:color-mix(in srgb,var(--g3-success-text) 25%,var(--border));}
+.picus-app :is(.dashboard-notice[role=alert],.banco-error[role=alert]){color:var(--g3-danger-text);background:color-mix(in srgb,var(--g3-danger-text) 7%,var(--background));border:1px solid color-mix(in srgb,var(--g3-danger-text) 30%,var(--border));border-radius:var(--radius);padding:10px 12px;}
+.picus-app :is(.dashboard-status,.status-pill){max-width:100%;white-space:normal;text-align:center;padding:2px 8px;min-height:20px;}
+.picus-app :is([data-badge=PENDING],[data-badge=PENDING_APPROVAL],[data-badge=PENDING_CONFIRMATION],[data-badge=DA_VALUTARE],[data-badge-label="Da confermare"],[data-badge-label="In attesa di risposta"]){color:var(--g3-warning);background:color-mix(in srgb,var(--g3-warning) 9%,var(--background));border-color:color-mix(in srgb,var(--g3-warning) 18%,var(--border));}
+.picus-app :is([data-badge=DECLINED],[data-badge=REJECTED],[data-badge=RIFIUTATA],[data-badge-label="Rifiutata"]){color:var(--g3-danger-text);background:color-mix(in srgb,var(--g3-danger-text) 9%,var(--background));}
+.picus-app .g3-destructive-button{color:var(--g3-danger-text);background:color-mix(in srgb,var(--g3-danger-text) 9%,var(--background));border-color:color-mix(in srgb,var(--g3-danger-text) 25%,var(--border));}
+.picus-app .secondary-button.g3-warning-button{color:var(--g3-warning);background:color-mix(in srgb,var(--g3-warning) 8%,var(--background));border-color:color-mix(in srgb,var(--g3-warning) 28%,var(--border));}
+@media(hover:hover){.picus-app .secondary-button.g3-warning-button:not(:disabled):hover{background:color-mix(in srgb,var(--g3-warning) 16%,var(--background));color:var(--g3-warning);}.picus-app .g3-destructive-button:not(:disabled):hover{background:color-mix(in srgb,var(--g3-danger-text) 17%,var(--background));}}
+.picus-app .g3-warning-button:focus-visible{outline:2px solid var(--g3-warning);outline-offset:2px;}
+/* Inbox: one header, inline metadata and one action row, with real status filters. */
+.picus-app .g3-proposal-inbox{display:grid;gap:12px;min-width:0;}
+.picus-app .g3-proposal-inbox [hidden]{display:none!important;}
+.picus-app .g3-proposal-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.picus-app .g3-proposal-filters button[aria-pressed=true]{background:var(--muted);color:var(--foreground);border-color:var(--ring);}
+.picus-app .main .content .g3-proposal-card{padding:0;display:block;min-width:0;border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden;}
+.picus-app .main .content .g3-opt-proposal-list .g3-proposal-card{display:grid;padding:14px 16px;gap:6px;}
+.picus-app .g3-proposal-card .g3-operator-proposal-body{padding:14px 16px;display:grid;gap:6px;}
+.picus-app .g3-proposal-card :is(h3,p){margin:0;}
+.picus-app .g3-proposal-card .g3-item-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.picus-app .g3-proposal-card .g3-item-heading h3{font:600 16px/22px var(--font);overflow-wrap:anywhere;}
+.picus-app .g3-proposal-card .dashboard-status{flex:none;max-width:48%;}
+.picus-app .g3-proposal-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;color:var(--muted-foreground);font:400 13px/18px var(--font);overflow-wrap:anywhere;}
+.picus-app .g3-proposal-meta time{font-variant-numeric:tabular-nums;}
+.picus-app .g3-proposal-reason-note{font:400 13px/18px var(--font);color:var(--muted-foreground);}
+.picus-app .g3-proposal-link{justify-self:start;color:var(--foreground);text-decoration:underline;text-underline-offset:3px;font:500 13px/20px var(--font);}
+.picus-app .g3-proposal-card .g3-proposal-actionbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--muted) 40%,var(--card));}
+.picus-app .g3-opt-proposal-list .g3-proposal-card .g3-proposal-actionbar{margin:4px -16px -14px;}
+.picus-app .g3-proposal-actionbar>form{margin:0;display:flex;}
+.picus-app .g3-proposal-card dialog .g3-dialog-body{gap:12px;}
+/* Shared appointment summary and list cards. No changes to the appointment form grid. */
+.picus-app .g3-appointment-summary{display:grid;gap:6px;min-width:0;}
+.picus-app .g3-appointment-summary .g3-item-heading h3{font:600 16px/22px var(--font);}
+.picus-app .g3-appointment-summary .g3-appointment-date{font:500 14px/20px var(--font);font-variant-numeric:tabular-nums;}
+.picus-app .g3-appointment-facts{display:grid;gap:4px;color:var(--muted-foreground);font:400 13px/19px var(--font);}
+.picus-app .g3-appointment-summary p{margin:0;}
+.picus-app :is(.g3-opt-appointment,.g3-operator-item)>.secondary-button{width:fit-content;align-self:flex-start;}
+.picus-app :is(.g3-opt-appointment,.g3-operator-item)>details{padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);}
+.picus-app :is(.g3-opt-appointment,.g3-operator-item)>details summary{cursor:pointer;font:500 14px/20px var(--font);}
+.picus-app .g3-professional-list-card{gap:6px;padding:12px;border:1px solid var(--border);border-radius:var(--radius);}
+.picus-app .g3-professional-list-card>.g3-fit-action{justify-self:end;}
+.picus-app .g3-org-shell .g3-org-list{gap:0;}
+.picus-app .g3-org-shell .g3-org-list .g3-list-row{padding:8px 10px;}
+.picus-app .g3-match-table :is(th,td){vertical-align:top;}
+.picus-app .g3-match-table td{padding-block:12px;}
+.picus-app .g3-match-table td:last-child{text-align:right;}
+.picus-app .g3-workflow-v11 .g3-form{gap:10px;}
+.picus-app .g3-workflow-v11 .g3-item{gap:8px;}
+/* Mobile touch targets only for actionable controls, not dense desktop tables. */
+@media(max-width:767px){
+ .picus-app .g3-proposal-card .g3-item-heading{flex-wrap:wrap;}
+ .picus-app .g3-proposal-card .dashboard-status{max-width:100%;}
+ .picus-app .g3-proposal-card .g3-proposal-actionbar{justify-content:flex-start;}
+ .picus-app .g3-proposal-actionbar>form,.picus-app .g3-proposal-actionbar>button{flex:1 1 140px;}
+ .picus-app .g3-proposal-actionbar>form>button{width:100%;}
+ .picus-app .main :is(.primary-button,.secondary-button,.g3-destructive-button,.action-detail,.g3-select-trigger){min-height:44px;height:auto;white-space:normal;}
+ .picus-app .main .g3-form :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select){min-height:44px;}
+}
+
+/* V33.2 — aligned dashboard lists and registry sections. */
+.picus-app .g3-dashboard-activity{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;align-items:start;min-width:0;}
+.picus-app .main .content .g3-dashboard-list-panel{display:flex;flex-direction:column;gap:12px;margin:0;min-width:0;}
+.picus-app .main .content .g3-dashboard-list-panel .dashboard-list{display:grid;gap:0;border:1px solid var(--border);border-radius:var(--radius);margin:0;padding:0;min-width:0;}
+.picus-app .main .content .g3-dashboard-list-panel .dashboard-list>li{margin:0;border:0;border-radius:0;padding:10px 12px;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;}
+.picus-app .main .content .g3-dashboard-list-panel .dashboard-list>li+li{border-top:1px solid var(--border);}
+.picus-app .main .content .g3-dashboard-list-panel .dashboard-list>li:has(>.g3-recent-link){display:block;padding:0;}
+.picus-app .main .content .g3-dashboard-list-panel .g3-recent-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;min-height:60px;border-radius:0;color:inherit;text-decoration:none;}
+.picus-app .main .content :is(.g3-dashboard-list-panel .dashboard-row-text,.g3-operator-dashboard .g3-row-copy){display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;}
+.picus-app .main .content :is(.g3-dashboard-list-panel .dashboard-row-text,.g3-operator-dashboard .g3-row-copy)>strong{margin:0;font:500 14px/20px var(--font);}
+.picus-app .main .content :is(.g3-dashboard-list-panel .dashboard-row-text,.g3-operator-dashboard .g3-row-copy)>small{margin:0;font:400 12px/16px var(--font);color:var(--muted-foreground);font-variant-numeric:tabular-nums;}
+.picus-app .main .content .g3-dashboard-list-panel .dashboard-status{justify-self:end;align-self:center;max-width:145px;}
+.picus-app .main .content .g3-dashboard-list-panel .dashboard-all{margin:0;width:fit-content;max-width:100%;align-self:flex-end;}
+.picus-app .g3-dashboard-list-panel .g3-recent-link:focus-visible{outline-offset:-2px;}
+@media(hover:hover){.picus-app .g3-dashboard-list-panel .g3-recent-link:hover{background:var(--muted);}}
+.picus-app .main .content .g3-operator-dashboard .g3-list-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;}
+.picus-app .main .content .g3-operator-dashboard .g3-list-row .dashboard-status{flex:0 0 auto;max-width:42%;}
+/* Full-width registry blocks: avoid mismatched-height columns and redundant nested cards. */
+.picus-app .main .content.g3-org-shell{gap:20px;}
+.picus-app .main .content.g3-org-shell .dashboard-panel{display:grid;gap:12px;margin:0;align-content:start;}
+.picus-app .g3-org-section-body{display:grid;gap:16px;min-width:0;}
+.picus-app .g3-org-territory-list{display:grid;gap:0;border:1px solid var(--border);border-radius:var(--radius);min-width:0;}
+.picus-app .g3-org-territory-list:empty{display:none;}
+.picus-app .g3-org-territory-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:16px;align-items:end;padding:12px;min-width:0;}
+.picus-app .g3-org-territory-row+.g3-org-territory-row{border-top:1px solid var(--border);}
+.picus-app .main .content.g3-org-shell .g3-org-territory-row h3{font:500 14px/20px var(--font);align-self:center;overflow-wrap:anywhere;}
+.picus-app .main .content.g3-org-shell .g3-org-territory-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px;max-width:none;margin:0;min-width:0;}
+.picus-app .g3-org-territory-form .g3-org-inline-actions{margin:0;}
+.picus-app .g3-org-territory-form .g3-org-inline-actions button{white-space:nowrap;}
+.picus-app .main .content.g3-org-shell .g3-org-municipality-list .g3-list-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;}
+.picus-app .g3-org-municipality-list strong{font:500 14px/20px var(--font);overflow-wrap:anywhere;}
+.picus-app .g3-org-code{font:400 12px/18px var(--font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right;}
+.picus-app .main .content.g3-org-shell .g3-org-form{padding:12px 0 0;border:0;border-top:1px solid var(--border);border-radius:0;background:transparent;gap:12px;max-width:none;}
+.picus-app .main .content.g3-org-shell .g3-org-register-form .g3-fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+.picus-app .main .content.g3-org-shell .g3-org-border-form .g3-fields{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;}
+.picus-app .main .content.g3-org-shell .g3-org-form .g3-org-inline-actions{justify-content:flex-end;}
+.picus-app .g3-org-shell .g3-org-list .g3-list-row strong{font-weight:500;}
+@media(max-width:767px){
+ .picus-app .g3-org-territory-row,.picus-app .main .content.g3-org-shell .g3-org-territory-form,.picus-app .main .content.g3-org-shell .g3-org-form .g3-fields{grid-template-columns:minmax(0,1fr);gap:8px;}
+ .picus-app .main .content.g3-org-shell .g3-org-inline-actions button{width:100%;white-space:normal;}
+ .picus-app .main .content .g3-dashboard-list-panel .g3-recent-link{min-height:64px;gap:8px;}
+ .picus-app .main .content .g3-dashboard-list-panel .dashboard-status{max-width:112px;}
+}
+
+/* V29 — OPT offer review: scoped layout and existing semantic buttons. */
+.picus-app .g3-provider-panel{display:grid;gap:16px;min-width:0}
+.picus-app .g3-provider-panel>div>p{margin:4px 0 0}
+.picus-app .g3-provider-card{display:grid;gap:16px;min-width:0;border:1px solid var(--border);border-radius:var(--radius);padding:16px;overflow-wrap:anywhere}
+.picus-app .g3-provider-card :is(h3,h4,p,dl,dd,ul){margin:0}
+.picus-app .g3-provider-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.picus-app .g3-provider-name{display:grid;gap:4px;min-width:0}
+.picus-app .g3-provider-name h3{font:600 16px/22px var(--font)}
+.picus-app .g3-provider-head .dashboard-status{white-space:normal;text-align:center}
+.picus-app .g3-provider-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+.picus-app .g3-provider-facts>div{display:grid;gap:4px;min-width:0;align-content:start}
+.picus-app .g3-provider-facts dt{color:var(--muted-foreground);font:400 12px/18px var(--font)}
+.picus-app .g3-provider-facts dd{font:500 14px/20px var(--font)}
+.picus-app :is(.g3-provider-availability,.g3-provider-exceptions){display:grid;gap:8px;min-width:0}
+.picus-app .g3-provider-availability h4{font:500 14px/20px var(--font)}
+.picus-app .g3-provider-slots{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.picus-app .g3-provider-slots li{display:flex;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);font:400 13px/18px var(--font);min-width:0}
+.picus-app .g3-provider-time{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.picus-app .g3-provider-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:16px;border-top:1px solid var(--border)}
+.picus-app .g3-provider-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;min-width:0;margin-inline-start:auto}
+.picus-app .g3-provider-actions form{margin:0;padding:0;display:flex}
+.picus-app .g3-provider-review .g3-dialog-body>p{margin:0}
+.picus-app .g3-provider-review .g3-dialog-footer{flex-wrap:wrap}
+@media(max-width:639px){
+ .picus-app .g3-provider-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .picus-app .g3-provider-footer{align-items:stretch;flex-direction:column}
+ .picus-app .g3-provider-actions{flex-direction:column;align-items:stretch;margin:0}
+ .picus-app .g3-provider-actions form,.picus-app .g3-provider-actions button{width:100%;min-width:0;white-space:normal;height:auto;min-height:32px}
+}
+
+
+/* V33.3 — consistent offer surfaces, confirmations and public-facing statuses. */
+.picus-app .main .content .g3-dashboard-shortcut-panel{display:grid;gap:12px;margin-bottom:8px;}
+.picus-app .main .content.shadcn-dashboard{gap:24px;}
+.picus-app .main .content .g3-provider-panel{gap:16px;}
+.picus-app .main .content .g3-provider-panel .dashboard-heading{align-items:flex-start;gap:12px;flex-wrap:wrap;}
+.picus-app .main .content .g3-provider-panel .dashboard-heading>div{display:grid;gap:4px;}
+.picus-app .main .content .g3-provider-card{gap:12px;}
+.picus-app .main .content .g3-provider-footer{padding-top:12px;}
+.picus-app .main .content .g3-provider-footer>a{width:fit-content;max-width:100%;}
+.picus-app [data-badge-label="In programmazione"]{color:var(--g3-warning);background:color-mix(in srgb,var(--g3-warning) 9%,var(--background));border-color:color-mix(in srgb,var(--g3-warning) 18%,var(--border));}
+.picus-app .g3-offer-confirmation .g3-dialog-body{display:grid;gap:16px;}
+.picus-app .g3-offer-confirmation .g3-dialog-body p{margin:0;}
+.picus-app .g3-offer-confirmation .g3-dialog-body .g3-check{display:flex;flex-direction:row;align-items:center;gap:8px;}
+.picus-app .g3-offer-confirmation .g3-dialog-footer{flex-wrap:wrap;}
+@media(max-width:639px){.picus-app .main .content .g3-provider-footer>a,.picus-app .g3-provider-actions a{width:100%;white-space:normal;}.picus-app .main .content .g3-provider-card{padding:12px;}.picus-app .main .content .g3-provider-panel .dashboard-heading>a{width:100%;}.picus-app .main .content .g3-dashboard-shortcut-panel{margin-bottom:4px;}}

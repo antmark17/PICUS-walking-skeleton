@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"><body>
+<div class="g3-provider-availability" th:fragment="availability(weekly,exceptions)">
+  <h4>Disponibilità settimanale</h4>
+  <p class="g3-muted" th:if="${#lists.isEmpty(weekly)}">Nessun intervallo dichiarato.</p>
+  <ul class="g3-provider-slots" th:unless="${#lists.isEmpty(weekly)}">
+    <li th:each="w : ${weekly}"><span th:text="${picusUi.label(w.day())}"></span><span class="g3-provider-time" th:text="|${picusUi.time(w.start())} – ${picusUi.time(w.end())}|"></span></li>
+  </ul>
+  <div class="g3-provider-exceptions" th:unless="${#lists.isEmpty(exceptions)}"><h4>Eccezioni di indisponibilità</h4><ul class="g3-provider-slots"><li th:each="u : ${exceptions}" th:text="|${#temporals.format(u.from(),'dd/MM/yyyy HH:mm')} – ${#temporals.format(u.to(),'dd/MM/yyyy HH:mm')}|"></li></ul></div>
+</div></body></html>
