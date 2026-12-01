@@ -31,14 +31,16 @@ public class OperatorWorkflowController {
         incoming.stream().map(ProposalView::requestId).distinct().forEach(id -> names.put(id,reads.getAssigned(id).measureName()));
         model.addAttribute("proposals",incoming); model.addAttribute("measureNames",names);
         model.addAttribute("pendingProposalCount", incoming.stream().filter(p -> p.status() == ProposalStatus.PENDING).count()); account(model,principal);
+        OptWorkflowController.addProposalProgress(model,incoming,appointments);
         return "operator/proposals";
     }
     @GetMapping("/appointments")
-    public String appointments(Model model, Principal principal) {
+    public String appointments(Model model, Principal principal, @RequestParam(name="appointmentId", required=false) UUID appointmentId) {
         requireOperator();
         List<AppointmentView> assigned;
         try {assigned=appointments.listAssigned();}
         catch(AccessDeniedException | AppointmentIntegrationException ex){model.addAttribute("unavailable",true);model.addAttribute("assigned",List.of());account(model,principal);return "operator/appointments";}
+        assigned=OptWorkflowController.focusAssigned(assigned,appointmentId,model);
         var changes=new HashMap<UUID,List<AppointmentChangeView>>();
         assigned.forEach(a -> changes.put(a.id(),appointments.listMyChanges(a.id())));
         model.addAttribute("assigned",assigned); model.addAttribute("changes",changes);

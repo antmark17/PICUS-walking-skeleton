@@ -2,6 +2,8 @@ package it.picus.requests.application;
 
 import it.picus.matching.api.*;
 import it.picus.organizations.domain.DemoOrganizationIds;
+import it.picus.organizations.api.OrganizationLookup;
+import it.picus.territory.api.TerritoryUseCases;
 import it.picus.providers.api.*;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.RequestStatus;
@@ -13,13 +15,24 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doReturn;
 
 @SpringBootTest
 @Transactional
 class AppointmentFlowIntegrationTest extends AbstractAppointmentScenario {
     @Autowired MatchingUseCases matching;
     @Autowired AppointmentWorkloadLookup workload;
+    @MockitoSpyBean OrganizationLookup organizations;
+    @Autowired TerritoryUseCases territories;
+    private UUID registerThirdOpt() {
+        UUID id = UUID.randomUUID();
+        doReturn(true).when(organizations).existsById(id);
+        banco(); territories.assignOptMunicipality(id, null, DemoTerritorySeed.CENTRE);
+        return id;
+    }
+
 
     @Test void providerConfirmsBeforeBancoPublishesAndRequesterCannotSeeDraftDetails() {
         var created = create(first, inPerson(10, 11)).appointment();
@@ -140,7 +153,8 @@ class AppointmentFlowIntegrationTest extends AbstractAppointmentScenario {
         assertEquals(signal.id(), appointments.listChangesForBanco(visible.id()).getFirst().id());
     }
     @Test void unrelatedKnownOptCannotReadConfirmOrSignalAnotherAppointment() {
-        Scenario other = scenario(DemoOrganizationIds.OPT_A, DemoOrganizationIds.OPT_A);
+        UUID otherOpt = registerThirdOpt();
+        Scenario other = scenario(DemoOrganizationIds.OPT_A, otherOpt);
         var created = create(other, remote(10, 11)).appointment();
         optA(); var confirmed = appointments.confirm(created.id(), created.version());
         banco(); var published = appointments.publish(confirmed.id(), confirmed.version()).appointment();

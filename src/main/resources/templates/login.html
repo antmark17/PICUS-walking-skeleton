@@ -1,31 +1,41 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
   <meta name="description" content="Accesso a PICUS — Banco Alimentare Campania">
   <title>PICUS · Accedi</title>
-  <script th:src="@{/js/picus-login.js}" src="/js/picus-login.js"></script>
-  <link rel="stylesheet" th:href="@{/css/picus-login.css}" href="/css/picus-login.css">
-  <link rel="stylesheet" th:href="@{/css/picus-buttons.css}" href="/css/picus-buttons.css">
+  <script th:src="@{/js/picus-login.js}" src="/js/picus-login.js" defer></script>
   <link rel="stylesheet" th:href="@{/css/picus-inter/index.css}" href="/css/picus-inter/index.css">
-  <link rel="stylesheet" th:href="@{/css/picus-motion.css}" href="/css/picus-motion.css">
+  <link rel="stylesheet" th:href="@{/css/picus-login.css}" href="/css/picus-login.css">
+  <link rel="stylesheet" th:href="@{/css/picus-brand.css}" href="/css/picus-brand.css">
 </head>
 <body class="login-page">
   <a class="skip-link" href="#loginMain">Vai al contenuto</a>
-  <header class="login-header"><div class="login-brand"><span class="picus-mark"><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 14c1.5-1.5 3-3.1 3-5.5a3.5 3.5 0 0 0-6-2.5 3.5 3.5 0 0 0-6 2.5c0 .8.2 1.5.6 2.2"/><path d="m7 17 2 2h7l5-5a2 2 0 0 0-3-2l-3 2h-4"/><path d="M3 13h4v8H3zM7 13h5a2 2 0 0 1 0 4H9"/></svg></span><span class="brand-copy"><strong>PICUS</strong><small>Banco Alimentare · Centro di servizi</small></span></div><button class="theme-toggle" type="button" data-theme-toggle aria-label="Attiva tema scuro"><svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472 7 7 0 0 0 9.473 9.472Z"/></svg><svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button></header>
+  <div class="login-art" aria-hidden="true">
+    <svg class="login-wave-top" viewBox="0 0 720 240" preserveAspectRatio="none" focusable="false">
+      <path fill="#e4eee6" d="M0 0H720C624 67 487 76 364 52S131 69 0 181Z"/>
+      <path fill="#f2d5a9" d="M0 0H360C236 26 104 48 0 102Z"/>
+    </svg>
+    <svg class="login-wave-bottom" viewBox="0 0 1440 360" preserveAspectRatio="none" focusable="false">
+      <path fill="#f1d6ae" d="M0 250C185 167 346 285 530 251S820 130 1020 159S1294 142 1440 35V360H0Z"/>
+      <path fill="#d5e7db" d="M0 213C184 109 335 253 532 245S826 182 1010 207S1296 154 1440 94V360H0Z"/>
+      <path fill="#bcd8c8" d="M0 297C209 237 352 315 561 300S892 250 1098 273S1331 245 1440 207V360H0Z"/>
+    </svg>
+  </div>
   <main class="login-main" id="loginMain" tabindex="-1">
-    <section class="login-intro"><p class="login-eyebrow">Centro PICUS</p><h1>Un unico spazio per coordinare i servizi.</h1><p class="login-description">Accedi con il tuo account per gestire richieste, appuntamenti, incarichi e rendicontazione in base al tuo ruolo.</p><div class="login-roles"><strong>Tre aree, un solo accesso</strong><p>Banco Alimentare · Organizzazioni OPT · Operatori</p></div></section>
     <section class="login-content" aria-labelledby="loginTitle">
-      <div class="login-heading"><h2 id="loginTitle">Accedi a PICUS</h2><p>Inserisci le credenziali del tuo account.</p></div>
+      <div class="login-brand"><img class="picus-logo-full" th:src="@{/images/picus-logo.svg}" src="/images/picus-logo.svg" alt="PICUS" width="132" height="139"></div>
+      <div class="login-heading"><h1 id="loginTitle">Accedi</h1></div>
       <p class="login-notice" role="status" th:if="${param.logout}">Hai effettuato l’uscita correttamente.</p>
       <form id="loginForm" class="login-form" th:with="loginFailed=${param.error != null}" th:action="@{/login}" action="/login" method="post">
         <p id="loginError" class="login-error" role="alert" th:if="${param.error}">Nome utente o password non corretti.</p>
         <div class="login-field"><label for="username">Nome utente</label><input id="username" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="80" required th:attr="aria-invalid=${loginFailed ? 'true' : 'false'}"></div>
-        <div class="login-field"><label for="password">Password</label><div class="login-password-wrap"><input type="password" id="password" name="password" autocomplete="current-password" maxlength="128" required th:attr="aria-invalid=${loginFailed ? 'true' : 'false'}"><button id="togglePassword" class="password-toggle" type="button" aria-label="Mostra password" aria-pressed="false"><svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 5.2A12.6 12.6 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-2.3 3.1M6.5 6.5C3.7 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.7-1.3"/></svg></button></div><p class="field-description">Utilizza la password associata al tuo account.</p></div>
-        <button class="primary-button login-submit" type="submit"><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3M12 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>Accedi</button>
+        <div class="login-field"><label for="password">Password</label><div class="login-password-wrap"><input type="password" id="password" name="password" autocomplete="current-password" maxlength="128" required th:attr="aria-invalid=${loginFailed ? 'true' : 'false'}"><button id="togglePassword" class="password-toggle" type="button" aria-label="Mostra password" aria-pressed="false"><svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 5.2A12.6 12.6 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-2.3 3.1M6.5 6.5C3.7 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.7-1.3"/></svg></button></div></div>
+        <button class="primary-button login-submit" type="submit">Accedi</button>
       </form>
-      <div class="login-card-footer"><strong>Aree disponibili</strong><dl><dt>Banco Alimentare</dt><dd>Banco</dd><dt>Organizzazioni partner</dt><dd>OPT</dd><dt>Professionisti</dt><dd>Operatore</dd></dl><p>Il sistema riconosce automaticamente il tuo ruolo.</p></div>
     </section>
   </main>
-  <footer class="login-footer"><span>PICUS · Nessun dato personale degli assistiti</span></footer>
-</body></html>
+</body>
+</html>

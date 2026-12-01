@@ -80,6 +80,20 @@ class MatchingServiceContractTest {
         verify(workloads).activeAssignedAppointments(Set.of(farOpt.provider(), localOperator.provider(), remote.provider()), asOf);
         verify(attempts).excludedInCurrentCycle(requestId);
     }
+    @Test void requesterOptIsExcludedWithoutExcludingOtherProviderKinds() {
+        var own = supply(ProviderKind.OPT, "HOME", requester);
+        var other = supply(ProviderKind.OPT, "NEIGHBOR");
+        var professional = supply(ProviderKind.PROGRAM_OPERATOR, "HOME", requester);
+        var remote = supply(ProviderKind.PICUS_REMOTE, null, requester);
+        when(optSource.findForMeasure(measureId)).thenReturn(List.of(own, other));
+        when(operatorSource.findForMeasure(measureId)).thenReturn(List.of(professional));
+        when(remoteSource.findForMeasure(measureId)).thenReturn(List.of(remote));
+        var result = service.findCandidates(requestId);
+        assertTrue(result.complete());
+        assertEquals(List.of(other.provider(), professional.provider()), result.candidates().stream().map(ProviderCandidateDto::provider).toList());
+        assertEquals(List.of(remote.provider()), result.remoteFallback().stream().map(ProviderCandidateDto::provider).toList());
+        verify(workloads).activeAssignedAppointments(Set.of(other.provider(), professional.provider(), remote.provider()), asOf);
+    }
     @Test void historyExcludesDeclinedOrUnavailableProviderUsingStableIdentity() {
         var a = supply(ProviderKind.OPT, "HOME");
         var b = supply(ProviderKind.OPT, "HOME");
@@ -130,7 +144,9 @@ class MatchingServiceContractTest {
         assertThrows(IllegalStateException.class, () -> service.findCandidates(requestId));
     }
     private ProviderSupply supply(ProviderKind kind, String code) {
-        UUID id = UUID.randomUUID();
+        return supply(kind, code, UUID.randomUUID());
+    }
+    private ProviderSupply supply(ProviderKind kind, String code, UUID id) {
         return new ProviderSupply(UUID.randomUUID(), 0, new ProviderKey(kind, id),
                 new ProposalRecipient(kind == ProviderKind.OPT ? ProposalRecipient.Type.OPT_ORGANIZATION : ProposalRecipient.Type.PROGRAM_OPERATOR, id),
                 measureId, Optional.ofNullable(code), true, true,

@@ -4,34 +4,35 @@
 </head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-<div class="content g3-operator-page">
+<div class="content g3-operator-page g3-operator-agenda">
 <div class="page-heading">
-<h1>Appuntamenti</h1><p>Programmazione, conferme e storico delle prestazioni assegnate.</p>
+<h1 th:text="${appointmentFocus == true ? 'Dettagli appuntamento' : 'Appuntamenti'}">Appuntamenti</h1><p>Programmazione, conferme e storico delle prestazioni assegnate.</p>
 </div>
+<div class="g3-appointment-focus" th:if="${appointmentFocus == true}"><a class="secondary-button" th:href="@{/operator/proposals}">Torna alle proposte</a><a class="secondary-button" th:href="@{/operator/appointments}">Tutti gli appuntamenti</a></div>
 <p class="dashboard-notice g3-notice-success" role="status" th:if="${workflowSuccess != null}" th:text="${workflowSuccess}">
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
 
-<section class="dashboard-panel"><header class="g3-section-heading"><h2>Elenco appuntamenti</h2><p class="g3-muted">Appuntamenti personali attivi e storico delle variazioni.</p></header>
-<div class="g3-form" th:if="${unavailable != true}"><div class="g3-fields g3-period-fields"><label>Periodo e storico<select id="g3-operator-period"><option value="all">Tutti</option><option value="active">Attivi</option><option value="history">Storico</option></select></label><label>Stato<select id="g3-operator-status"><option value="all">Tutti gli stati</option><option value="PENDING_CONFIRMATION">Da confermare</option><option value="CONFIRMED">Da pubblicare</option><option value="PUBLISHED">Pubblicato</option><option value="PERFORMED">Prestazione verificata</option><option value="CANCELLED">Annullato</option><option value="SUPERSEDED">Sostituito</option></select></label></div></div>
+<section class="dashboard-panel"><header class="g3-section-heading"><h2>Elenco appuntamenti</h2></header>
+<div class="g3-form" th:if="${unavailable != true}"><div class="g3-fields g3-period-fields"><label>Visualizza<select id="g3-operator-period"><option value="all">Tutti</option><option value="active">Attivi</option><option value="history">Storico</option></select></label><label>Stato<select id="g3-operator-status"><option value="all">Tutti gli stati</option><option value="PENDING_CONFIRMATION">Da confermare</option><option value="CONFIRMED">In attesa di pubblicazione</option><option value="PUBLISHED">Pubblicato</option><option value="PERFORMED">Prestazione verificata</option><option value="CANCELLED">Annullato</option><option value="SUPERSEDED">Riprogrammato</option></select></label></div></div>
 
 <p role="status" class="dashboard-notice" th:if="${unavailable == true}">Appuntamenti personali temporaneamente non disponibili.</p><p id="g3-operator-empty" class="g3-empty" th:if="${unavailable != true}" th:hidden="${!#lists.isEmpty(assigned)}">Nessun appuntamento assegnato.</p>
-<article class="g3-item g3-operator-item" th:each="a : ${assigned}" th:attr="data-operator-appointment=${a.status().name()}">
+<article class="g3-item g3-operator-item" th:each="a : ${assigned}" th:id="|appointment-${a.id()}|" th:attr="data-operator-appointment=${a.status().name()}">
 <div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
 </div>
-<p class="g3-muted" th:text="${a.provider().kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Incarico professionale'}"></p>
-<form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/operator/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
+<p class="g3-muted g3-operator-kind" th:text="${a.provider().kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Incarico professionale'}"></p>
+<div class="g3-operator-agenda-actions"><form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/operator/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
 </form>
-<details th:if="${a.status().name() == 'PENDING_CONFIRMATION' or a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}"><summary>Segnala una modifica</summary>
+<details class="g3-operator-signal" th:if="${a.status().name() == 'PENDING_CONFIRMATION' or a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}"><summary>Segnala una modifica</summary>
 <form method="post" class="g3-form" th:action="@{/operator/appointments/{id}/change-requests(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}">
 <label>Tipo<select name="type" required><option value="RESCHEDULE">Riprogrammazione</option><option value="CANCEL">Annullamento</option><option value="PROVIDER_UNAVAILABLE">Indisponibilità erogatore</option></select>
 </label>
 <label>Motivo<select name="reason" required><option value="SCHEDULE_ISSUE">Problema di orario</option><option value="LOCATION_OR_CONTACT_ISSUE">Problema di luogo o contatto</option><option value="PROVIDER_UNAVAILABLE">Indisponibilità erogatore</option></select>
-</label><button class="secondary-button">Invia segnalazione al Banco</button>
+</label><button class="primary-button">Invia segnalazione al Banco</button>
 </form>
-</details>
-<div th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span>
+</details></div>
+<div class="g3-operator-change" th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span>
 </div>
 </article>
 </section>

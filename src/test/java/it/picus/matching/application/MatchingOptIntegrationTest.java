@@ -56,6 +56,18 @@ class MatchingOptIntegrationTest {
         assertEquals(before, requests.getForBanco(requestId));
         assertEquals(count, repository.findAll().size());
     }
+    @Test void approvedRequesterOfferIsNotEligibleForItsOwnRequest() {
+        UUID requestId = request(true);
+        opt(DemoOrganizationIds.OPT_A); var own = offers.submitOffer(command(9, 12));
+        banco(); var approvedOwn = offers.approve(own.id(), own.version());
+        assertTrue(matching.findCandidates(requestId).candidates().isEmpty());
+        opt(DemoOrganizationIds.OPT_B); var other = offers.submitOffer(command(9, 12));
+        banco(); var approvedOther = offers.approve(other.id(), other.version());
+        var result = matching.findCandidates(requestId);
+        assertTrue(result.complete());
+        assertEquals(List.of(approvedOther.id()), result.candidates().stream().map(ProviderCandidateDto::offerId).toList());
+        assertTrue(result.candidates().stream().noneMatch(c -> c.offerId().equals(approvedOwn.id())));
+    }
     @Test void changedOfferIsExcludedUntilBancoApprovesAgain() {
         UUID requestId = request(true);
         opt(DemoOrganizationIds.OPT_B);

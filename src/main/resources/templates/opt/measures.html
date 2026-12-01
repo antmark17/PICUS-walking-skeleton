@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, ${offersPage ? 'Sezione 1 OPT' : 'Catalogo'}, 'OPT', ${offersPage ? 'statistics' : 'measures'})}">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, ${offersPage ? 'Offerte e rendicontazione' : 'Catalogo'}, 'OPT', ${offersPage ? 'statistics' : 'measures'})}">
 <head><title>Misure e disponibilità</title>
 </head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
 <div class="content dashboard-content g3-opt-page g3-opt-catalog">
 <div class="page-heading">
-<h1 th:text="${offersPage ? 'Sezione 1 OPT' : 'Catalogo delle misure'}">Catalogo delle misure</h1><p th:text="${offersPage ? 'Gestisci le misure erogate, le disponibilità e i conteggi aggregati.' : 'Consulta le misure disponibili per una nuova richiesta.'}"></p>
+<h1 th:text="${offersPage ? 'Offerte e rendicontazione' : 'Catalogo delle misure'}">Catalogo delle misure</h1><p th:text="${offersPage ? 'Gestisci le misure erogate, le disponibilità e i conteggi aggregati.' : 'Consulta le misure disponibili per una nuova richiesta.'}"></p>
 </div>
 <p class="dashboard-notice g3-notice-success" role="status" th:if="${workflowSuccess != null}" th:text="${workflowSuccess}">
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
-<div class="g3-tabbed" th:if="${offersPage}"><nav class="g3-tabs" aria-label="Sezione 1 OPT"><a th:href="@{/opt/measures(tab='offers')}" aria-current="page">Le mie offerte</a><a th:href="@{/opt/statistics}">Conteggi trimestrali</a></nav><section class="dashboard-panel g3-provider-panel"><h2>Misure erogate e disponibilità</h2><p class="g3-muted">Intervalli settimanali, modalità e luogo delle prestazioni.</p>
+<div class="g3-tabbed" th:if="${offersPage}"><nav class="g3-tabs" aria-label="Offerte e rendicontazione"><a th:href="@{/opt/measures(tab='offers')}" aria-current="page">Le mie offerte</a><a th:href="@{/opt/statistics}">Conteggi trimestrali</a></nav><section class="dashboard-panel g3-provider-panel"><h2>Misure erogate e disponibilità</h2>
 <div class="g3-inline" th:if="${territory != null}"><span class="dashboard-status" th:text="${picusUi.municipality(municipalityLabel)}"></span></div>
 <form class="g3-form" method="get" th:action="@{/opt/measures/new}" data-opt-offer-picker>
 <div class="g3-offer-picker"><label>Aggiungi misura erogata<select name="measureId" required><option value="">Seleziona misura</option><option th:each="m : ${availableMeasures}" th:value="${m.id()}" th:text="${m.name()}"></option></select></label><button class="primary-button" type="submit" th:disabled="${territory == null or #lists.isEmpty(availableMeasures)}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aggiungi offerta</button></div></form>
@@ -21,10 +21,10 @@
 <article class="g3-provider-card" th:each="o : ${offers}">
 <div class="g3-provider-head"><div class="g3-provider-name"><h3 th:text="${measureNames[o.measureId()] != null ? measureNames[o.measureId()] : o.measureId()}"></h3></div><span class="dashboard-status" data-opt-label th:attr="data-badge=${o.status().name()}" th:text="${picusUi.label(o.status())}"></span></div>
 <dl class="g3-provider-facts"><div><dt>Modalità</dt><dd th:text="${picusUi.modes(o.modes())}"></dd></div><div th:if="${o.venue().isPresent()}"><dt>Sede</dt><dd th:text="${o.venue().get()}"></dd></div></dl>
-<th:block th:replace="~{fragments/offer-availability :: availability(${o.availability()},${o.unavailability()})}"/>
+<details class="g3-opt-offer-availability"><summary>Disponibilità e indisponibilità</summary><th:block th:replace="~{fragments/offer-availability :: availability(${o.availability()},${o.unavailability()})}"/></details>
 <footer class="g3-provider-footer"><div class="g3-provider-actions"><a class="secondary-button" th:href="@{/opt/measures/{id}(id=${o.id()})}">Modifica e storico</a></div></footer></article>
 </section></div>
-<section class="dashboard-panel g3-opt-catalog-panel" th:unless="${offersPage}"><h2>Catalogo delle misure</h2><p class="g3-muted">Misure e prestazioni disponibili nel programma PICUS.</p><input class="g3-input" type="search" placeholder="Cerca una misura..." aria-label="Cerca una misura" data-filter-list="g3-opt-catalog-list"><div class="g3-stack" id="g3-opt-catalog-list">
+<section class="dashboard-panel g3-opt-catalog-panel" th:unless="${offersPage}"><h2>Catalogo delle misure</h2><input class="g3-input" type="search" placeholder="Cerca una misura..." aria-label="Cerca una misura" data-filter-list="g3-opt-catalog-list"><div class="g3-stack" id="g3-opt-catalog-list">
 <p th:if="${#lists.isEmpty(measures)}">Nessuna misura attiva.</p>
 <article class="g3-list-row" data-filter-row th:each="m : ${measures}"><div class="g3-row-copy">
 <div class="g3-inline"><strong th:text="${m.name()}"></strong><span class="dashboard-status badge-success">Attiva</span></div>

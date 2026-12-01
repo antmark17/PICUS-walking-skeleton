@@ -4,46 +4,48 @@
 </head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-<div class="content dashboard-content g3-opt-page">
+<div class="content dashboard-content g3-opt-page g3-opt-agenda g3-opt-agenda-v2">
 <div class="page-heading">
-<h1>Appuntamenti</h1><p>Consulta gli appuntamenti pubblicati e quelli assegnati alla tua organizzazione.</p>
+<h1 th:text="${appointmentFocus == true ? 'Dettagli appuntamento' : 'Appuntamenti'}">Appuntamenti</h1>
 </div>
+<div class="g3-appointment-focus" th:if="${appointmentFocus == true}"><a class="secondary-button" th:href="@{/opt/proposals}">Torna alle proposte</a><a class="secondary-button" th:href="@{/opt/appointments}">Tutti gli appuntamenti</a></div>
 <p class="dashboard-notice g3-notice-success" role="status" th:if="${workflowSuccess != null}" th:text="${workflowSuccess}">
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
-<section class="dashboard-panel"><h2>Elenco appuntamenti</h2><p class="g3-muted">Appuntamenti attivi e storico delle variazioni.</p><div class="g3-form"><div class="g3-fields"><label>Periodo e storico<select id="g3-opt-period"><option value="all">Tutti</option><option value="active">Attivi</option><option value="history">Storico</option></select></label><label>Stato<select id="g3-opt-appointment-status"><option value="all">Tutti gli stati</option><option value="PENDING_CONFIRMATION">Da confermare</option><option value="CONFIRMED">Da pubblicare</option><option value="PUBLISHED">Pubblicato</option><option value="PERFORMED">Prestazione verificata</option><option value="CANCELLED">Annullato</option><option value="SUPERSEDED">Riprogrammato</option></select></label></div></div></section><section class="dashboard-panel" data-opt-appointment-group>
-<h2>Come richiedente</h2>
-<p class="g3-muted">Appuntamenti pubblicati dal Banco, incluso lo storico.</p>
+<section class="dashboard-panel g3-opt-agenda-filter"><div class="g3-form"><div class="g3-fields"><label>Ruolo<select id="g3-opt-role"><option value="all">Tutti gli appuntamenti</option><option value="requested">Richiesti dalla nostra OPT</option><option value="assigned">Assegnati alla nostra OPT</option></select></label><label>Visualizza<select id="g3-opt-period"><option value="all">Tutti</option><option value="active">Attivi</option><option value="history">Storico</option></select></label><label>Stato<select id="g3-opt-appointment-status"><option value="all">Tutti gli stati</option><option value="PENDING_CONFIRMATION">Da confermare</option><option value="CONFIRMED">In attesa di pubblicazione</option><option value="PUBLISHED">Pubblicato</option><option value="PERFORMED">Prestazione verificata</option><option value="CANCELLED">Annullato</option><option value="SUPERSEDED">Riprogrammato</option></select></label></div></div></section><section class="dashboard-panel" data-opt-appointment-group="requested">
+<h2>Appuntamenti richiesti</h2>
+
 <p class="g3-empty" data-opt-empty th:hidden="${not #lists.isEmpty(published)}">Nessun appuntamento pubblicato.</p>
 <article class="g3-opt-appointment" th:each="a : ${published}" th:attr="data-opt-appointment=${a.status().name()}">
 <div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
-</div><a class="secondary-button" th:href="@{/opt/requests/{id}(id=${a.requestId()})}">Dettaglio richiesta</a>
-<th:block th:if="${a.status().name() == 'PUBLISHED'}"><div th:replace="~{fragments/opt-appointment :: requesterSignal(${a})}"></div></th:block>
-<div th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span></div>
+</div><div class="g3-opt-appointment-actions"><a class="secondary-button" data-opt-popup="detail" th:href="@{/opt/requests/{id}(id=${a.requestId()})}">Dettagli richiesta</a>
+<th:block th:if="${a.status().name() == 'PUBLISHED'}"><div th:replace="~{fragments/opt-appointment :: requesterSignal(${a})}"></div></th:block></div>
+<div class="g3-opt-change-note" th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span></div>
 </article>
 </section>
-<section class="dashboard-panel" data-opt-appointment-group>
-<h2>Come erogatrice</h2>
+<section class="dashboard-panel" data-opt-appointment-group="assigned">
+<h2>Appuntamenti assegnati</h2>
 <p class="g3-empty" data-opt-empty th:hidden="${not #lists.isEmpty(assigned)}">Nessun appuntamento assegnato.</p>
-<article class="g3-opt-appointment" th:each="a : ${assigned}" th:attr="data-opt-appointment=${a.status().name()}">
+<article class="g3-opt-appointment" th:each="a : ${assigned}" th:id="|appointment-${a.id()}|" th:attr="data-opt-appointment=${a.status().name()}">
 <div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
 </div>
-<form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/opt/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
+<div class="g3-opt-appointment-actions"><form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/opt/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
 </form>
-<details th:if="${a.status().name() == 'PENDING_CONFIRMATION' or a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}"><summary>Segnala una modifica</summary>
+<details class="g3-opt-signal" th:if="${a.status().name() == 'PENDING_CONFIRMATION' or a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}"><summary>Segnala modifica</summary>
 <form method="post" class="g3-form" th:action="@{/opt/appointments/{id}/change-requests(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}">
 <label>Tipo<select name="type" required><option value="RESCHEDULE">Riprogrammazione</option><option value="CANCEL">Annullamento</option><option value="PROVIDER_UNAVAILABLE">Indisponibilità erogatore</option></select>
 </label>
 <label>Motivo<select name="reason" required><option value="SCHEDULE_ISSUE">Problema di orario</option><option value="LOCATION_OR_CONTACT_ISSUE">Problema di luogo o contatto</option><option value="PROVIDER_UNAVAILABLE">Indisponibilità erogatore</option></select>
-</label><button class="secondary-button">Invia segnalazione al Banco</button>
+</label><button class="primary-button">Invia segnalazione al Banco</button>
 </form>
-</details>
-<div th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span>
+</details></div>
+<div class="g3-opt-change-note" th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span>
 </div>
 </article>
 </section>
 </div>
+<dialog class="g3-modal g3-opt-modal" id="g3-opt-modal" aria-labelledby="g3-opt-modal-title"><header class="g3-dialog-header"><h2 id="g3-opt-modal-title">Richiesta</h2><p class="g3-muted" id="g3-opt-modal-subtitle"></p><button class="g3-dialog-close" type="button" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div id="g3-opt-modal-body" class="g3-dialog-body"></div><footer class="g3-dialog-footer" id="g3-opt-modal-footer"><button class="secondary-button" type="button" data-close-dialog>Chiudi</button><a class="secondary-button" id="g3-opt-modal-fallback" hidden>Apri pagina</a></footer></dialog>
 </main>
 </body>
 </html>

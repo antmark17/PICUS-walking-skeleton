@@ -59,3 +59,63 @@
 .picus-app .g3-opt-inbox .g3-opt-decline-dialog .g3-dialog-footer{flex-wrap:wrap}
 .picus-app .g3-opt-inbox .g3-opt-decline-dialog .g3-dialog-body>p{margin:0}
 @media(max-width:639px){.picus-app .g3-opt-inbox .g3-proposal-actions{justify-content:flex-start}}
+
+
+/* V34.12.1 – OPT agenda. Keep appointment identity/role and forms intact. */
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-phases{display:grid;gap:14px;min-width:0}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-phase{display:flex;flex-direction:column;gap:0;padding:14px 16px;min-width:0}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-phase>h2{display:flex;align-items:center;gap:9px;font-size:15px;margin:0;padding:0 0 10px}
+body.picus-app .g3-opt-phase-count{font-size:12px;font-weight:600;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 18px;padding:12px 0;border:0;border-top:1px solid var(--border);border-radius:0;min-width:0}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment>.g3-appointment-summary{display:grid;gap:4px;padding:0;border:0;min-width:0}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-appointment-summary .g3-item-heading{align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px 10px}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-appointment-summary h3{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+body.picus-app .g3-opt-role-label{font-size:12px;color:var(--muted-foreground);line-height:1.4}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-appointment-facts{display:flex;flex-wrap:wrap;gap:4px 12px;line-height:1.5;overflow-wrap:anywhere}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:100%;min-width:0}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment-actions>form{display:flex;margin:0;max-width:none;gap:0}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment-actions:empty{display:none}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment:not(:has(.g3-opt-appointment-actions:not(:empty)))>.g3-appointment-summary{grid-column:1/-1}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment>.g3-opt-signal{grid-column:1/-1}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-change-note{grid-column:1/-1;margin:0;padding:6px 8px;background:var(--muted);border-radius:4px;line-height:1.45}
+body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments) details.g3-opt-signal[data-opt-signal-ready]{padding:12px 14px;border:1px solid var(--border);border-radius:6px;background:var(--card);min-width:0;max-width:none}
+body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments) details.g3-opt-signal[data-opt-signal-ready]>summary{display:none}
+body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments) details.g3-opt-signal[data-opt-signal-ready]>p{margin:0 0 10px;padding:0;font-size:13px}
+body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments) details.g3-opt-signal[data-opt-signal-ready]>form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0;max-width:none;margin:0}
+body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments) .g3-opt-signal-footer{grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px}
+body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments) .g3-opt-signal-toggle[aria-expanded=true]{border-color:var(--primary);background:var(--muted)}
+body.picus-app .g3-opt-detail-appointments .g3-opt-signal-toggle{justify-self:start;width:fit-content}
+body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments) .g3-opt-signal[hidden]{display:none!important}
+body.picus-app .main .g3-opt-inbox .g3-proposal-card>a.g3-proposal-link.secondary-button{width:fit-content;max-width:100%;white-space:normal;height:auto;min-height:32px;align-self:center;text-decoration:none}
+body.picus-app .g3-opt-priority .g3-opt-priority-action{margin-left:auto}
+@media (hover:hover){body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments,.g3-opt-inbox,.g3-opt-priority) .secondary-button:hover{border-color:#f68b1f}}
+@media(max-width:850px){body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment{grid-template-columns:minmax(0,1fr);align-items:start;gap:8px}body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment-actions{justify-content:flex-start}}
+@media(max-width:600px){body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments) details.g3-opt-signal[data-opt-signal-ready]>form{grid-template-columns:minmax(0,1fr)}body.picus-app .g3-opt-priority .g3-opt-priority-action{margin-left:0}body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment-actions :is(.primary-button,.secondary-button){min-height:38px;white-space:normal;height:auto}body.picus-app :is(.g3-opt-agenda-v2,.g3-opt-detail-appointments) .g3-opt-signal-footer>button{white-space:normal;height:auto;min-height:38px}}
+/* Native fallback if JavaScript is unavailable: never expand a form inside a narrow side column. */
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment:has(.g3-opt-appointment-actions>details[open]){grid-template-columns:minmax(0,1fr);align-items:start}
+body.picus-app .main .g3-opt-agenda.g3-opt-agenda-v2 .g3-opt-appointment:has(.g3-opt-appointment-actions>details[open]) .g3-opt-appointment-actions{justify-content:flex-start}
+
+/* V34.12.2 — neutral consultation button in the OPT proposals inbox only. */
+body.picus-app .main .content.g3-opt-inbox .g3-proposal-card > a.g3-proposal-link.secondary-button {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:fit-content; max-width:100%; min-height:32px; height:auto;
+  padding:5px 12px; border:1px solid var(--border); border-radius:5px;
+  background:var(--card); color:var(--foreground);
+  font:500 13px/20px var(--font); text-decoration:none; white-space:normal;
+  transition:border-color 150ms ease, background-color 150ms ease;
+}
+@media (hover:hover) {
+  body.picus-app .main .content.g3-opt-inbox .g3-proposal-card > a.g3-proposal-link.secondary-button:hover {
+    background:var(--card); color:var(--foreground);
+    border-color:var(--brand-orange,#f68b1f); text-decoration:none;
+  }
+}
+body.picus-app .main .content.g3-opt-inbox .g3-proposal-card > a.g3-proposal-link.secondary-button:focus-visible {
+  outline:2px solid var(--primary); outline-offset:2px; box-shadow:none;
+}
+@media (max-width:767px) {
+  body.picus-app .main .content.g3-opt-inbox .g3-proposal-card > a.g3-proposal-link.secondary-button { min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body.picus-app .main .content.g3-opt-inbox .g3-proposal-card > a.g3-proposal-link.secondary-button { transition:none; }
+}

@@ -1,0 +1,6 @@
+/* PICUS V34.14.2 - Concept 2 branding only. */
+.login-page .login-brand { margin-bottom: 20px; }
+.login-page .login-brand .picus-logo-full { display: block; width: 132px; height: auto; max-width: 100%; }
+.picus-app .sidebar .sidebar-brand .picus-mark-identity { background: transparent; color: inherit; width: 34px; height: 34px; border-radius: 0; flex: none; }
+.picus-app .sidebar .sidebar-brand .picus-mark-identity img { display: block; width: 100%; height: 100%; object-fit: contain; }
+@media (max-width: 480px) { .login-page .login-brand .picus-logo-full { width: 112px; } }

@@ -57,7 +57,7 @@
       <button th:unless="${request.avviabile}" type="button" class="banco-inline-start" disabled th:text="${request.statoLabel}">In elaborazione</button>
     </section>
     <div class="detail-actions">
-      <a class="primary-button" th:href="@{/banco/requests/{id}/workflow(id=${request.id})}">Gestisci pratica e consulta storico</a>
+      <a class="secondary-button" th:href="@{/banco/requests/{id}/workflow(id=${request.id})}">Gestisci pratica e consulta storico</a>
       <a class="secondary-button" th:href="@{/banco/requests}">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M9 12h12"/></svg>
         Torna alle richieste ricevute

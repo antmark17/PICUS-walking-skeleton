@@ -3,7 +3,7 @@
 <head><title>Offerte erogatori</title></head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-  <div class="content dashboard-content g3-catalog g3-provider-review">
+  <div class="content dashboard-content g3-catalog g3-provider-review g3-offers-v349">
     <div class="page-heading"><h1>Catalogo e offerte</h1><p>Gestisci misure e disponibilità.</p></div>
     <div class="g3-tabbed">
       <nav class="g3-tabs" aria-label="Catalogo e offerte">
@@ -13,9 +13,9 @@
       </nav>
       <th:block th:replace="~{fragments/banco-forms :: feedback}"/>
       <section class="dashboard-panel g3-provider-panel">
-        <div class="dashboard-heading"><div><h2>Offerte dichiarate dalle OPT</h2><p class="g3-muted">Consulta le disponibilità e gestisci l'approvazione delle offerte.</p></div></div>
-        <p class="g3-empty g3-muted" th:if="${#lists.isEmpty(offers)}">Nessuna offerta registrata.</p>
-        <article class="g3-provider-card" th:each="o : ${offers}">
+        <div class="dashboard-heading"><div><h2>Offerte dichiarate dalle OPT</h2></div></div>
+        <input class="g3-input g3-offers-search" type="search" placeholder="Cerca offerta, erogatore o comune..." aria-label="Cerca offerte" data-filter-list="g3-offers-list"><div id="g3-offers-list" class="g3-offers-list"><p class="g3-empty g3-muted" data-filter-empty th:hidden="${not #lists.isEmpty(offers)}">Nessuna offerta trovata.</p>
+        <article class="g3-provider-card" data-filter-row th:each="o : ${offers}">
           <div class="g3-provider-head">
             <div class="g3-provider-name">
               <h3 th:text="${measureNames.get(o.measureId)}">Misura</h3>
@@ -33,7 +33,7 @@
             <div><dt>Modalità</dt><dd><span th:each="m,s : ${o.modes}" th:text="|${m.name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}${s.last ? '' : ' · '}|"></span></dd></div>
             <div th:if="${o.venue.isPresent()}"><dt>Sede</dt><dd th:text="${o.venue.get()}"></dd></div>
           </dl>
-          <th:block th:replace="~{fragments/offer-availability :: availability(${o.availability()},${o.unavailability()})}"/>
+          <details class="g3-offer-hours"><summary>Disponibilità <span class="g3-offer-slot-count" th:text="|${#lists.size(o.availability())} fasce|">0 fasce</span></summary><th:block th:replace="~{fragments/offer-availability :: availability(${o.availability()},${o.unavailability()})}"/></details>
           <footer class="g3-provider-footer" th:if="${o.status.name() == 'PENDING_APPROVAL' or o.status.name() == 'APPROVED'}">
             <div class="g3-provider-actions">
               <button type="button" class="secondary-button g3-warning-button" th:if="${o.status.name() == 'APPROVED'}" th:attr="data-open-dialog=${'provider-' + o.id() + '-suspend'}">Sospendi offerta</button>
@@ -42,6 +42,7 @@
             </div>
           </footer>
         </article>
+        </div>
       </section>
     </div>
     <th:block th:each="o : ${offers}"><th:block th:replace="~{fragments/offer-decisions :: decisions(${o},true,'/banco/providers',${orgNames.get(o.organizationId()) + ' · ' + measureNames.get(o.measureId())},${'provider-' + o.id()})}"/></th:block>

@@ -1,6 +1,12 @@
 package it.picus.requests.web;
 
 import it.picus.requests.api.RequestUseCases;
+import it.picus.requests.api.RequestReadUseCases;
+import it.picus.requests.api.BancoRequestDetailView;
+import it.picus.requests.api.ProposalStatus;
+import it.picus.requests.api.AppointmentStatus;
+import it.picus.requests.api.AppointmentChangeStatus;
+import it.picus.matching.api.ProposalRecipient;
 import it.picus.organizations.api.OrganizationLookup;
 import it.picus.territory.api.TerritoryUseCases;
 import java.util.Map;
@@ -37,6 +43,7 @@ public class BancoRequestController {
     private final ObjectProvider<RequestUseCases> requestUseCases;
     @Autowired(required = false) private OrganizationLookup organizations;
     @Autowired(required = false) private TerritoryUseCases territory;
+    @Autowired(required = false) private RequestReadUseCases requestReads;
 
     public BancoRequestController(ObjectProvider<RequestUseCases> requestUseCases) {
         this.requestUseCases = requestUseCases;
@@ -49,6 +56,21 @@ public class BancoRequestController {
                 .map(this::toRow)
                 .toList();
         model.addAttribute("requests", rows);
+        Map<UUID, String> nextActionActors = new HashMap<>();
+        Map<UUID, String> nextActionLabels = new HashMap<>();
+        for (BancoRequestRow row : rows) {
+            NextAction action = switch (row.stato()) {
+                case "DA_VALUTARE" -> new NextAction("BANCO", "Avvia elaborazione");
+                case "IN_ELABORAZIONE" -> requestReads == null
+                        ? new NextAction("UNKNOWN", "Non disponibile")
+                        : nextAction(requestReads.getForBanco(row.id()));
+                default -> new NextAction("NONE", "Nessuna azione");
+            };
+            nextActionActors.put(row.id(), action.actor());
+            nextActionLabels.put(row.id(), action.labelFor(row.stato(), row.statoLabel()));
+        }
+        model.addAttribute("nextActionActors", nextActionActors);
+        model.addAttribute("nextActionLabels", nextActionLabels);
         model.addAttribute("municipalityLabels", municipalityLabels(rows));
         model.addAttribute("accountName", accountName(principal));
         return "banco/requests";
@@ -117,7 +139,7 @@ public class BancoRequestController {
             + "…" + id.substring(id.length() - 4);
     }
 
-    private static String statusLabel(RequestStatus status) {
+    static String statusLabel(RequestStatus status) {
         return switch(status) {
             case DA_VALUTARE -> "Da valutare";
             case IN_ELABORAZIONE -> "In elaborazione";
@@ -134,6 +156,57 @@ public class BancoRequestController {
                 r.misuraRichiesta(), IT_DATE.format(r.createdAt()), r.status().name(),
                 statusLabel(r.status()), r.status() == RequestStatus.DA_VALUTARE,
                 id + " " + r.organizationId() + " " + organizationLabel(r.organizationId()) + " " + r.misuraRichiesta());
+    }
+
+    /** Indicazione MVC derivata dalle API pubbliche; non modifica gli stati di dominio. */
+    public record NextAction(String actor, String label) {
+        // Called only by Java, never through SpringEL.
+        public String labelFor(String status, String officialLabel) {
+            if (!"IN_ELABORAZIONE".equals(status) || "UNKNOWN".equals(actor)) {
+                return officialLabel;
+            }
+            if ("OPT".equals(actor) || "OPERATOR".equals(actor)) {
+                String who = "OPT".equals(actor) ? "OPT" : "operatore";
+                return "Attesa " + who + ("Conferma appuntamento".equals(label) ? ": conferma" : ": proposta");
+            }
+            return label;
+        }
+    }
+
+    static NextAction nextAction(BancoRequestDetailView detail) {
+        if (detail == null) return new NextAction("UNKNOWN", "Non disponibile");
+        if (detail.request().status() == RequestStatus.DA_VALUTARE)
+            return new NextAction("BANCO", "Avvia elaborazione");
+        if (detail.request().status() != RequestStatus.IN_ELABORAZIONE)
+            return new NextAction("NONE", "Nessuna azione");
+        if (detail.changes().stream().anyMatch(c -> c.status() == AppointmentChangeStatus.OPEN))
+            return new NextAction("BANCO", "Gestisci segnalazione");
+        var activeAppointment = detail.appointments().stream().filter(a ->
+                a.status() == AppointmentStatus.PENDING_CONFIRMATION || a.status() == AppointmentStatus.CONFIRMED
+                        || a.status() == AppointmentStatus.PUBLISHED).findFirst();
+        if (activeAppointment.isPresent()) {
+            var a = activeAppointment.get();
+            return switch (a.status()) {
+                case PENDING_CONFIRMATION -> waiting(a.recipient(), "Conferma appuntamento");
+                case CONFIRMED -> new NextAction("BANCO", "Pubblica appuntamento");
+                case PUBLISHED -> new NextAction("BANCO", "Verifica prestazione");
+                default -> new NextAction("UNKNOWN", "Non disponibile");
+            };
+        }
+        var activeProposal = detail.proposals().stream().map(p -> p.proposal()).filter(p ->
+                p.status() == ProposalStatus.PENDING || p.status() == ProposalStatus.ACCEPTED).findFirst();
+        if (activeProposal.isPresent()) {
+            var proposal = activeProposal.get();
+            return proposal.status() == ProposalStatus.PENDING
+                    ? waiting(proposal.recipient(), "Risposta alla proposta")
+                    : new NextAction("BANCO", "Programma appuntamento");
+        }
+        return new NextAction("BANCO", "Scegli erogatore");
+    }
+
+    private static NextAction waiting(ProposalRecipient recipient, String label) {
+        return new NextAction(recipient.type() == ProposalRecipient.Type.OPT_ORGANIZATION
+                ? "OPT" : "OPERATOR", label);
     }
 
     /** Record di sola presentazione, senza modificare il dominio del Gruppo 2. */

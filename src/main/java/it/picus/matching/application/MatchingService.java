@@ -73,6 +73,8 @@ public class MatchingService implements MatchingUseCases {
                 if (supply.provider().kind() != kind) throw new IllegalStateException("Tipo erogatore diverso dalla fonte dichiarata");
                 if (kind != ProviderKind.PICUS_REMOTE && (supply.municipalityCode().isEmpty()
                         || territories.findMunicipality(supply.municipalityCode().get()).isEmpty())) continue;
+                // Una richiesta deve essere indirizzata a un erogatore distinto dalla OPT richiedente.
+                if (kind == ProviderKind.OPT && supply.provider().id().equals(request.organizationId())) continue;
                 supplies.add(supply);
             }
         }

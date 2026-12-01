@@ -56,6 +56,12 @@ public class ProposalService implements ProposalUseCases {
         for (int index = 0; index < ordered.size(); index++) if (ordered.get(index).offerId().equals(command.offerId())) position = index;
         if (position < 0) throw new ProposalConflictException("Offerta non piu candidabile nel ciclo corrente");
         ProviderCandidateDto candidate = ordered.get(position);
+        // Difesa aggiuntiva: anche un risultato di matching obsoleto o incoerente non autorizza l'autoassegnazione.
+        if ((candidate.provider().kind() == ProviderKind.OPT && candidate.provider().id().equals(request.getOrganizationId()))
+                || (candidate.recipient().type() == ProposalRecipient.Type.OPT_ORGANIZATION
+                && candidate.recipient().id().equals(request.getOrganizationId()))) {
+            throw new ProposalConflictException("La OPT richiedente non puo essere anche l'erogatrice della stessa richiesta");
+        }
         if (position > 0 && command.selectionReason() != ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE) {
             throw new ProposalConflictException("Scelta fuori ordine da confermare e motivare esplicitamente");
         }

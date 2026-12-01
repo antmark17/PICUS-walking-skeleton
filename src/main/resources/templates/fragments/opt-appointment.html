@@ -4,7 +4,7 @@
 <div th:fragment="appointmentSummary(a)" class="g3-item g3-appointment-summary">
 <div class="g3-item-heading"><h3 th:text="${a.measureName()}">
 </h3><span class="dashboard-status" data-opt-label th:attr="data-badge=${a.status().name()}" th:text="${picusUi.label(a.status())}"></span></div>
-<p class="g3-appointment-date" th:text="|${picusUi.date(a.details().date())} · ${picusUi.time(a.details().startTime())} ${a.details().endTime() == null ? '' : '–' + picusUi.time(a.details().endTime())} (ora italiana)|">
+<p class="g3-appointment-date" th:text="|${picusUi.date(a.details().date())} · ${picusUi.time(a.details().startTime())} ${a.details().endTime() == null ? '' : '–' + picusUi.time(a.details().endTime())}|">
 </p>
 <div class="g3-appointment-facts" th:if="${a.details().mode().name() == 'IN_PERSON'}">
 <p>In presenza</p>
@@ -14,17 +14,17 @@
 </p>
 </div>
 <div class="g3-appointment-facts" th:if="${a.details().mode().name() == 'REMOTE'}">
-<p>Da remoto</p><a th:href="${a.details().videoUrl()}" target="_blank" rel="noopener noreferrer">Apri collegamento HTTPS</a>
+<p>Da remoto</p><a th:href="${a.details().videoUrl()}" target="_blank" rel="noopener noreferrer">Apri videochiamata</a>
 </div>
 </div>
-<details th:fragment="requesterSignal(a)" th:if="${a.status().name() == 'PUBLISHED'}">
-<summary>Segnala una modifica al Banco</summary>
-<p class="g3-muted">La segnalazione non modifica direttamente l’appuntamento. Il Banco valuterà la richiesta.</p>
+<details class="g3-opt-signal" th:fragment="requesterSignal(a)" th:if="${a.status().name() == 'PUBLISHED'}">
+<summary>Segnala modifica</summary>
+<p class="g3-muted">Il Banco valuterà la modifica.</p>
 <form method="post" class="g3-form" th:action="@{/opt/appointments/{id}/change-requests(id=${a.id()})}">
 <input type="hidden" name="version" th:value="${a.version()}">
 <label>Tipo<select name="type" required><option value="RESCHEDULE">Riprogrammazione</option><option value="CANCEL">Annullamento</option></select></label>
 <label>Motivo<select name="reason" required><option value="SCHEDULE_ISSUE">Problema di orario</option><option value="LOCATION_OR_CONTACT_ISSUE">Problema di luogo o contatto</option><option value="OPT_WITHDRAWAL">Rinuncia OPT</option></select></label>
-<button class="secondary-button" type="submit">Invia segnalazione al Banco</button>
+<button class="primary-button" type="submit">Invia segnalazione al Banco</button>
 </form>
 </details>
 </body>

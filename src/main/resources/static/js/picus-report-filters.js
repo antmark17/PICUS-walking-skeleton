@@ -25,7 +25,33 @@
     }
     const period=document.getElementById('g3-operator-period'),status=document.getElementById('g3-operator-status'),empty=document.getElementById('g3-operator-empty');
     if(!period||!status||!empty)return;
-    function update(){let count=0;document.querySelectorAll('[data-operator-appointment]').forEach(node=>{const s=node.dataset.operatorAppointment, historical=['PERFORMED','CANCELLED','SUPERSEDED'].includes(s);node.hidden=!(status.value==='all'||s===status.value)||!(period.value==='all'||(period.value==='history')===historical);if(!node.hidden)count++;});empty.hidden=count!==0;}
+    const rows=[...document.querySelectorAll('.g3-operator-agenda [data-operator-appointment]')];
+    const historical=s=>['PERFORMED','CANCELLED','SUPERSEDED'].includes(s);
+    const phases=[['Da confermare',s=>s==='PENDING_CONFIRMATION'],['Appuntamenti programmati',s=>!historical(s)&&s!=='PENDING_CONFIRMATION'],['Storico',historical]];
+    const groups=[];
+    if(rows.length){
+      const parent=rows[0].parentElement;
+      phases.forEach(([label,matches])=>{
+        const group=document.createElement('section');group.className='g3-operator-phase';
+        const title=document.createElement('h3');title.textContent=label;group.append(title);
+        const members=rows.filter(row=>matches(row.dataset.operatorAppointment));
+        if(!members.length)return;
+        parent.append(group);members.forEach(row=>group.append(row));groups.push({group,members});
+      });
+    }
+    const panels=[];
+    function close(panel){panel.details.open=false;panel.button.setAttribute('aria-expanded','false');}
+    rows.forEach((row,i)=>{
+      const details=row.querySelector('details.g3-operator-signal'),actions=row.querySelector('.g3-operator-agenda-actions');
+      if(!details||!actions)return;
+      const button=document.createElement('button');button.type='button';button.className='secondary-button';button.textContent='Segnala modifica';
+      details.id='g3-operator-signal-'+i;button.setAttribute('aria-controls',details.id);button.setAttribute('aria-expanded','false');
+      details.classList.add('g3-operator-signal-enhanced');row.append(details);actions.prepend(button);
+      const panel={details,button,row};panels.push(panel);
+      button.addEventListener('click',()=>{const wasOpen=details.open;panels.forEach(close);if(!wasOpen){details.open=true;button.setAttribute('aria-expanded','true');}});
+    });
+    function update(){let count=0;rows.forEach(node=>{const s=node.dataset.operatorAppointment;node.hidden=!(status.value==='all'||s===status.value)||!(period.value==='all'||(period.value==='history')===historical(s));if(!node.hidden)count++;});groups.forEach(({group,members})=>group.hidden=members.every(row=>row.hidden));panels.forEach(p=>{if(p.row.hidden)close(p);});empty.hidden=count!==0;}
+
     period.addEventListener('change',update);status.addEventListener('change',update);update();
   });
 })();

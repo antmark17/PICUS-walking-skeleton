@@ -2,6 +2,9 @@ package it.picus.requests.application;
 
 import it.picus.matching.api.*;
 import it.picus.matching.application.MatchingService;
+import it.picus.organizations.api.OrganizationLookup;
+import it.picus.territory.api.TerritoryUseCases;
+import it.picus.territory.application.DemoTerritorySeed;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.RequestStatus;
 import it.picus.providers.api.*;
@@ -22,6 +25,15 @@ import static org.mockito.Mockito.doReturn;
 class RequestLifecycleFlowTest extends AbstractLifecycleScenario {
     @Autowired AcceptedAssignmentLookup assignments;
     @Autowired AppointmentWorkloadLookup workload;
+    @MockitoSpyBean OrganizationLookup organizations;
+    @Autowired TerritoryUseCases territories;
+    private UUID registerThirdOpt() {
+        UUID id = UUID.randomUUID();
+        doReturn(true).when(organizations).existsById(id);
+        banco(); territories.assignOptMunicipality(id, null, DemoTerritorySeed.CENTRE);
+        return id;
+    }
+
     @MockitoSpyBean MatchingService matching;
 
     @Test void bancoVerificationAtomicallyPerformsAppointmentCompletesRequestAndClosesAssignment() {
@@ -108,7 +120,7 @@ class RequestLifecycleFlowTest extends AbstractLifecycleScenario {
         assertEquals(RequestStatus.IN_ELABORAZIONE, requests.getForBanco(first.requestId()).status());
     }
     @Test void anotherRealOptCanAcceptAndReceiveAppointmentAfterRevocation() {
-        var old = published(); optA();
+        var old = published(); UUID otherOpt = registerThirdOpt(); opt(otherOpt);
         var pending = offers.submitOffer(new ProviderOfferCommand(first.measureId(), Set.of(DeliveryMode.REMOTE), null,
                 List.of(new WeeklyAvailability(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))), List.of()));
         banco(); var otherOffer = offers.approve(pending.id(), pending.version());
@@ -116,7 +128,7 @@ class RequestLifecycleFlowTest extends AbstractLifecycleScenario {
         var candidate = matching.findCandidates(first.requestId()).candidates().getFirst();
         assertEquals(otherOffer.id(), candidate.offerId());
         var proposal = proposals.propose(first.requestId(), new ProposeCommand(otherOffer.id(), otherOffer.version(), 1, ProposalSelectionReason.FOLLOW_RECOMMENDATION, true));
-        optA(); var accepted = proposals.accept(proposal.id(), proposal.version()); banco();
+        opt(otherOpt); var accepted = proposals.accept(proposal.id(), proposal.version()); banco();
         var next = appointments.create(first.requestId(), new CreateAppointmentCommand(accepted.id(), remote(14, 15))).appointment();
         assertEquals(accepted.provider(), next.provider());
         assertNotEquals(old.provider(), next.provider());

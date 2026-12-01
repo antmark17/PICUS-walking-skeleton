@@ -5,6 +5,9 @@ import it.picus.identity.api.*;
 import it.picus.matching.api.*;
 import it.picus.matching.application.MatchingService;
 import it.picus.organizations.domain.DemoOrganizationIds;
+import it.picus.organizations.api.OrganizationLookup;
+import it.picus.territory.api.TerritoryUseCases;
+import it.picus.territory.application.DemoTerritorySeed;
 import it.picus.providers.api.*;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.RequestStatus;
@@ -31,6 +34,15 @@ class ProposalFlowIntegrationTest {
     @Autowired ProviderOfferUseCases offers;
     @MockitoSpyBean MatchingService matching;
     @Autowired AcceptedAssignmentLookup assignments;
+    @MockitoSpyBean OrganizationLookup organizations;
+    @Autowired TerritoryUseCases territories;
+    private UUID registerThirdOpt() {
+        UUID id = UUID.randomUUID();
+        doReturn(true).when(organizations).existsById(id);
+        banco(); territories.assignOptMunicipality(id, null, DemoTerritorySeed.CENTRE);
+        return id;
+    }
+
     @MockitoBean CurrentActorProvider actors;
     private UUID requestId;
     private ProviderOfferView offer;
@@ -150,9 +162,10 @@ class ProposalFlowIntegrationTest {
         assertTrue(history.proposals().isEmpty()); assertEquals(0, history.currentCycle()); assertEquals(2, history.events().size());
     }
     @Test void choosingOutsideOrderRequiresExplicitReasonAndStoresItOnlyForBanco() {
-        optA(); var pendingA = offers.submitOffer(offerCommand(9, 12));
-        banco(); offers.approve(pendingA.id(), pendingA.version());
-        assertEquals(DemoOrganizationIds.OPT_A, matching.findCandidates(requestId).candidates().getFirst().provider().id());
+        UUID otherOpt = registerThirdOpt();
+        opt(otherOpt); var pendingOther = offers.submitOffer(offerCommand(9, 12));
+        banco(); offers.approve(pendingOther.id(), pendingOther.version());
+        assertEquals(otherOpt, matching.findCandidates(requestId).candidates().getFirst().provider().id());
         assertThrows(ProposalConflictException.class, () -> propose(0));
         var selected = proposals.propose(requestId, new ProposeCommand(offer.id(), offer.version(), 0,
                 ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, true));
@@ -160,6 +173,30 @@ class ProposalFlowIntegrationTest {
         assertEquals(2, decision.selectedRank());
         assertEquals(ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, decision.selectionReason());
         optB(); assertTrue(proposals.getProposalHistory(selected.id()).getFirst().reasonCode().isEmpty());
+    }
+    @Test void requesterCannotReceiveNewProposalEvenWithAnInconsistentMatchingResult() {
+        optA(); var ownPending = offers.submitOffer(offerCommand(9, 12));
+        banco(); var own = offers.approve(ownPending.id(), ownPending.version());
+        var command = new ProposeCommand(own.id(), own.version(), 0, ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, true);
+        var actual = matching.findCandidates(requestId);
+        assertTrue(actual.candidates().stream().noneMatch(c -> c.offerId().equals(own.id())));
+        assertThrows(ProposalConflictException.class, () -> proposals.propose(requestId, command));
+        var key = new ProviderKey(ProviderKind.OPT, DemoOrganizationIds.OPT_A);
+        var invalid = new ProviderCandidateDto(own.id(), own.version(), key,
+                new ProposalRecipient(ProposalRecipient.Type.OPT_ORGANIZATION, key.id()),
+                RankingTier.LOCAL_OPT, GeographicArea.SAME_MUNICIPALITY,
+                Optional.of(DemoTerritorySeed.CENTRE), OptionalLong.of(0), Set.of(DeliveryMode.REMOTE),
+                Optional.empty(), own.availability(), List.of(), List.of("Fixture contrattuale"));
+        MatchingService target = AopTestUtils.getUltimateTargetObject(matching);
+        doReturn(new MatchingResult(actual.requestId(), actual.measureId(), actual.searchedAt(),
+                List.of(invalid), List.of(), Set.of(), true)).when(target).findCandidates(requestId);
+        var conflict = assertThrows(ProposalConflictException.class, () -> proposals.propose(requestId, command));
+        assertTrue(conflict.getMessage().contains("OPT richiedente"));
+        var history = proposals.getForRequest(requestId);
+        assertEquals(0, history.currentCycle());
+        assertTrue(history.proposals().isEmpty());
+        assertEquals(2, history.events().size());
+        optA(); assertEquals(0, proposals.countPendingIncoming());
     }
     @Test void anOfferChangedAfterProposalCannotBeAcceptedUsingOldTerms() {
         ProposalView pending = propose(0);

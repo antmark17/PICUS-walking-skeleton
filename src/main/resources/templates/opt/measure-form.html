@@ -65,7 +65,7 @@
 </label><button class="g3-destructive-button" type="button" data-remove>Rimuovi eccezione</button>
 </div>
 </template><button class="secondary-button" type="button" data-add>Aggiungi eccezione</button>
-</fieldset><p class="g3-muted">Dopo il salvataggio, l’offerta deve essere approvata dal Banco.</p><button class="primary-button">Salva offerta</button>
+</fieldset><p class="g3-muted">Dopo il salvataggio, l’offerta deve essere approvata dal Banco.</p><div class="g3-opt-editor-actions"><button class="primary-button">Salva offerta</button></div>
 </form>
 <footer class="g3-professional-footer" th:if="${offer != null and (offer.status().name() == 'APPROVED' or offer.status().name() == 'PENDING_APPROVAL')}"><div class="g3-professional-actions"><button type="button" class="secondary-button g3-warning-button" data-open-dialog="opt-offer-withdraw" th:text="${offer.status().name() == 'PENDING_APPROVAL' ? 'Ritira offerta' : 'Sospendi offerta'}"></button></div></footer>
 </section>

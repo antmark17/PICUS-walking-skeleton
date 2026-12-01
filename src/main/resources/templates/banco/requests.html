@@ -29,6 +29,7 @@
           </label>
           <label class="status-filter"><span class="sr-only">Filtra per misura</span><select id="bancoMeasureFilter"><option value="all">Tutte le misure</option></select></label>
           <label class="status-filter"><span class="sr-only">Filtra per OPT</span><select id="bancoOrgFilter"><option value="all">Tutte le OPT</option></select></label>
+          <label class="status-filter"><span class="sr-only">Chi deve intervenire</span><select id="bancoActorFilter"><option value="all">Tutti gli interventi</option><option value="BANCO">Azione Banco</option><option value="OPT">Attesa OPT</option><option value="OPERATOR">Attesa operatore</option><option value="NONE">Nessuna azione</option><option value="UNKNOWN">Non disponibile</option></select></label>
           <button type="button" id="bancoResetFilters" class="reset-filter">Azzera filtri</button>
         </div>
       </div>
@@ -37,10 +38,9 @@
           <thead><tr><th scope="col">Codice</th><th scope="col">OPT</th><th scope="col">Misura</th><th scope="col" title="Comune attuale dell'OPT">Comune</th><th scope="col">Data</th><th scope="col">Stato</th><th scope="col" class="actions-heading">Azioni</th></tr></thead>
           <tbody id="bancoRequestsBody">
             <tr class="request-row" th:each="request : ${requests}"
-                th:attr="data-status=${request.stato},data-search=|${request.searchText} ${request.dataInvio} ${picusUi.municipality(municipalityLabels.get(request.organizationId))}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
-              <td><abbr class="id-code" th:text="${request.idBreve}" th:title="${request.id}">—</abbr></td><td class="banco-organization" th:text="${request.organizationLabel}">—</td><td class="measure-cell" th:text="${request.misuraRichiesta}">—</td><td th:text="${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')}">—</td><td class="date-cell" th:text="${request.dataInvio}">—</td><td><span class="status-pill" th:attr="data-badge=${request.stato}">
-                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8v4l3 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18"/></svg>
-                <span th:text="${request.statoLabel}">Da valutare</span></span>
+                th:with="phaseActor=${nextActionActors == null ? 'UNKNOWN' : (nextActionActors.get(request.id) ?: 'UNKNOWN')},phaseLabel=${nextActionLabels == null ? request.statoLabel : (nextActionLabels.get(request.id) ?: request.statoLabel)}"
+                th:attr="data-status=${request.stato},data-actor=${phaseActor},data-search=|${request.searchText} ${request.dataInvio} ${picusUi.municipality(municipalityLabels.get(request.organizationId))}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
+              <td><abbr class="id-code" th:text="${request.idBreve}" th:title="${request.id}">—</abbr></td><td class="banco-organization" th:text="${request.organizationLabel}">—</td><td class="measure-cell" th:text="${request.misuraRichiesta}">—</td><td th:text="${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')}">—</td><td class="date-cell" th:text="${request.dataInvio}">—</td><td class="g3-state-cell"><span class="status-pill g3-operational-status" th:attr="data-badge=${request.stato},data-actor=${phaseActor}" th:title="${request.statoLabel}" th:text="${phaseLabel}">Da valutare</span>
               </td><td class="banco-action-cell"><form hidden th:if="${request.avviabile}" method="post" class="banco-start-form js-confirm-start"
                       th:action="@{/banco/requests/{id}/start(id=${request.id})}">
                   <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
@@ -52,16 +52,15 @@
       </div>
       <div id="bancoMobileCards" class="mobile-cards" aria-label="Richieste ricevute per dispositivi mobili">
         <article class="mobile-card request-card" th:each="request : ${requests}"
-                 th:attr="data-status=${request.stato},data-search=|${request.searchText} ${request.dataInvio} ${picusUi.municipality(municipalityLabels.get(request.organizationId))}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
+                th:with="phaseActor=${nextActionActors == null ? 'UNKNOWN' : (nextActionActors.get(request.id) ?: 'UNKNOWN')},phaseLabel=${nextActionLabels == null ? request.statoLabel : (nextActionLabels.get(request.id) ?: request.statoLabel)}"
+                 th:attr="data-status=${request.stato},data-actor=${phaseActor},data-search=|${request.searchText} ${request.dataInvio} ${picusUi.municipality(municipalityLabels.get(request.organizationId))}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
           <div class="mobile-card-top">
-            <span class="status-pill" th:attr="data-badge=${request.stato}">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 8v4l3 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18"/></svg>
-              <span th:text="${request.statoLabel}">Da valutare</span>
-            </span>
+            <span class="status-pill g3-operational-status" th:attr="data-badge=${request.stato},data-actor=${phaseActor}" th:title="${request.statoLabel}" th:text="${phaseLabel}">Da valutare</span>
             <span class="mobile-date" th:text="${request.dataInvio}">—</span>
           </div>
           <p class="banco-mobile-org" th:text="${request.organizationLabel}">—</p>
           <h2 class="mobile-measure" th:text="${request.misuraRichiesta}">—</h2><p class="g3-muted" th:text="${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')}"></p>
+          
           <div class="banco-mobile-processing" hidden>
             <form th:if="${request.avviabile}" method="post" class="banco-start-form js-confirm-start"
                   th:action="@{/banco/requests/{id}/start(id=${request.id})}">

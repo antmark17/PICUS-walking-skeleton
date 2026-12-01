@@ -102,7 +102,7 @@ class PicusWalkingSkeletonEndToEndTest {
                 .andExpect(content().string(containsString("Richieste recenti")))
                 .andExpect(content().string(containsString("data-badge-label=\"Da valutare\"")))
                 .andExpect(content().string(containsString("Tutte le richieste")))
-                .andExpect(content().string(containsString("Catalogo e offerte")))
+                .andExpect(content().string(containsString("href=\"/banco/catalog\"")))
                 .andExpect(content().string(containsString("id=\"g3-request-modal\"")))
                 .andExpect(content().string(containsString("data-workflow-url=\"/banco/requests/" + id + "/workflow\"")));
         mvc.perform(get("/banco/requests/{id}/workflow", id).session(banco))

@@ -128,6 +128,9 @@ class ProfessionalOffersMvcIntegrationTest {
                 .andExpect(content().string(containsString("Centro PICUS")));
         mvc.perform(post("/operator/proposals/" + proposal.id() + "/accept").session(other).with(csrf()).param("version", "" + proposal.version()))
                 .andExpect(redirectedUrl("/operator/proposals")).andExpect(flash().attributeExists("workflowSuccess"));
+        mvc.perform(get("/operator/proposals").session(other)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("In attesa di programmazione")))
+                .andExpect(content().string(not(containsString("appointmentId="))));
         mvc.perform(get(workflow).session(banco)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Crea appuntamento")))
                 .andExpect(content().string(containsString("Disponibilità dell’erogatore")))
@@ -162,14 +165,30 @@ class ProfessionalOffersMvcIntegrationTest {
                 .andExpect(content().string(containsString("Centro PICUS")));
         var booked = (BancoRequestDetailView) model(mvc.perform(get(workflow).session(banco)).andExpect(status().isOk()).andReturn(), "detail");
         var appointment = booked.appointments().getFirst();
+        mvc.perform(get("/operator/proposals").session(other)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Da confermare")))
+                .andExpect(content().string(containsString("/operator/appointments?appointmentId=" + appointment.id())));
+        mvc.perform(get("/operator/appointments").param("appointmentId", appointment.id().toString()).session(other))
+                .andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model().attribute("appointmentFocus", true))
+                .andExpect(content().string(containsString("id=\"appointment-" + appointment.id() + "\"")))
+                .andExpect(content().string(containsString("Conferma dettagli")));
+        mvc.perform(get("/operator/appointments").param("appointmentId", appointment.id().toString()).session(operator))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/opt/appointments").param("appointmentId", appointment.id().toString()).session(opt))
+                .andExpect(status().isNotFound());
         mvc.perform(post("/operator/appointments/" + appointment.id() + "/confirm").session(other).with(csrf())
                 .param("version", "" + appointment.version())).andExpect(redirectedUrl("/operator/appointments"))
                 .andExpect(flash().attributeExists("workflowSuccess"));
+        mvc.perform(get("/operator/proposals").session(other)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("In attesa di pubblicazione")));
         var confirmed = ((BancoRequestDetailView) model(mvc.perform(get(workflow).session(banco)).andExpect(status().isOk()).andReturn(), "detail")).appointments().getFirst();
         mvc.perform(post(workflow + "/publish").session(banco).with(csrf()).param("appointmentId", confirmed.id().toString())
                 .param("version", "" + confirmed.version())).andExpect(redirectedUrl(workflow)).andExpect(flash().attributeExists("workflowSuccess"));
         String html = mvc.perform(get(target).session(opt)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
-        assertEquals(1, html.split("Segnala una modifica al Banco", -1).length - 1);
+        String changeAction = "action=\"/opt/appointments/" + confirmed.id() + "/change-requests\"";
+        assertEquals(1, html.split(java.util.regex.Pattern.quote(changeAction), -1).length - 1,
+                "Expected exactly one change-request form for the published appointment");
+        assertTrue(html.contains("<summary>Segnala modifica</summary>"));
         mvc.perform(get("/opt/dashboard").session(opt)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Appuntamenti recenti")))
                 .andExpect(content().string(containsString("10:00–11:00")));

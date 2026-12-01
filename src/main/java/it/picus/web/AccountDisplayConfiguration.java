@@ -1,6 +1,13 @@
 package it.picus.web;
 
 import it.picus.identity.api.CurrentActorProvider;
+import it.picus.identity.api.ActorRole;
+import it.picus.requests.api.ProposalUseCases;
+import it.picus.requests.api.AppointmentUseCases;
+import it.picus.requests.api.AppointmentStatus;
+import it.picus.requests.api.AppointmentIntegrationException;
+import it.picus.requests.api.ProposalIntegrationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import it.picus.operators.api.OperatorDirectory;
 import it.picus.organizations.api.OrganizationLookup;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,6 +26,8 @@ public class AccountDisplayConfiguration implements WebMvcConfigurer {
     private final ObjectProvider<CurrentActorProvider> actors;
     private final ObjectProvider<OrganizationLookup> organizations;
     private final ObjectProvider<OperatorDirectory> operators;
+    @Autowired(required = false) private ProposalUseCases proposals;
+    @Autowired(required = false) private AppointmentUseCases appointments;
 
     public AccountDisplayConfiguration(ObjectProvider<CurrentActorProvider> actors,
             ObjectProvider<OrganizationLookup> organizations, ObjectProvider<OperatorDirectory> operators) {
@@ -36,6 +45,42 @@ public class AccountDisplayConfiguration implements WebMvcConfigurer {
                 String display = resolve(actors.getIfAvailable(), organizations.getIfAvailable(),
                         operators.getIfAvailable(), request.getUserPrincipal().getName());
                 view.addObject("sidebarAccountName", display);
+                String path = request.getRequestURI().substring(request.getContextPath().length());
+                boolean optPath = path.startsWith("/opt/");
+                boolean operatorPath = path.startsWith("/operator/");
+                if ((optPath || operatorPath) && proposals != null) {
+                    var provider = actors.getIfAvailable();
+                    if (provider != null) {
+                        try {
+                            var actor = provider.currentActor();
+                            if (actor != null && ((optPath && actor.role() == ActorRole.OPT)
+                                    || (operatorPath && actor.role() == ActorRole.OPERATORE))) {
+                                Object existing = view.getModel().get("pendingProposalCount");
+                                long pending = existing instanceof Number n ? n.longValue() : proposals.countPendingIncoming();
+                                view.addObject(optPath ? "optPendingProposals" : "operatorPendingProposals", pending);
+                            }
+                        } catch (AccessDeniedException | ProposalIntegrationException ex) {
+                            // Notification unavailable: do not interrupt the main view.
+                        }
+                    }
+                }
+                if ((optPath || operatorPath) && appointments != null) {
+                    var provider = actors.getIfAvailable();
+                    if (provider != null) {
+                        try {
+                            var actor = provider.currentActor();
+                            if (actor != null && ((optPath && actor.role() == ActorRole.OPT)
+                                    || (operatorPath && actor.role() == ActorRole.OPERATORE))) {
+                                Object existing = view.getModel().get("pendingAppointmentConfirmations");
+                                long pending = existing instanceof Number n ? n.longValue() : appointments.listAssigned().stream()
+                                        .filter(a -> a.status() == AppointmentStatus.PENDING_CONFIRMATION).count();
+                                view.addObject("pendingAppointmentConfirmations", pending);
+                            }
+                        } catch (AccessDeniedException | AppointmentIntegrationException ex) {
+                            // Notification unavailable: preserve the main view.
+                        }
+                    }
+                }
             }
         }).addPathPatterns("/banco/**", "/opt/**", "/operator/**");
     }

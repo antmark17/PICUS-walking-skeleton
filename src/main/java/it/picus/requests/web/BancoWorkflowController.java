@@ -48,6 +48,10 @@ public class BancoWorkflowController {
         var expectation=state.expectation();
         boolean processing=detail.request().status()==RequestStatus.IN_ELABORAZIONE;
         model.addAttribute("detail", detail);
+        var phase = BancoRequestController.nextAction(detail);
+        var officialStatus = detail.request().status();
+        model.addAttribute("nextActionActor", phase.actor());
+        model.addAttribute("nextActionLabel", phase.labelFor(officialStatus.name(), BancoRequestController.statusLabel(officialStatus)));
         model.addAttribute("expectation", expectation);
         model.addAttribute("activeProposal", expectation.proposal().isPresent());
         model.addAttribute("activeAppointment", expectation.appointment().isPresent());
