@@ -1,335 +1,300 @@
-# PICUS — Walking Skeleton
+# PICUS — Banco Alimentare Campania
 
-## Project Overview
+[![PICUS Maven CI](https://github.com/antmark17/PICUS-walking-skeleton/actions/workflows/maven.yml/badge.svg?branch=main)](https://github.com/antmark17/PICUS-walking-skeleton/actions/workflows/maven.yml)
 
-PICUS is a web application developed for Banco Alimentare Campania as part of a university Software Architecture and Design project.
+PICUS is a web application developed for Banco Alimentare Campania as part of a university Software Architecture and Design project. It supports the coordination of service requests submitted by OPT organizations, the identification of suitable service providers, appointment management, and activity reporting.
 
-The Walking Skeleton integrates the work of three development groups into a single Spring Boot application:
+The repository contains the integrated work of G1, G2, and G3, including the second-iteration functionality and the V34 frontend redesign. The original repository and Maven artifact names retain the term *walking skeleton* for continuity, but the application now extends well beyond that initial baseline. It remains an academic development and demonstration system, not a production-ready deployment.
 
-- **G1 — Identity & Organizations:** authentication, authorization, user roles and organization identification.
-- **G2 — Requests:** request management, business rules, state transitions and database persistence.
-- **G3 — Frontend:** web interfaces, navigation, forms and integration with the backend.
+## Contents
 
-The current implementation provides an integrated and executable foundation for the PICUS application. It represents the Walking Skeleton, not the final production-ready MVP.
+- [Implemented functionality](#implemented-functionality)
+- [Architecture and team responsibilities](#architecture-and-team-responsibilities)
+- [Technology stack](#technology-stack)
+- [Getting started](#getting-started)
+- [Demo accounts](#demo-accounts)
+- [Showcase dataset](#showcase-dataset)
+- [Application workflows](#application-workflows)
+- [Security and data handling](#security-and-data-handling)
+- [Testing and continuous integration](#testing-and-continuous-integration)
+- [Technical documentation](#technical-documentation)
+- [Development workflow](#development-workflow)
+- [Scope and limitations](#scope-and-limitations)
 
-## Technology Stack
+## Implemented functionality
+
+| Area | Capabilities |
+|---|---|
+| Identity and organizations | Session-based authentication, role-based authorization, OPT identification, operator directory and persistent eligible operator accounts |
+| Catalog and territory | Persistent measure catalog, activation management, municipality registration, adjacency and OPT territorial assignment |
+| Offers | OPT and professional service offers, review and approval, delivery modes, venues, recurring availability and exceptions |
+| Requests | Request submission, organization ownership, Banco processing, lifecycle management and event history |
+| Matching | Candidate discovery, eligibility checks, geographic ranking, appointment workload and search-cycle exclusions, with a remote PICUS fallback where allowed |
+| Proposals and appointments | Provider proposals, responses, scheduling, confirmation, cancellation and activity recording |
+| Reporting | Quarterly reports, completed-activity integration, review workflow and PDF/CSV export |
+| Statistics | OPT statistics by measure and reporting period |
+| Web interface | V34 redesign, role-specific dashboards, navigation, forms and integrated operational views |
+
+## Architecture and team responsibilities
+
+PICUS is a modular monolith: the three groups contribute to one Spring Boot application and share a common persistence environment. Spring MVC controllers expose the application through server-rendered Thymeleaf views. Application services implement use-case contracts; domain components implement business rules; infrastructure adapters connect modules and persistence technologies.
+
+```mermaid
+flowchart LR
+    Browser[Web browser] --> Security[Spring Security]
+    Security --> MVC[Spring MVC and Thymeleaf]
+    MVC --> G1[Identity, organizations, operators, reporting]
+    MVC --> G2[Catalog, offers, territory, requests, matching]
+    G1 --- Contracts[Cross-module contracts and adapters]
+    G2 --- Contracts
+    G1 --> Persistence[Spring Data JPA and H2]
+    G2 --> Persistence
+```
+
+This is a conceptual view of the integrated application, not an exhaustive dependency or deployment diagram. Cross-module interactions are mediated by application contracts and adapters.
+
+### G1 — Identity, organizations and reporting
+
+- Authentication, authorization and identification of the current actor.
+- OPT identity and organization isolation.
+- Operator directory and persistent personal accounts for eligible operators.
+- Quarterly reporting, completed-activity integration, report review and exports.
+- OPT statistics and concurrency protection for relevant updates.
+
+### G2 — Requests and service coordination
+
+- Persistent measure catalog, service requests and lifecycle rules.
+- Provider offers, territorial information, matching and candidate ranking.
+- Proposal management, appointment coordination, activity recording and operational history.
+- Application contracts used by the web and reporting integrations.
+
+### G3 — Web interface and integration
+
+- Server-rendered Thymeleaf pages, Spring MVC web integration, forms and navigation.
+- BANCO, OPT and personal-operator interfaces for the relevant use cases.
+- Integrated request, offer, appointment, reporting and statistics views.
+- V34 visual redesign and associated MVC presentation checks.
+
+### Repository layout
+
+```text
+src/main/java/it/picus/        Application modules and integration
+src/main/resources/            Configuration, templates and static resources
+src/test/java/it/picus/         Automated tests
+.github/workflows/maven.yml    GitHub Actions CI
+.mvn/                          Maven Wrapper configuration
+docs/                          Integration notes and development history
+README.md                      Project overview
+TEAM_START.md                  Practical setup and demonstration guide
+pom.xml                        Maven build definition
+```
+
+## Technology stack
 
 | Component | Technology |
 |---|---|
 | Language | Java 21 |
 | Framework | Spring Boot 3.5.16 |
+| Web | Spring MVC, Thymeleaf, HTML, CSS, JavaScript |
 | Security | Spring Security |
-| Frontend | Thymeleaf, HTML, CSS, JavaScript |
-| Database | H2 |
-| Persistence | Spring Data JPA |
-| Build system | Maven |
-| Testing | JUnit 5, Spring Boot Test, MockMvc |
-| Version control | Git and GitHub |
+| Persistence | Spring Data JPA, Hibernate, H2 |
+| Validation | Spring Boot Validation |
+| PDF generation | Apache PDFBox 3.0.8 |
+| Build | Maven Wrapper, Spring Boot Maven Plugin |
+| Testing | JUnit 5, Spring Boot Test, MockMvc, Spring Security Test |
+| Version control and CI | Git, GitHub, GitHub Actions |
 
-## Architecture
+## Getting started
 
-PICUS follows a modular monolithic architecture.
-
-The main application modules are:
-
-### Identity and Organizations — G1
-
-Responsible for:
-- Authentication through Spring Security.
-- Login and logout.
-- Role-based authorization.
-- Identification of the authenticated actor.
-- Organization identification for OPT users.
-- Separation between BANCO and OPT permissions.
-
-Supported roles:
-- `BANCO`
-- `OPT`
-
-The organization associated with an OPT user is derived from the authenticated principal, never from browser-submitted data.
-
-### Requests — G2
-
-Responsible for:
-- Request creation.
-- Request ownership.
-- Request retrieval.
-- Business rules and state transitions.
-- Persistence through JPA and H2.
-
-The main application service is `RequestService`, which implements the `RequestUseCases` contract.
-
-The current request states are:
-
-- `DA_VALUTARE`
-- `IN_ELABORAZIONE`
-
-The transition to `IN_ELABORAZIONE` is initiated by a BANCO user.
-
-Second-iteration preparation for G2 is documented in
-[the baseline audit](docs/G2-STEP-01-AUDIT.md) and
-[the integration plan](docs/G2-INTEGRATION.md). These documents distinguish
-existing features from planned work and dependencies on G1/G3.
-
-G2 has now added a persistent demonstration catalog: psychological support,
-school support and service guidance. New requests reference an active measure
-by stable ID and retain its name at submission; historical requests remain readable.
-Banco catalog management is exposed through application services for G3 to integrate.
-See [catalog APIs, demo data and verification](docs/G2-STEP-02-CATALOG.md).
-
-### Web and Frontend — G3
-
-Responsible for:
-- Thymeleaf pages.
-- Login interface.
-- OPT request dashboard.
-- OPT request creation form.
-- OPT request details.
-- BANCO request dashboard.
-- BANCO request details.
-- Integration with backend use cases.
-
-The frontend communicates with the application through Spring MVC controllers and does not access JPA repositories directly.
-
-## Main Application Flows
-
-### OPT workflow
-
-1. The OPT user logs in.
-2. The application redirects the user to `/opt/requests`.
-3. The user can view requests belonging to their organization.
-4. The user can create a new request.
-5. The application associates the request with the authenticated OPT organization.
-6. The user can view the request details and its current status.
-
-### BANCO workflow
-
-1. The BANCO user logs in.
-2. The application redirects the user to `/banco/requests`.
-3. The user can view all submitted requests.
-4. The user can open a request detail page.
-5. The user can start processing a request.
-6. The request status changes from `DA_VALUTARE` to `IN_ELABORAZIONE`.
-
-### Security and ownership
-
-- OPT users can access only requests belonging to their organization.
-- BANCO users can access the BANCO request area.
-- Authorization is enforced on the backend.
-- CSRF protection remains enabled for POST forms.
-- Request ownership is derived server-side from the authenticated principal.
-
-## Main HTTP Endpoints
-
-| Method | Endpoint | Access |
-|---|---|---|
-| GET | `/login` | Public |
-| POST | `/login` | Public, Spring Security |
-| POST | `/logout` | Authenticated |
-| GET | `/opt/requests` | OPT |
-| GET | `/opt/requests/new` | OPT |
-| POST | `/opt/requests` | OPT |
-| GET | `/opt/requests/{id}` | OPT, owner only |
-| GET | `/banco/requests` | BANCO |
-| GET | `/banco/requests/{id}` | BANCO |
-| POST | `/banco/requests/{id}/start` | BANCO |
-| GET | `/health` | Authenticated |
-
-## Demo Accounts
-
-The Walking Skeleton includes three synthetic accounts:
-
-| Role | Username | Organization |
-|---|---|---|
-| BANCO | `banco` | None |
-| OPT A | `opt_a` | OPT A |
-| OPT B | `opt_b` | OPT B |
-
-All three accounts use the same password, configured through the `PICUS_DEMO_PASSWORD` environment variable.
-
-Passwords are encoded using BCrypt and are not stored in the repository.
-
-If the environment variable is not configured, the application generates a random password at startup. Therefore, configure the variable before logging in.
-
-These accounts are intended exclusively for local development and testing.
-
-## Prerequisites
-
-- JDK 21
-- Git
-- Windows PowerShell, macOS Terminal or Linux shell
-
-The repository includes the Maven Wrapper. Maven does not need to be installed separately.
-
-Verify Java:
-
-```bash
-java -version
-```
-
-The installed version must be Java 21.
-
-## Getting Started
-
-Clone the repository:
+Install JDK 21 and Git. Maven is provided by the repository's wrapper; a separate Maven installation is not required. Run the following commands from the repository root.
 
 ```bash
 git clone https://github.com/antmark17/PICUS-walking-skeleton.git
 cd PICUS-walking-skeleton
+java -version
 ```
 
-Update the local repository:
+### 1. Configure a local demo password
 
-```bash
-git switch main
-git pull origin main
-```
+Choose a temporary password for the synthetic demo accounts. Replace the example value with your chosen password and keep it out of version control.
 
-### Configure the demo password
-
-Windows PowerShell:
+**Windows (PowerShell)**
 
 ```powershell
-$env:PICUS_DEMO_PASSWORD = "PicusDemo2026!"
+$env:PICUS_DEMO_PASSWORD = "your-local-demo-password"
 ```
 
-macOS / Linux:
+**macOS / Linux**
 
 ```bash
-export PICUS_DEMO_PASSWORD="PicusDemo2026!"
+export PICUS_DEMO_PASSWORD="your-local-demo-password"
 ```
 
-Use a temporary password exclusively for local development. Do not commit credentials.
+### 2. Build and verify
 
-### Run tests
-
-Windows:
+**Windows (PowerShell)**
 
 ```powershell
-.\mvnw.cmd clean verify
+.\mvnw.cmd -B clean verify
 ```
 
-macOS / Linux:
+**macOS / Linux**
 
 ```bash
-./mvnw clean verify
+./mvnw -B clean verify
 ```
 
-### Start the application
+The executable artifact is generated at `target/picus-walking-skeleton-0.1.0-SNAPSHOT.jar`.
 
-Windows:
+### 3. Start the integrated application
 
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-macOS / Linux:
+For ordinary local development, run the following command in the same terminal session in which the password was configured:
 
 ```bash
-./mvnw spring-boot:run
+java -jar target/picus-walking-skeleton-0.1.0-SNAPSHOT.jar --spring.profiles.active=integrated-demo
 ```
 
-Open the application:
+For a populated demonstration of the integrated workflows, use the Showcase launch command instead (valid in PowerShell, bash and zsh):
 
-http://localhost:8080/login
+```bash
+java -jar target/picus-walking-skeleton-0.1.0-SNAPSHOT.jar --spring.profiles.active=integrated-demo,showcase "--spring.datasource.url=jdbc:h2:file:./picus-showcase-v32;DB_CLOSE_ON_EXIT=FALSE"
+```
 
-## Database
+Open <http://localhost:8080/login>. Stop the application with `Ctrl+C`.
 
-The application uses H2 with Spring Data JPA.
+The Showcase JDBC URL must match the value above exactly, including `DB_CLOSE_ON_EXIT=FALSE`. See [TEAM_START.md](TEAM_START.md) for a detailed walkthrough, database precautions and troubleshooting.
 
-Local development configuration:
+## Demo accounts
 
-- Database type: H2
-- Storage: file-based
-- Database file: `picus-dev.mv.db`
-- Hibernate schema management: `update`
+| Username | Account type | Context |
+|---|---|---|
+| `banco` | BANCO | Banco Alimentare operations |
+| `opt_a` | OPT | OPT A |
+| `opt_b` | OPT | OPT B |
+| `operator_internal` | Personal operator | Internal Banco operator |
+| `operator_external` | Personal operator | External Banco operator |
 
-The test environment uses a separate in-memory H2 database with `create-drop`.
+The demo password is configured through `PICUS_DEMO_PASSWORD`. Previously initialized persistent operator accounts may retain their stored password hashes; changing the environment variable is not necessarily a password reset for those accounts.
 
-The local database file is development data and must not be committed to Git.
+A third synthetic operator, associated with OPT A, exists in the directory but does not receive a personal demo account. These identities are intended only for local development and demonstration.
 
-## Testing
+## Showcase dataset
 
-The project includes unit, integration, security and web tests.
+`ShowcaseDataset` is an optional synthetic data initializer activated only when **both** `integrated-demo` and `showcase` are active. It uses application use cases rather than bypassing the domain workflow.
 
-The integrated end-to-end tests cover:
+On an eligible empty demonstration database, it creates scenarios covering:
 
-- Login for BANCO, OPT A and OPT B.
-- OPT request creation.
-- Request ownership assignment.
-- BANCO request consultation.
-- Starting request processing.
-- Updated status visibility.
-- OPT organization isolation.
-- Authorization between roles.
-- CSRF protection.
-- Form validation.
+| Data | Intended seeded content |
+|---|---|
+| OPT offers | 8 (6 approved, 1 pending, 1 rejected) |
+| Personal operator offers | 6 |
+| Remote PICUS offers | 3 |
+| Catalog and territory | Additional synthetic measures, municipalities and adjacency relationships |
+| Requests and proposals | New, processing, proposed, declined, cancelled and rejected scenarios |
+| Appointments | Pending, published, confirmed, cancelled and performed scenarios |
+| Reporting and statistics | Quarterly reporting and measure-level statistics scenarios |
 
-The integrated branch was previously verified with:
+The basic integrated profile does not guarantee a populated set of compatible offers. Having registered OPTs and operators alone is insufficient for matching.
+
+The initializer accepts only its dedicated file-based JDBC URL or its designated in-memory test URL. If requests already exist in the database, it skips seeding rather than overwriting them. Consequently, the actual data in a persistent Showcase database may differ from the initial seed.
+
+## Application workflows
+
+### Request processing and matching
+
+1. An OPT user selects an active catalog measure and submits a request. The server derives the requesting organization from the authenticated identity.
+2. A BANCO user opens the request and starts processing it (`DA_VALUTARE` to `IN_ELABORAZIONE`).
+3. BANCO searches for compatible OPT offers, program-operator offers and, where permitted, PICUS remote offers.
+4. The matching policy filters offers and ranks eligible candidates. BANCO selects an appropriate provider and sends a proposal.
+5. The proposal and appointment workflows allow the relevant actors to coordinate the service and record the outcome.
+
+Matching requires a compatible active and approved offer, declared availability, a valid delivery mode and, for in-person services, a venue. The requesting OPT itself and providers excluded in the current search cycle are not candidates. For non-remote providers, a registered municipality is required. Geographic proximity affects ranking rather than automatically excluding candidates from other municipalities. Specific appointment availability is checked separately during scheduling.
+
+### Reporting and statistics
+
+Completed provider activities can be retrieved through the integrated reporting contracts. The application supports quarterly report preparation, review and export, as well as measure-level OPT statistics. Available operations depend on the authenticated account and the current workflow state.
+
+### Selected HTTP entry points
+
+| Method | Route | Access |
+|---|---|---|
+| GET | `/login` | Public |
+| POST | `/login` | Spring Security authentication |
+| POST | `/logout` | Authenticated |
+| GET | `/opt/requests` | OPT |
+| GET | `/opt/requests/new` | OPT |
+| POST | `/opt/requests` | OPT |
+| GET | `/opt/requests/{id}` | OPT, own organization |
+| GET | `/banco/requests` | BANCO |
+| GET | `/banco/requests/{id}` | BANCO |
+| POST | `/banco/requests/{id}/start` | BANCO |
+
+This table lists the core request entry points, not every route available in the integrated application.
+
+## Security and data handling
+
+- Authentication and authorization are enforced on the server through Spring Security.
+- CSRF protection remains enabled for state-changing browser forms.
+- OPT request ownership is derived from the authenticated principal, not a browser-submitted organization identifier.
+- Personal operator accounts use password hashing and are subject to their own access rules.
+- H2 is used for local development; automated tests use isolated test databases.
+- Ordinary local runtime data is stored in `picus-dev.mv.db`. Showcase uses `picus-showcase-v32.mv.db`.
+- The current repository includes a tracked Showcase database snapshot. Running the application can modify that binary locally. Do not include runtime database changes in unrelated commits; see the database precautions in [TEAM_START.md](TEAM_START.md).
+- Do not commit credentials, real beneficiary information or other sensitive operational data.
+
+## Testing and continuous integration
+
+The integrated V34 branch was verified locally before merging PR #3 on 2 December 2026:
 
 ```text
-Tests run: 94
-Failures: 0
-Errors: 0
-Skipped: 0
-
+Tests run: 551, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
-Run `clean verify` again after every relevant change to verify the current version.
+The executable Spring Boot JAR was generated successfully. Application startup and the Showcase launch configuration were also checked manually. The test count is a recorded baseline, not a substitute for running the current suite.
 
-## Continuous Integration
+The automated suite includes domain, application, persistence, security, MVC and end-to-end checks. Relevant areas include matching, provider offers, proposals, appointments, reporting, identity and organization isolation.
 
-GitHub Actions is configured to automate Maven verification.
+GitHub Actions runs the workflow **PICUS Maven CI** from [`.github/workflows/maven.yml`](.github/workflows/maven.yml):
 
-The CI workflow is intended to:
-- Check out the repository.
-- Set up Java 21.
-- Run Maven verification.
-- Report the build result on GitHub.
+- Pushes to `main` and `integration/**`.
+- Pull requests targeting `main`.
+- Ubuntu runner (`ubuntu-latest`), Temurin Java 21 and Maven dependency caching.
+- Verification command: `./mvnw -B clean verify`.
 
-Pull Requests targeting `main` should be checked before merging.
+A failing test or build returns a non-zero exit status and fails the CI job. Pull requests should be reviewed and all required checks should pass before merging. See the [Actions page](https://github.com/antmark17/PICUS-walking-skeleton/actions) for the latest CI results.
 
-## Project Scope and Limitations
+## Technical documentation
 
-The current implementation is a Walking Skeleton.
+| Document | Purpose |
+|---|---|
+| [TEAM_START.md](TEAM_START.md) | Setup, launch commands, demo accounts and manual validation |
+| [G1 integration notes](docs/G1-INTEGRATION.md) | Identity, organizations, operators, quarterly reporting and OPT statistics |
+| [G2 integration notes](docs/G2-INTEGRATION.md) | Requests, provider offers, matching, proposals and appointments |
+| [G3 integration notes](docs/G3-INTEGRATION.md) | MVC architecture, frontend integration, UI evolution and V34 redesign |
+| [G2 iteration 02 final report](docs/G2-ITERATION-02-FINAL.md) | Second-iteration implementation history and integrated verification |
+| [G2 baseline audit](docs/G2-STEP-01-AUDIT.md) | Historical baseline audit and original development plan |
+| [G2 catalog notes](docs/G2-STEP-02-CATALOG.md) | Catalog implementation record |
+| [docs/](docs/) | Additional historical development, architecture and frontend documentation |
 
-The following elements are still outside the current implementation or require further development:
+The G1, G2 and G3 integration documents describe the integrated V34 baseline.
 
-- Production authentication and user management.
-- Official and dynamic measure catalog.
-- Real organization registry.
-- Production database configuration.
-- Advanced request lifecycle and additional statuses.
-- Appointment management.
-- Operator and service-provider management.
-- Notifications and reporting.
-- Production deployment and operational configuration.
+Individual step documents may describe earlier implementation snapshots. They are preserved for historical traceability and should not be interpreted as the current implementation status.
 
-The available measures (`Misura A`, `Misura B`, `Misura C`) are temporary development values and do not represent the final official catalog.
+Use the current source code, build configuration and updated integration documentation as the primary technical references.
 
-No personal identifying information about beneficiaries should be introduced into test data.
+## Development workflow
 
-## Development Workflow
+Start new work from an updated `main`, use a dedicated branch and review changes before committing. Stage only the intended files, run the appropriate tests and open a pull request targeting `main`. Coordinate changes to shared application contracts across the responsible groups.
 
-The main branch contains the integrated implementation.
+See [TEAM_START.md](TEAM_START.md) for the Git commands and database precautions.
 
-For future development:
+## Scope and limitations
 
-1. Pull the latest `main`.
-2. Create a dedicated feature branch.
-3. Implement the assigned functionality.
-4. Run `clean verify`.
-5. Push the branch.
-6. Open a Pull Request towards `main`.
-7. Review and merge only after the checks pass.
-
-Avoid modifying shared API contracts without agreement between the responsible groups.
+PICUS is an academic integrated implementation with synthetic demonstration data. Production deployment, real organization and beneficiary data, production identity provisioning, official catalog validation, operational security, database migration and backup policies, and external notification infrastructure are not established by this README as production-ready. The demo catalog and synthetic municipalities must not be interpreted as official operational data.
 
 ---
 
-**Repository:** https://github.com/antmark17/PICUS-walking-skeleton
-
-**Project:** PICUS — Banco Alimentare Campania
-
-**Status:** Integrated Walking Skeleton — G1 + G2 + G3
+**Project:** PICUS — Banco Alimentare Campania\
+**Development baseline:** Integrated G1 + G2 + G3, iteration 2 / frontend V34\
+**Repository:** <https://github.com/antmark17/PICUS-walking-skeleton>

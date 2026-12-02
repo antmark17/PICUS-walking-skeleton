@@ -1,111 +1,127 @@
+# PICUS — G1 Integration
 
-# PICUS - Gruppo 1
+## Identity, Organizations, Operators and Reporting
 
-## Seconda iterazione: Identity, Operators e Reporting
-
-### 1. Obiettivo
-
-Il Gruppo 1 gestisce:
-
-- Autenticazione e autorizzazione.
-- Identificazione degli utenti e delle organizzazioni.
-- Anagrafica degli operatori.
-- Account personali degli operatori abilitati.
-- Rendicontazione trimestrale degli operatori.
-- Statistiche aggregate delle organizzazioni OPT.
-- Revisione delle rendicontazioni da parte del Banco.
-- Esportazione delle schede in PDF e CSV.
-
-Il sistema adotta un'architettura a monolite modulare.
-
-I moduli comunicano tramite contratti pubblici,
-senza accedere direttamente ai repository o alle
-entita JPA degli altri moduli.
+**Development phase:** Iteration 02\
+**Integrated baseline:** Frontend V34\
+**Integration milestone:** Pull Request #3, merged on 2 December 2026\
+**Main integration commit:** `a805edc`
 
 ---
 
-## 2. Stack tecnologico
+## 1. Overview
 
-- Java 21
-- Spring Boot 3.5.16
-- Spring Security
-- Spring MVC
-- Thymeleaf
-- Spring Data JPA
-- Hibernate
-- H2 persistente su file
-- Maven Wrapper
-- JUnit 5
-- MockMvc
-- Apache PDFBox
+Group 1 is responsible for the identity, authorization, organization, operator and reporting capabilities of PICUS.
+
+Its main responsibilities include:
+
+- Authentication and authorization.
+- Identification of authenticated actors and organizations.
+- Operator directory management.
+- Persistent personal accounts for eligible operators.
+- Quarterly operator reporting.
+- Aggregated OPT beneficiary statistics.
+- Banco review and verification of submitted reports.
+- PDF and CSV report exports.
+- Integration with G2 service coordination and completed activities.
+- Integration with G3 web interfaces.
+
+PICUS follows a modular monolithic architecture.
+
+Modules communicate through public application contracts and integration adapters rather than directly accessing repositories or JPA entities owned by other modules.
+
+The G1 implementation is now part of the integrated application on `main`.
 
 ---
 
-## 3. Moduli di competenza
+## 2. Technology Stack
+
+| Component | Technology |
+|---|---|
+| Language | Java 21 |
+| Application framework | Spring Boot 3.5.16 |
+| Security | Spring Security |
+| Web integration | Spring MVC and Thymeleaf |
+| Persistence | Spring Data JPA and Hibernate |
+| Development database | H2 |
+| Build system | Maven Wrapper |
+| Testing | JUnit 5, Spring Boot Test, MockMvc |
+| PDF export | Apache PDFBox 3.0.8 |
+
+---
+
+## 3. Module Structure
 
 ```text
 it.picus
 ├── identity
 ├── organizations
 ├── operators
-└── reporting
-    ├── api
-    ├── application
-    ├── domain
-    └── infrastructure
-        ├── persistence
-        ├── export
-        └── stub
+├── reporting
+│   ├── api
+│   ├── application
+│   ├── domain
+│   └── infrastructure
+│       ├── persistence
+│       ├── export
+│       └── stub
+└── integration
 ```
 
-I controller MVC devono utilizzare le API pubbliche.
+The `integration` package contains shared integration configuration and adapters connecting the application modules.
 
-Non devono utilizzare direttamente i repository
-o le entita persistenti del modulo Reporting.
+MVC controllers must interact with public application contracts.
 
----
-
-## 4. Ruoli e autenticazione
-
-Sono disponibili tre ruoli:
-
-| Ruolo | Responsabilita |
-|---|---|
-| BANCO | Consultazione e verifica |
-| OPT | Gestione delle proprie statistiche |
-| OPERATORE | Rendicontazione personale |
-
-### Redirect dopo il login
-
-| Ruolo | Destinazione |
-|---|---|
-| BANCO | /banco/requests |
-| OPT | /opt/requests |
-| OPERATORE | /operator/dashboard |
-
-### Sicurezza HTTP
-
-- GET /login: pagina pubblica.
-- POST /login: autenticazione.
-- POST /logout: invalidazione della sessione.
-- /banco/**: riservato al BANCO.
-- /opt/**: riservato alle OPT.
-- /operator/**: riservato agli operatori.
-- Protezione CSRF attiva.
-- Controlli di autorizzazione anche nei servizi.
-
-Le destinazioni e le viste MVC devono essere
-coordinate con il Gruppo 3.
+Persistence entities and repositories must not be exposed directly to the presentation layer or accessed across module boundaries.
 
 ---
 
-## 5. Identificazione dell'utente corrente
+## 4. Roles and Authentication
+
+PICUS supports three application roles.
+
+| Role | Responsibilities |
+|---|---|
+| `BANCO` | Service coordination, administration and reporting verification |
+| `OPT` | Organization-specific requests, offers and aggregated statistics |
+| `OPERATORE` | Personal service-provider activities and quarterly reporting |
+
+### Login destinations
+
+The role-specific application areas are:
+
+| Role | Application area |
+|---|---|
+| `BANCO` | `/banco/**` |
+| `OPT` | `/opt/**` |
+| `OPERATORE` | `/operator/**` |
+
+The exact landing pages are controlled by the current security configuration and MVC integration.
+
+### HTTP Security
+
+- `GET /login` exposes the public login page.
+- `POST /login` is handled by Spring Security.
+- `POST /logout` terminates the authenticated session.
+- `/banco/**` requires the appropriate BANCO authorization.
+- `/opt/**` requires OPT authorization.
+- `/operator/**` requires personal operator authorization.
+- CSRF protection remains enabled.
+- Application services enforce additional authorization and ownership checks.
+
+Presentation-layer restrictions do not replace backend authorization.
+
+---
+
+## 5. Current Actor Identification
 
 Package:
 
+```text
 it.picus.identity.api
+```
 
-Contratto:
+Public contract:
 
 ```java
 public interface CurrentActorProvider {
@@ -114,51 +130,50 @@ public interface CurrentActorProvider {
 }
 ```
 
-AuthenticatedActor contiene:
+The authenticated actor provides:
 
-- username
-- role
-- organizationId
-- operatorId
+- `username`
+- `role`
+- `organizationId`
+- `operatorId`
 
-Invarianti:
+### Identity invariants
 
-- BANCO: nessun organizationId o operatorId.
-- OPT: organizationId obbligatorio.
-- OPERATORE: operatorId obbligatorio.
+- BANCO actors do not require an OPT organization or personal operator identity.
+- OPT actors must have an organization identifier.
+- OPERATORE actors must have a personal operator identifier.
 
-Gli identificativi dell'utente autenticato
-devono essere ricavati lato server.
+Authenticated identity and ownership information must be derived on the server.
 
-Non devono essere accettati dal browser
-come identificativi del proprietario.
+Browser-submitted identifiers must never be treated as authoritative evidence of the current user's role or ownership.
+
+The identity contract is shared with G2 and G3.
 
 ---
 
-## 6. Anagrafica operatori
+## 6. Operator Directory
 
 Package:
 
+```text
 it.picus.operators.api
+```
 
-Tipologie:
+Supported operator types:
 
-- INTERNO_BANCO
-- ESTERNO_BANCO
-- ESTERNO_OPT
+| Type | Description |
+|---|---|
+| `INTERNO_BANCO` | Internal Banco operator |
+| `ESTERNO_BANCO` | External Banco operator |
+| `ESTERNO_OPT` | External operator associated with an OPT |
 
-Soltanto gli operatori interni ed esterni
-del Banco possono avere un account personale.
+Only eligible internal and external Banco operators can have personal accounts.
 
-Gli operatori esterni OPT sono associati
-alla rispettiva organizzazione.
+An external OPT operator remains associated with the corresponding organization and does not receive a personal demo account.
 
-Un operatore disattivato non puo autenticarsi.
+Inactive operators cannot authenticate. Operator eligibility is also checked after authentication to prevent deactivated accounts from retaining unauthorized access.
 
-Le sessioni degli operatori vengono controllate
-anche successivamente al login.
-
-### Contratto pubblico
+### Public directory contract
 
 ```java
 public interface OperatorDirectory {
@@ -169,21 +184,23 @@ public interface OperatorDirectory {
 }
 ```
 
-Il contratto permette agli altri moduli di
-consultare l'anagrafica degli operatori.
+The directory provides read-only operator information to other modules.
 
-Non permette di modificare direttamente
-le entita persistenti.
+It does not expose persistent entities or allow external modules to modify the directory directly.
+
+G2 uses this contract to validate professional service providers and proposal recipients.
 
 ---
 
-## 7. Organizzazioni
+## 7. Organizations
 
 Package:
 
+```text
 it.picus.organizations.api
+```
 
-Contratto principale:
+Public contract:
 
 ```java
 public interface OrganizationLookup {
@@ -196,22 +213,45 @@ public interface OrganizationLookup {
 }
 ```
 
-L'organizzazione proprietaria delle statistiche
-OPT viene ricavata dall'attore autenticato.
+The organization associated with an authenticated OPT user is resolved through the identity context.
+
+The same organization identifier is used for:
+
+- Request ownership.
+- Organization-specific offers.
+- Territorial assignments.
+- Proposal visibility.
+- OPT statistical records.
+
+Territorial information is managed through the G2 territory module rather than inferred from organization names or identifiers.
+
+The current demonstration baseline contains synthetic organizations. A complete production organization registry remains outside the verified deployment scope.
 
 ---
 
-## 8. Rendicontazione trimestrale operatori
+## 8. Quarterly Operator Reporting
 
 Package:
 
+```text
 it.picus.reporting.api
+```
 
-Contratto pubblico:
+Main public contract:
 
+```text
 QuarterlyReportUseCases
+```
 
-### Operazioni riservate agli operatori
+Quarterly reports are uniquely identified by:
+
+- Operator.
+- Year.
+- Quarter.
+
+Operators can access and modify only their own eligible reports.
+
+### Operator operations
 
 ```java
 ReportSummaryDto createDraft(int year, int quarter);
@@ -241,16 +281,7 @@ ReportDetailDto submit(
 );
 ```
 
-L'operatore puo accedere esclusivamente
-alle proprie schede.
-
-La rendicontazione e univoca per:
-
-- operatore;
-- anno;
-- trimestre.
-
-### Operazioni riservate al Banco
+### BANCO operations
 
 ```java
 List<ReportInboxItemDto> listReceived(
@@ -276,7 +307,7 @@ ReportSummaryDto verify(
 );
 ```
 
-### Operazioni condivise
+### Shared operations
 
 ```java
 List<ReportRevisionDto> listRevisions(
@@ -289,130 +320,128 @@ ExportedReport export(
 );
 ```
 
-Le operazioni condivise rispettano comunque
-i controlli di ruolo e ownership.
+Shared operations remain subject to role, ownership and workflow restrictions.
 
-Il Banco non puo consultare il contenuto
-delle bozze non ancora inviate.
+BANCO cannot access the private contents of reports that have not yet been submitted.
 
 ---
 
-## 9. Ciclo di vita della rendicontazione
+## 9. Reporting Lifecycle
 
-Stati disponibili:
+The report lifecycle preserves the original Italian domain identifiers.
 
-- BOZZA
-- INVIATA
-- IN_VERIFICA
-- DA_CORREGGERE
-- VERIFICATA
+| State | Description |
+|---|---|
+| `BOZZA` | Draft |
+| `INVIATA` | Submitted |
+| `IN_VERIFICA` | Under review |
+| `DA_CORREGGERE` | Returned for correction |
+| `VERIFICATA` | Verified |
 
 ```mermaid
 stateDiagram-v2
     [*] --> BOZZA
-    BOZZA --> INVIATA: Invio operatore
-    INVIATA --> IN_VERIFICA: Presa in carico Banco
-    IN_VERIFICA --> DA_CORREGGERE: Richiesta correzione
-    DA_CORREGGERE --> INVIATA: Reinvio operatore
-    IN_VERIFICA --> VERIFICATA: Verifica definitiva
+    BOZZA --> INVIATA: Operator submits
+    INVIATA --> IN_VERIFICA: Banco starts review
+    IN_VERIFICA --> DA_CORREGGERE: Correction requested
+    DA_CORREGGERE --> INVIATA: Operator resubmits
+    IN_VERIFICA --> VERIFICATA: Banco verifies
     VERIFICATA --> [*]
 ```
 
-Regole:
+### Business rules
 
-- BOZZA e DA_CORREGGERE sono modificabili
-  dall'operatore proprietario.
-- Ogni invio genera una revisione immutabile.
-- Il Banco consulta l'ultima revisione inviata.
-- Le correzioni non ancora trasmesse
-  rimangono riservate all'operatore.
-- Una scheda VERIFICATA non e modificabile.
-- L'invio richiede conferma di accuratezza.
-- Le transizioni non valide vengono respinte.
-
----
-
-## 10. Attivita rendicontabili
-
-Sono previste due origini:
-
-- DIRECT: attivita inserita manualmente.
-- PICUS: attivita importata da appuntamenti.
-
-Modalita:
-
-- IN_PERSON
-- REMOTE
-
-Tipologia beneficiari:
-
-- INDIVIDUAL
-- FAMILY
-- COLLECTIVE
-
-Vincoli principali:
-
-- Data appartenente al trimestre.
-- Data non futura.
-- Orario finale successivo a quello iniziale.
-- Comune obbligatorio per attivita in presenza.
-- Conteggi non negativi.
-- Nessuna duplicazione dello stesso appuntamento
-  nella medesima scheda.
-
-Le informazioni provenienti dagli appuntamenti
-PICUS vengono recuperate tramite un contratto
-di sola lettura.
-
-L'importazione non modifica gli appuntamenti
-o le richieste originali.
+- Drafts and reports returned for correction can be edited by their owner.
+- Submission requires explicit accuracy confirmation.
+- Each submission creates an immutable revision.
+- BANCO accesses the latest submitted revision.
+- Unsubmitted corrections remain private to the operator.
+- Verified reports cannot be edited.
+- Invalid state transitions are rejected.
+- Expected-version checks protect against concurrent updates.
 
 ---
 
-## 11. Statistiche aggregate dei beneficiari
+## 10. Reportable Activities
 
-Conteggi obbligatori:
+Two activity sources are supported.
 
-- totalDistinctBeneficiaries
-- withDisability
-- thirdCountryNationals
-- foreignersAndMinorities
-- homeless
+| Source | Description |
+|---|---|
+| `DIRECT` | Activity entered manually by the operator |
+| `PICUS` | Activity imported from an eligible completed appointment |
 
-Conteggi facoltativi:
+Supported delivery modes:
 
-- minors
-- adults18To64
-- seniors65Plus
-- familyUnits
+- `IN_PERSON`
+- `REMOTE`
 
-Regole:
+Supported beneficiary types:
 
-- I conteggi non possono essere negativi.
-- Le categorie non possono superare il totale
-  secondo le validazioni attualmente implementate.
-- Le categorie possono sovrapporsi.
-- La somma delle categorie non rappresenta
-  necessariamente il totale dei beneficiari.
-- Le partecipazioni alle attivita sono distinte
-  dal totale dichiarato dei beneficiari unici.
+- `INDIVIDUAL`
+- `FAMILY`
+- `COLLECTIVE`
 
-La semantica definitiva delle categorie opzionali,
-in particolare dei nuclei familiari, deve essere
-confermata con il committente.
+### Validation rules
 
-Non devono essere registrati dati identificativi
-dei singoli beneficiari.
+- The activity date must belong to the selected quarter.
+- Future activities cannot be reported as completed activities.
+- Where required, the end time must be later than the start time.
+- In-person activities require municipality information.
+- Beneficiary counts cannot be negative.
+- The same PICUS appointment cannot be imported twice into the same report.
+- Imported information must retain its relationship to the original appointment.
+
+Completed appointment information is accessed through a read-only integration contract.
+
+Importing an activity does not modify the original appointment or request.
+
+An imported appointment may require additional report details before submission. Missing appointment information must not be replaced with invented durations or other fabricated values.
 
 ---
 
-## 12. Statistiche trimestrali OPT
+## 11. Aggregated Beneficiary Statistics
+
+The reporting module stores aggregated beneficiary information rather than individually identifiable beneficiary records.
+
+### Required fields
+
+- `totalDistinctBeneficiaries`
+- `withDisability`
+- `thirdCountryNationals`
+- `foreignersAndMinorities`
+- `homeless`
+
+### Optional fields
+
+- `minors`
+- `adults18To64`
+- `seniors65Plus`
+- `familyUnits`
+
+### Validation and semantics
+
+- Counts cannot be negative.
+- Category values are subject to the implemented total-count validation rules.
+- Categories may overlap.
+- The sum of categories does not necessarily equal the number of distinct beneficiaries.
+- Activity participation counts are distinct from the declared number of unique beneficiaries.
+
+The definitive semantics of optional categories, especially family units, remain subject to stakeholder confirmation.
+
+No personally identifiable beneficiary information should be introduced into the reporting dataset.
+
+---
+
+## 12. Quarterly OPT Statistics
 
 Package:
 
+```text
 it.picus.reporting.api
+```
 
-Contratto pubblico:
+Public contract:
 
 ```java
 public interface OptStatisticsUseCases {
@@ -432,17 +461,16 @@ public interface OptStatisticsUseCases {
 }
 ```
 
-Ogni registrazione e univoca per:
+Each record is uniquely identified by:
 
-- organizationId
-- measureId
-- year
-- quarter
+- `organizationId`
+- `measureId`
+- `year`
+- `quarter`
 
-L'organizationId viene ricavato dall'attore
-autenticato e non dal form.
+The organization identifier is derived from the authenticated actor.
 
-### Comando di salvataggio
+### Save command
 
 ```java
 public record SaveOptStatisticsCommand(
@@ -451,16 +479,12 @@ public record SaveOptStatisticsCommand(
 ) {}
 ```
 
-- expectedVersion null: creazione.
-- expectedVersion valorizzata: aggiornamento.
+- A null `expectedVersion` represents record creation.
+- A non-null `expectedVersion` represents an update.
+- Duplicate creation is rejected.
+- Updates using obsolete versions are rejected.
 
-La creazione di una registrazione gia esistente
-viene respinta.
-
-L'aggiornamento con una versione obsoleta
-viene respinto.
-
-### Filtri Banco
+### BANCO filters
 
 ```java
 public record OptStatisticsFilter(
@@ -471,28 +495,45 @@ public record OptStatisticsFilter(
 ) {}
 ```
 
-Anno e trimestre sono obbligatori.
+Year and quarter are required.
 
-Organizzazione e misura sono facoltative.
+Organization and measure filters are optional.
 
-### Autorizzazioni
+### Authorization
 
-- OPT: creazione e modifica dei propri conteggi.
-- OPT: consultazione esclusiva dei propri conteggi.
-- BANCO: consultazione tramite filtri.
-- OPERATORE: nessun accesso alle statistiche OPT.
+| Role | Access |
+|---|---|
+| OPT | Create, update and consult its own eligible statistical records |
+| BANCO | Consult statistics using filters |
+| OPERATORE | No access to organization-level OPT statistics |
 
-Le statistiche OPT sono separate dalle
-rendicontazioni personali degli operatori.
+OPT statistics are separate from personal quarterly operator reports.
 
 ---
 
-## 13. Contratti di integrazione con G2
+## 13. Integration with G2
 
-Il Gruppo 2 deve fornire le implementazioni
-reali dei contratti di lettura.
+The integrated implementation connects reporting to the real application services of G2 through `ReportingIntegrationConfiguration` and the relevant adapters.
 
-### Catalogo misure
+```mermaid
+flowchart LR
+    Reports[G1 Quarterly Reporting]
+    Stats[G1 OPT Statistics]
+    Integration[Integration configuration and adapters]
+    Catalog[G2 Measure Catalog]
+    Activities[G2 Completed Activities]
+    Offers[G2 Offer Approval History]
+    Territory[G2 Territory]
+
+    Reports --> Integration
+    Stats --> Integration
+    Integration --> Catalog
+    Integration --> Activities
+    Integration --> Offers
+    Integration --> Territory
+```
+
+### Measure lookup
 
 ```java
 public interface MeasureLookup {
@@ -501,13 +542,15 @@ public interface MeasureLookup {
 }
 ```
 
-MeasureSummaryDto contiene:
+Provides:
 
-- id
-- description
-- active
+- Measure identifier.
+- Description.
+- Activation status.
 
-### Appuntamenti completati
+Historical references must remain meaningful when catalog measures are subsequently deactivated.
+
+### Completed activity lookup
 
 ```java
 public interface CompletedActivityLookup {
@@ -520,18 +563,21 @@ public interface CompletedActivityLookup {
 }
 ```
 
-Il risultato deve contenere soltanto
-appuntamenti completati, assegnati all'operatore
-richiesto e appartenenti al periodo indicato.
+The contract provides completed activities for the requested operator and reporting period.
 
-Il DTO contiene identificativi di appuntamento,
-richiesta e misura, data, orari, modalita
-ed eventuale comune e OPT richiedente.
+Relevant data includes:
 
-Non deve contenere dati identificativi
-dei beneficiari.
+- Appointment identifier.
+- Request identifier.
+- Measure identifier and description.
+- Date and time information.
+- Delivery mode.
+- Municipality, when applicable.
+- Requesting OPT identifier, when available.
 
-### Idoneita delle misure OPT
+The lookup must preserve authorization restrictions and must not expose personally identifiable beneficiary information.
+
+### OPT measure eligibility
 
 ```java
 public interface OptMeasureEligibilityLookup {
@@ -545,147 +591,133 @@ public interface OptMeasureEligibilityLookup {
 }
 ```
 
-Il contratto verifica se una OPT puo
-rendicontare una misura nel periodo indicato.
+Eligibility is evaluated using the integrated offer history.
 
-Le regole relative ad attivazione, approvazione,
-disattivazione e periodi storici devono essere
-concordate con G2.
+It is not determined solely by the offer's current state.
 
-### Stub dimostrativi attuali
+Historical approval periods allow eligible activities and statistics to retain their reporting context when offers are later suspended.
 
-- DemoReportingReferenceData
-- DemoCompletedActivityLookup
-- DemoOptMeasureEligibilityLookup
+### Municipality lookup
 
-Gli stub sono attivi esclusivamente
-con il profilo demo.
+The reporting-side `MunicipalityLookup` is connected to G2 territorial information.
 
-Le implementazioni reali non devono convivere
-come bean ambigui con gli stub.
+Canonical municipality information is used for validation. Ambiguous or unresolved references must not be silently replaced with fabricated values.
 
-In assenza dei contratti necessari,
-le operazioni dipendenti vengono bloccate.
+### Demonstration stubs
 
-Rimane da collegare anche il servizio interno
-MunicipalityLookup per la validazione dei comuni.
+The isolated demonstration implementations include:
 
----
+- `DemoReportingReferenceData`
+- `DemoCompletedActivityLookup`
+- `DemoOptMeasureEligibilityLookup`
 
-## 14. Indicazioni per G3 - MVC e Thymeleaf
+These implementations belong to the dedicated `demo` configuration.
 
-Le viste devono utilizzare i DTO restituiti
-dai casi d'uso pubblici.
+The `integrated-demo` profile activates the real integration configuration instead of using these reporting substitutes.
 
-Non devono esporre direttamente le entita JPA.
-
-### Viste operatore
-
-- Dashboard personale.
-- Elenco rendicontazioni.
-- Creazione scheda trimestrale.
-- Modifica bozza.
-- Inserimento attivita dirette.
-- Importazione appuntamenti completati.
-- Inserimento statistiche aggregate.
-- Conferma di accuratezza.
-- Invio e reinvio.
-- Consultazione delle revisioni.
-- Esportazione PDF e CSV.
-
-### Viste Banco
-
-- Elenco rendicontazioni e filtri.
-- Distinzione tra schede mancanti,
-  non inviate e ricevute.
-- Dettaglio ultima revisione inviata.
-- Presa in carico.
-- Richiesta di correzione.
-- Verifica definitiva.
-- Consultazione dello storico.
-- Esportazione PDF e CSV.
-- Consultazione statistiche OPT.
-
-### Viste OPT
-
-- Selezione della misura rendicontabile.
-- Selezione anno e trimestre.
-- Inserimento conteggi aggregati.
-- Consultazione delle proprie registrazioni.
-- Aggiornamento dei conteggi esistenti.
-
-L'elenco delle misure selezionabili deve
-essere coordinato con G2.
-
-### Gestione dei form
-
-- Includere il token CSRF.
-- Non inviare l'identificativo del proprietario
-  come fonte di autorizzazione.
-- Trasmettere expectedVersion quando richiesta.
-- Gestire errori di validazione.
-- Disabilitare le azioni non consentite
-  nello stato corrente.
-
-La disabilitazione dei pulsanti nella UI
-non sostituisce i controlli lato server.
-
-### Gestione degli errori HTTP da integrare
-
-| Condizione | Risposta prevista |
-|---|---|
-| AccessDeniedException | 403 |
-| ReportNotFoundException | 404 |
-| OptimisticLockingFailureException | 409 |
-| IllegalArgumentException | 400 |
-| Transizione di stato non valida | 409 |
-
-La gestione delle eccezioni nei controller
-deve essere coordinata durante l'integrazione.
-
-Non mostrare stack trace o dettagli interni
-del database all'utente.
+`IntegratedDemoProfileTest` verifies the presence of the real contracts and the absence of the demonstration reporting stubs.
 
 ---
 
-## 15. Persistenza e concorrenza
+## 14. Integration with G3
 
-Tabelle principali introdotte:
+G3 connects the G1 application services to Spring MVC controllers and Thymeleaf views.
 
-- operators
-- operator_accounts
-- quarterly_reports
-- report_activities
-- report_revisions
-- report_revision_activities
-- report_reviews
-- opt_measure_statistics
+### Personal operator views
 
-Le registrazioni utilizzano identificativi UUID.
+The reporting integration covers:
 
-La concorrenza viene gestita mediante:
+- Personal dashboard and navigation.
+- Quarterly report listing.
+- Draft creation and editing.
+- Direct activity entry.
+- Completed appointment import.
+- Aggregated beneficiary statistics.
+- Accuracy confirmation.
+- Submission and resubmission.
+- Revision consultation.
+- PDF and CSV export.
 
-- Optimistic locking con @Version.
-- Verifica della versione attesa.
-- Vincoli di unicita nel database.
-- Transazioni Spring.
-- Rollback in caso di conflitto.
+### BANCO views
 
-Le revisioni gia inviate vengono conservate.
+The reporting integration supports:
 
-La persistenza e verificata anche mediante
-riapertura di database H2 temporanei su file.
+- Report inbox and filtering.
+- Report detail and submitted revision consultation.
+- Review initiation.
+- Correction requests.
+- Final verification.
+- Revision history.
+- PDF and CSV export.
+- OPT statistics consultation.
+
+### OPT views
+
+The statistics integration supports:
+
+- Eligible measure selection.
+- Year and quarter selection.
+- Aggregated beneficiary count entry.
+- Consultation of organization-specific records.
+- Version-controlled updates.
+
+### Presentation-layer requirements
+
+Forms must:
+
+- Include CSRF protection.
+- Preserve server-side ownership determination.
+- Submit expected versions where required.
+- Display validation and conflict feedback.
+- Restrict actions according to the current workflow state.
+
+The intended error categories include unauthorized access, missing resources, invalid input and concurrent or invalid state transitions.
+
+Exact HTTP status mappings and rendered error responses must be checked against the current controllers.
+
+Application internals, stack traces and database details must not be exposed to end users.
 
 ---
 
-## 16. Esportazione
+## 15. Persistence and Concurrency
 
-Formati disponibili:
+The main G1 persistence tables include:
 
-- PDF
-- CSV
+```text
+operators
+operator_accounts
+quarterly_reports
+report_activities
+report_revisions
+report_revision_activities
+report_reviews
+opt_measure_statistics
+```
 
-Il risultato viene restituito tramite:
+Records use UUID identifiers.
+
+Concurrency and consistency are protected through:
+
+- Optimistic locking with `@Version`.
+- Expected-version validation.
+- Database uniqueness constraints.
+- Spring transaction boundaries.
+- Rollback on failed operations and conflicts.
+
+Previously submitted report revisions are retained.
+
+Persistence verification also includes file-based H2 database reopening scenarios.
+
+---
+
+## 16. Report Exports
+
+Supported export formats:
+
+- PDF.
+- CSV.
+
+The export result is represented by:
 
 ```java
 public record ExportedReport(
@@ -695,92 +727,164 @@ public record ExportedReport(
 ) {}
 ```
 
-Il controller deve impostare gli header HTTP
-appropriati per il download.
+The web layer is responsible for providing the appropriate HTTP download headers.
 
-L'operatore puo esportare le proprie schede.
+Operators may export their own eligible reports.
 
-Il Banco puo esportare esclusivamente
-rendicontazioni gia inviate.
+BANCO may export reports that have already been submitted, subject to the applicable authorization rules.
 
-Il layout PDF attuale e tecnico e provvisorio,
-in attesa del modello ufficiale.
+The current PDF layout is a technical implementation. Adoption of an official reporting template remains subject to stakeholder confirmation.
 
 ---
 
-## 17. Collaudo
+## 17. Integrated Demonstration
 
-Comando macOS/Linux:
+G1 functionality can be demonstrated using the integrated application and Showcase dataset.
 
-```bash
-./mvnw clean verify
-```
+Configure a temporary local password.
 
-Comando Windows PowerShell:
+### Windows PowerShell
 
 ```powershell
-.\mvnw.cmd clean verify
+$env:PICUS_DEMO_PASSWORD = "your-local-demo-password"
+.\mvnw.cmd -B clean verify
 ```
 
-Evoluzione della suite:
+### macOS / Linux
 
-| Fase | Numero test |
+```bash
+export PICUS_DEMO_PASSWORD="your-local-demo-password"
+./mvnw -B clean verify
+```
+
+Start Showcase:
+
+```bash
+java -jar target/picus-walking-skeleton-0.1.0-SNAPSHOT.jar --spring.profiles.active=integrated-demo,showcase "--spring.datasource.url=jdbc:h2:file:./picus-showcase-v32;DB_CLOSE_ON_EXIT=FALSE"
+```
+
+Open:
+
+<http://localhost:8080/login>
+
+### Demo identities
+
+| Username | Context |
+|---|---|
+| `banco` | BANCO |
+| `opt_a` | OPT A |
+| `opt_b` | OPT B |
+| `operator_internal` | Internal Banco operator |
+| `operator_external` | External Banco operator |
+
+The Showcase dataset provides synthetic activity, appointment, reporting and statistics scenarios.
+
+For database precautions, account configuration and manual testing instructions, see [TEAM_START.md](../TEAM_START.md).
+
+---
+
+## 18. Testing and Validation
+
+The original G1 development stages were documented with the following historical test counts.
+
+| Development stage | Recorded test count |
 |---|---:|
-| Walking Skeleton iniziale | 94 |
-| Identity e Operators | 146 |
+| Initial Walking Skeleton | 94 |
+| Identity and Operators | 146 |
 | Quarterly Reporting | 228 |
-| Statistiche OPT | 270 |
-| Collaudo complessivo | 272 attesi |
+| OPT Statistics | 270 |
+| Original combined G1 target | 272 expected |
 
-Copertura funzionale:
+These figures describe earlier development snapshots and are not the current integrated test count.
 
-- Autenticazione e autorizzazioni.
-- Account operatori e disattivazione.
-- Ownership.
-- Validazioni di dominio.
-- Transizioni di stato.
-- Revisioni immutabili.
-- Riservatezza delle bozze.
-- Importazione senza duplicati.
-- Esportazione PDF e CSV.
-- Persistenza H2.
-- Concorrenza tra transazioni.
-- Statistiche aggregate OPT.
+The integrated V34 branch was verified locally before merging PR #3 on 2 December 2026.
 
-La verifica end-to-end delle nuove viste
-e dei servizi reali G2 resta da effettuare.
+```text
+Tests run: 551
+Failures: 0
+Errors: 0
+Skipped: 0
+
+BUILD SUCCESS
+```
+
+The executable Spring Boot JAR was also generated successfully.
+
+The integrated test suite covers G1, G2, G3 and their interactions.
+
+Relevant G1 verification areas include:
+
+- Authentication and authorization.
+- Operator account eligibility and deactivation.
+- Organization ownership.
+- Reporting validation and state transitions.
+- Immutable report revisions.
+- Draft confidentiality.
+- Completed activity import and deduplication.
+- PDF and CSV exports.
+- Database persistence.
+- Concurrent updates.
+- OPT statistics.
+- Real reporting adapter configuration.
+
+The automated result is an integrated project result, not a G1-only test count.
+
+A complete manual acceptance test remains separate from automated verification.
 
 ---
 
-## 18. Branch di sviluppo
+## 19. Development and Integration History
 
-- feature/operators-identity
-- feature/quarterly-reporting
-- feature/opt-statistics
+The original G1 development branches include:
 
-I branch sono cumulativi.
+```text
+feature/identity-organizations
+feature/operators-identity
+feature/quarterly-reporting
+feature/opt-statistics
+feature/g1-integration-completion
+```
 
-feature/opt-statistics comprende anche
-le implementazioni dei due branch precedenti.
+The operator, reporting and statistics branches formed successive development increments.
 
-L'integrazione deve essere coordinata
-sul branch integration/sprint-02.
+The final application combines the contributions of G1, G2 and G3.
 
-Non effettuare merge autonomi su main.
+The current integration milestone is PR #3, merged into `main` at commit `a805edc`.
+
+Future development should start from an updated `main` and use dedicated branches and reviewed pull requests.
+
+Historical branches remain useful as development references but are not the primary source for the current integrated implementation.
 
 ---
 
-## 19. Attivita residue di integrazione
+## 20. Scope and Remaining Validation
 
-- Collegamento del catalogo reale delle misure.
-- Collegamento degli appuntamenti completati.
-- Collegamento delle misure erogate dalle OPT.
-- Validazione dei comuni tramite dati reali.
-- Collegamento delle viste MVC di G3.
-- Gestione HTTP delle eccezioni.
-- Verifica del modello ufficiale di rendicontazione.
-- Conferma delle regole di business provvisorie.
-- Collaudo end-to-end dei tre gruppi.
+The G1 implementation includes identity, operator management, reporting and OPT statistics integrated with the other application modules.
 
-Il backend G1 non sostituisce il collaudo
-dell'applicazione integrata.
+The previous integration tasks involving catalog data, completed activities, offer history, territorial information and MVC presentation have corresponding implementations in the integrated baseline.
+
+The following areas remain subject to additional validation or production preparation:
+
+- Official reporting template and stakeholder acceptance.
+- Definitive beneficiary category semantics.
+- Official catalog and organization data.
+- Complete manual acceptance testing across all roles.
+- Production account provisioning and credential management.
+- Production persistence, deployment and operational security.
+
+The integrated academic application must not be interpreted as a certified production-ready deployment.
+
+---
+
+## Related Documentation
+
+- [Project overview](../README.md)
+- [Team setup and demonstration guide](../TEAM_START.md)
+- [G2 integration contracts](G2-INTEGRATION.md)
+- [G2 iteration 02 development report](G2-ITERATION-02-FINAL.md)
+
+---
+
+**Project:** PICUS — Banco Alimentare Campania\
+**Group:** G1 — Identity, Organizations, Operators and Reporting\
+**Status:** Integrated academic implementation — V34
