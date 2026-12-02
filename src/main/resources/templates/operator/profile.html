@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Profilo', 'OPERATORE', 'profile')}">
+<head><title>Il mio profilo</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content g3-operator-page g3-operator-profile">
+<section class="page-heading"><h1>Il mio profilo</h1><p>Informazioni professionali in sola lettura.</p></section>
+<section class="dashboard-panel"><header class="g3-section-heading"><h2 th:text="${accountName}">Operatore</h2><p class="g3-muted">Profilo professionale</p></header>
+<dl class="dashboard-profile"><div><dt>Nome e cognome</dt><dd th:text="${accountName}"></dd></div><div><dt>Codice operatore</dt><dd th:title="${profile.id()}" th:text="|${profile.id().toString().substring(0,8)}…${profile.id().toString().substring(32)}|"></dd></div><div><dt>Tipologia</dt><dd th:text="${profileType}"></dd></div><div><dt>Stato</dt><dd>Attivo</dd></div><div><dt>Email professionale</dt><dd th:text="${profile.email != null and !#strings.isEmpty(profile.email) ? profile.email : 'Non indicata'}"></dd></div><div><dt>Telefono professionale</dt><dd th:text="${profile.phone != null and !#strings.isEmpty(profile.phone) ? profile.phone : 'Non indicato'}"></dd></div></dl></section>
+<section class="dashboard-panel"><header class="g3-section-heading"><h2>Misure e disponibilità</h2></header><p class="g3-muted">Gestisci le offerte personali e le disponibilità settimanali. Le offerte del Centro PICUS da remoto sono configurate dal Banco.</p><a class="primary-button g3-fit-action" th:href="@{/operator/professional-offers}">Gestisci misure e disponibilità</a></section>
+</div></main></body></html>

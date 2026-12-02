@@ -2,91 +2,97 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org"
       th:fragment="layout(content, pageTitle, area, activePage)">
 <head>
+  <meta name="color-scheme" content="light">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#395E14">
+  <script th:src="@{/js/picus-theme.js}" src="/js/picus-theme.js"></script>
   <title th:text="|PICUS · ${pageTitle}|">PICUS</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" th:href="@{/css/picus.css}" href="/css/picus.css">
+  <link rel="stylesheet" th:href="@{/css/picus-buttons.css}" href="/css/picus-buttons.css">
+  <link rel="stylesheet" th:href="@{/css/picus-inter/index.css}" href="/css/picus-inter/index.css">
+  <link rel="stylesheet" th:href="@{/css/picus-motion.css}" href="/css/picus-motion.css">
+  <link rel="stylesheet" th:href="@{/css/picus-pages.css}" href="/css/picus-pages.css">
   <script defer th:src="@{/js/picus-layout.js}" src="/js/picus-layout.js"></script>
-  <script defer th:if="${area == 'OPT' and activePage == 'requests'}"
-          th:src="@{/js/picus-opt-requests.js}" src="/js/picus-opt-requests.js"></script>
+  <link rel="stylesheet" th:if="${area == 'OPT'}" th:href="@{/css/picus-opt.css}">
+  <script defer th:if="${area == 'OPT'}" th:src="@{/js/picus-opt.js}"></script>
+  <script defer th:if="${area == 'OPT' and activePage == 'requests'}" th:src="@{/js/picus-opt-requests.js}" src="/js/picus-opt-requests.js"></script>
   <script defer th:if="${area == 'BANCO'}"
           th:src="@{/js/picus-banco.js}" src="/js/picus-banco.js"></script>
+  <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-banco.css}">
+  <script defer th:if="${(area == 'OPT' and (activePage == 'measures' or activePage == 'statistics')) or (area == 'OPERATORE' and activePage == 'profile') or (area == 'BANCO' and activePage == 'providers')}" th:src="@{/js/picus-opt-measures.js}"></script>
+  <script defer th:if="${area == 'OPERATORE' or activePage == 'reports' or (area == 'BANCO' and activePage == 'statistics')}" th:src="@{/js/picus-report-filters.js}"></script>
+  <script defer th:if="${area == 'OPERATORE' and activePage == 'reports'}" th:src="@{/js/picus-reports.js}"></script>
+  <link rel="stylesheet" th:href="@{/css/picus-refinement.css}" href="/css/picus-refinement.css">
+  <link rel="stylesheet" th:href="@{/css/picus-brand.css}" href="/css/picus-brand.css">
 </head>
-<body>
+<body class="picus-app">
   <a class="skip-link" href="#main-content">Vai al contenuto</a>
-  <header class="topbar" aria-label="Barra superiore">
-    <div class="topbar-start">
-      <button class="icon-button mobile-menu" id="openMenu" type="button" aria-label="Apri menu" title="Apri menu" aria-controls="sidebar" aria-expanded="false">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
-      <button class="icon-button desktop-menu" id="collapseMenu" type="button" aria-label="Comprimi menu laterale" aria-controls="sidebar" aria-expanded="true" title="Comprimi o espandi menu">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
-      </button>
-      <div class="brand" aria-label="PICUS — Banco Alimentare Campania">
-        <span class="brand-picus">PICUS</span>
-        <span class="brand-separator" aria-hidden="true"></span>
-        <img class="bank-logo" th:src="@{/assets/banco-alimentare.svg}" src="/assets/banco-alimentare.svg" alt="Banco Alimentare">
-      </div>
-      <span class="area-tag" th:text="${area == 'OPT' ? 'Area OPT' : 'Area Banco'}">Area OPT</span>
-    </div>
-    <div class="account" aria-label="Profilo corrente">
-      <span class="account-avatar" aria-hidden="true" th:text="${area == 'OPT' ? 'OP' : 'BA'}">OP</span>
-      <span class="account-meta">
-        <strong th:text="${accountName != null ? accountName : 'Utente'}">Utente</strong>
-        <small th:text="${area == 'OPT' ? 'Area OPT' : 'Area Banco'}">Area OPT</small>
-      </span>
-    </div>
-  </header>
-
   <div class="mobile-backdrop" id="menuBackdrop" hidden></div>
   <div class="app-shell" id="appShell">
     <aside class="sidebar" id="sidebar" th:attr="aria-label=|Menu area ${area}|">
       <div class="sidebar-inner">
+        <a class="sidebar-brand" th:href="@{${area == 'OPERATORE' ? '/operator/dashboard' : (area == 'OPT' ? '/opt/dashboard' : '/banco/dashboard')}}" title="PICUS · Dashboard"><span class="picus-mark picus-mark-identity"><img th:src="@{/images/picus-symbol.svg}" src="/images/picus-symbol.svg" alt="" width="34" height="34"></span><span class="brand-copy"><strong>PICUS</strong></span></a>
         <nav class="sidebar-nav" aria-label="Navigazione">
-          <p class="sidebar-section">Gestione richieste</p>
+          <p class="sidebar-section" th:text="${area == 'OPERATORE' ? 'Operatore' : (area == 'OPT' ? 'Organizzazione OPT' : 'Banco Alimentare')}">Menu</p>
+          <a class="nav-item" th:href="@{${area == 'OPERATORE' ? '/operator/dashboard' : (area == 'OPT' ? '/opt/dashboard' : '/banco/dashboard')}}"
+             th:classappend="${activePage == 'dashboard'} ? 'active' : ''" th:attr="aria-current=${activePage == 'dashboard'} ? 'page' : null" title="Dashboard">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard" aria-hidden="true" focusable="false"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>
+            <span class="nav-label">Dashboard</span>
+          </a>
+          <th:block th:if="${area == 'OPERATORE'}">
+            <a class="nav-item" th:href="@{/operator/proposals}" th:classappend="${activePage == 'proposals'} ? 'active' : ''" th:attr="aria-current=${activePage == 'proposals'} ? 'page' : null" title="Proposte ricevute"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-inbox" aria-hidden="true" focusable="false"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span class="nav-label">Proposte ricevute</span><span class="g3-opt-nav-count" data-operator-pending-count th:if="${operatorPendingProposals != null and operatorPendingProposals > 0}" th:text="${operatorPendingProposals}" th:attr="aria-label=|${operatorPendingProposals} proposte in attesa di risposta|">1</span></a>
+            <a class="nav-item" th:href="@{/operator/appointments}" th:classappend="${activePage == 'appointments'} ? 'active' : ''" th:attr="aria-current=${activePage == 'appointments'} ? 'page' : null" title="Appuntamenti"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days" aria-hidden="true" focusable="false"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path></svg><span class="nav-label">Appuntamenti</span><span class="g3-opt-nav-count" data-appointment-pending-count th:if="${pendingAppointmentConfirmations != null and pendingAppointmentConfirmations > 0}" th:text="${pendingAppointmentConfirmations}" th:attr="aria-label=|${pendingAppointmentConfirmations} appuntamenti da confermare|">1</span></a>
+            <a class="nav-item" th:href="@{/operator/reports}" th:classappend="${activePage == 'reports'} ? 'active' : ''" th:attr="aria-current=${activePage == 'reports'} ? 'page' : null" title="Le mie schede"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><span class="nav-label">Le mie schede</span></a>
+            <a class="nav-item" th:href="@{/operator/profile}" th:classappend="${activePage == 'profile'} ? 'active' : ''" th:attr="aria-current=${activePage == 'profile'} ? 'page' : null" title="Il mio profilo">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round lucide-user-2" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg><span class="nav-label">Il mio profilo</span>
+            </a>
+          </th:block>
           <th:block th:if="${area == 'OPT'}">
             <a class="nav-item" th:href="@{/opt/requests}" href="/opt/requests"
                th:classappend="${activePage == 'requests'} ? 'active' : ''"
                th:attr="aria-current=${activePage == 'requests'} ? 'page' : null" title="Le mie richieste">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
               <span class="nav-label">Le mie richieste</span>
             </a>
-            <a class="nav-item" th:href="@{/opt/requests/new}" href="/opt/requests/new"
-               th:classappend="${activePage == 'new'} ? 'active' : ''"
-               th:attr="aria-current=${activePage == 'new'} ? 'page' : null" title="Nuova richiesta">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
-              <span class="nav-label">Nuova richiesta</span>
-            </a>
+            <a class="nav-item" th:href="@{/opt/proposals}" th:classappend="${activePage == 'proposals'} ? 'active' : ''" th:attr="aria-current=${activePage == 'proposals'} ? 'page' : null" title="Proposte ricevute"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-inbox" aria-hidden="true" focusable="false"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg><span class="nav-label">Proposte ricevute</span><span class="g3-opt-nav-count" th:if="${optPendingProposals != null and optPendingProposals > 0}" th:text="${optPendingProposals}" th:attr="aria-label=|${optPendingProposals} proposte da rispondere|">1</span></a>
+            <a class="nav-item" th:href="@{/opt/appointments}" th:classappend="${activePage == 'appointments'} ? 'active' : ''" th:attr="aria-current=${activePage == 'appointments'} ? 'page' : null" title="Appuntamenti"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days" aria-hidden="true" focusable="false"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path></svg><span class="nav-label">Appuntamenti</span><span class="g3-opt-nav-count" data-appointment-pending-count th:if="${pendingAppointmentConfirmations != null and pendingAppointmentConfirmations > 0}" th:text="${pendingAppointmentConfirmations}" th:attr="aria-label=|${pendingAppointmentConfirmations} appuntamenti da confermare|">1</span></a>
+            <a class="nav-item" th:href="@{/opt/measures}" th:classappend="${activePage == 'measures'} ? 'active' : ''" th:attr="aria-current=${activePage == 'measures'} ? 'page' : null" title="Catalogo"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open" aria-hidden="true" focusable="false"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"></path></svg><span class="nav-label">Catalogo</span></a>
+            <a class="nav-item" th:href="@{/opt/measures(tab='offers')}" th:classappend="${activePage == 'statistics'} ? 'active' : ''" th:attr="aria-current=${activePage == 'statistics'} ? 'page' : null" title="Offerte e rendicontazione"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-checks" aria-hidden="true" focusable="false"><path d="M13 5h8"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path></svg><span class="nav-label">Offerte e rendicontazione</span></a>
           </th:block>
           <th:block th:if="${area == 'BANCO'}">
             <a class="nav-item" th:href="@{/banco/requests}" href="/banco/requests"
                th:classappend="${activePage == 'requests'} ? 'active' : ''"
                th:attr="aria-current=${activePage == 'requests'} ? 'page' : null" title="Richieste ricevute">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
-              <span class="nav-label">Richieste ricevute</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-list" aria-hidden="true" focusable="false"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
+              <span class="nav-label">Richieste</span>
             </a>
+            <a class="nav-item" th:href="@{/banco/appointments}" th:classappend="${activePage == 'appointments'} ? 'active' : ''" th:attr="aria-current=${activePage == 'appointments'} ? 'page' : null" title="Appuntamenti"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-calendar-days" aria-hidden="true" focusable="false"><path d="M8 2v3"></path><path d="M16 2v3"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M8 13h.01"></path><path d="M12 13h.01"></path><path d="M16 13h.01"></path><path d="M8 17h.01"></path><path d="M12 17h.01"></path><path d="M16 17h.01"></path></svg><span class="nav-label">Appuntamenti</span></a>
+            <a class="nav-item" th:href="@{/banco/catalog}" th:classappend="${activePage == 'catalog' or activePage == 'providers'} ? 'active' : ''" th:attr="aria-current=${activePage == 'catalog' or activePage == 'providers'} ? 'page' : null" title="Catalogo"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open" aria-hidden="true" focusable="false"><path d="M12 5v16"></path><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"></path></svg><span class="nav-label">Catalogo</span></a>
+            <a class="nav-item" th:href="@{/banco/organizations}" th:classappend="${activePage == 'organizations'} ? 'active' : ''" th:attr="aria-current=${activePage == 'organizations'} ? 'page' : null" title="Anagrafiche"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building-complex lucide-building-2" aria-hidden="true" focusable="false"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg><span class="nav-label">Anagrafiche e territorio</span></a>
+            <a class="nav-item" th:href="@{/banco/reports}" th:classappend="${activePage == 'reports'} ? 'active' : ''" th:attr="aria-current=${activePage == 'reports'} ? 'page' : null" title="Rendicontazione"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg><span class="nav-label">Rendicontazione</span></a>
+            <a class="nav-item" th:href="@{/banco/opt-statistics}" th:classappend="${activePage == 'statistics'} ? 'active' : ''" th:attr="aria-current=${activePage == 'statistics'} ? 'page' : null" title="Statistiche OPT"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-list-checks" aria-hidden="true" focusable="false"><path d="M13 5h8"></path><path d="M13 12h8"></path><path d="M13 19h8"></path><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path></svg><span class="nav-label">Statistiche OPT</span></a>
           </th:block>
         </nav>
-        <div class="sidebar-footer">
+        <div class="sidebar-footer"><div class="sidebar-account"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round lucide-user-2" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg><span class="brand-copy"><strong th:text="${sidebarAccountName != null ? sidebarAccountName : (accountName != null ? accountName : 'Utente')}">Utente</strong><small th:text="${area == 'OPERATORE' ? 'Operatore' : (area == 'OPT' ? 'Organizzazione OPT' : 'Banco Alimentare')}">Area</small></span></div>
           <form class="logout-form" th:action="@{/logout}" method="post">
             <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
             <button class="nav-item logout-button" type="submit" aria-label="Esci">
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M12 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out" aria-hidden="true" focusable="false"><path d="m16 17 5-5-5-5"></path><path d="M21 12H9"></path><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path></svg>
               <span class="nav-label">Esci</span>
             </button>
           </form>
         </div>
       </div>
     </aside>
-
-    <!-- Il contenuto della pagina viene sostituito dal fragment passato dalla vista. -->
-    <main class="main" id="main-content" tabindex="-1" th:replace="${content}">
-      <div class="content"><h1 th:text="${pageTitle}">Pagina PICUS</h1></div>
-    </main>
+    <div class="app-inset">
+      <header class="topbar" aria-label="Barra superiore">
+        <button class="icon-button mobile-menu" id="openMenu" type="button" aria-label="Apri menu" aria-controls="sidebar" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panel-left lucide-sidebar" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg></button>
+        <button class="icon-button desktop-menu" id="collapseMenu" type="button" aria-label="Comprimi menu laterale" aria-controls="sidebar" aria-expanded="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-panel-left lucide-sidebar" aria-hidden="true" focusable="false"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg></button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <nav class="header-breadcrumb" aria-label="Percorso"><a th:href="@{${area == 'OPERATORE' ? '/operator/dashboard' : (area == 'OPT' ? '/opt/dashboard' : '/banco/dashboard')}}" th:text="${area == 'OPERATORE' ? 'Operatore' : (area == 'OPT' ? 'Organizzazione OPT' : 'Banco Alimentare')}">Area</a><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page" th:text="${pageTitle}">Dashboard</span></nav>
+        
+      </header>
+      <main class="main" id="main-content" tabindex="-1" th:replace="${content}"><div class="content"><h1 th:text="${pageTitle}">Pagina PICUS</h1></div></main>
+    </div>
   </div>
-</body>
-</html>
+</body></html>

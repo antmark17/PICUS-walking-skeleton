@@ -8,6 +8,8 @@ import java.util.UUID;
 public interface ServiceRequestRepository {
     ServiceRequest save(ServiceRequest request);
     Optional<ServiceRequest> findById(UUID id);
+    /** Tutti i comandi correlati usano questo lock nella transazione applicativa. */
+    Optional<ServiceRequest> findByIdForUpdate(UUID id);
     Optional<ServiceRequest> findByIdAndOrganizationId(UUID id, UUID organizationId);
     List<ServiceRequest> findByOrganizationId(UUID organizationId);
     List<ServiceRequest> findAll();

@@ -61,7 +61,7 @@ class OptRequestsThymeleafRenderingTest {
                 .andExpect(view().name("opt/requests"))
                 .andExpect(content().string(containsString("Le mie richieste")))
                 .andExpect(content().string(containsString("Sostegno alimentare")))
-                .andExpect(content().string(containsString("Da valutare")))
+                .andExpect(content().string(containsString("In programmazione")))
                 .andExpect(content().string(containsString(id.toString())))
                 .andExpect(content().string(not(containsString("th:each="))))
                 .andReturn();
@@ -90,7 +90,7 @@ class OptRequestsThymeleafRenderingTest {
 
         mockMvc.perform(get("/opt/requests").principal(() -> "opt-a"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("In elaborazione")))
+                .andExpect(content().string(containsString("In programmazione")))
                 .andExpect(content().string(containsString("&lt;script&gt;")))
                 .andExpect(content().string(not(containsString(testoNonSicuro))));
     }
@@ -110,7 +110,11 @@ class OptRequestsThymeleafRenderingTest {
         Path fileHtml = cartella.resolve("opt-requests.html");
         Files.writeString(fileHtml, htmlLocale, StandardCharsets.UTF_8);
 
-        copiaRisorsaStatica(cartella, "css/picus.css");
+        for (String css : List.of("picus.css", "picus-buttons.css", "picus-motion.css", "picus-pages.css", "picus-opt.css")) {
+            copiaRisorsaStatica(cartella, "css/" + css);
+        }
+        copiaRisorsaStatica(cartella, "js/picus-opt.js");
+        copiaRisorsaStatica(cartella, "js/picus-theme.js");
         copiaRisorsaStatica(cartella, "js/picus-layout.js");
         copiaRisorsaStatica(cartella, "js/picus-opt-requests.js");
         copiaRisorsaStatica(cartella, "assets/banco-alimentare.svg");

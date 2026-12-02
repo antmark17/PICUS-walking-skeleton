@@ -1,6 +1,9 @@
 package it.picus.requests.web;
 
 import it.picus.requests.api.RequestUseCases;
+import it.picus.catalog.api.CatalogUseCases;
+import it.picus.catalog.api.MeasureView;
+import it.picus.catalog.api.MeasureUnavailableException;
 import it.picus.requests.api.RequestView;
 import it.picus.requests.domain.RequestStatus;
 import java.io.IOException;
@@ -11,6 +14,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -48,19 +52,32 @@ class OptNewRequestFlowMvcTest {
     @MockitoBean
     RequestUseCases requestUseCases;
 
+    @MockitoBean
+    CatalogUseCases catalog;
+
     @Test
     void getNuovaRichiestaRenderizzaIlFormESalvaAnteprima() throws Exception {
+        when(catalog.listActiveMeasures()).thenReturn(List.of(
+                new MeasureView(UUID.randomUUID(), "Misura A", "Esempio test", true, false, 0),
+                new MeasureView(UUID.randomUUID(), "Misura B", "Esempio test", true, true, 0),
+                new MeasureView(UUID.randomUUID(), "Misura aggiunta dal Banco", "Esempio test", true, false, 0)));
         MvcResult result = mvc.perform(get("/opt/requests/new").principal(() -> "opt-a"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("opt/new-request"))
                 .andExpect(content().string(containsString("Nuova richiesta")))
                 .andExpect(content().string(containsString("Misura A")))
                 .andExpect(content().string(containsString("Misura B")))
+                .andExpect(content().string(containsString("Misura aggiunta dal Banco")))
                 .andExpect(content().string(containsString("name=\"misuraRichiesta\"")))
                 .andExpect(content().string(containsString("method=\"post\"")))
                 .andExpect(content().string(not(containsString("th:field="))))
                 .andReturn();
-        savePreview("opt-new-request.html", result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+        String html = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var placeholder = java.util.regex.Pattern.compile("<option\\b(?=[^>]*\\bvalue=\"\")(?=[^>]*\\bselected(?:=|\\s|>))[^>]*>").matcher(html);
+        org.junit.jupiter.api.Assertions.assertTrue(placeholder.find(), "La misura iniziale deve essere vuota");
+        var active = java.util.regex.Pattern.compile("<option\\b(?=[^>]*\\bvalue=\"Misura[^\"]*\")(?=[^>]*\\bselected(?:=|\\s|>))[^>]*>").matcher(html);
+        org.junit.jupiter.api.Assertions.assertFalse(active.find(), "Nessuna misura deve essere preselezionata");
+        savePreview("opt-new-request.html", html);
     }
 
     @Test
@@ -76,13 +93,14 @@ class OptNewRequestFlowMvcTest {
 
     @Test
     void postMisuraFuoriElencoRifiutatoAncheLatoServer() throws Exception {
+        when(requestUseCases.submitRequest("Misura non prevista")).thenThrow(new MeasureUnavailableException());
         mvc.perform(post("/opt/requests").principal(() -> "opt-a")
                         .param("misuraRichiesta", "Misura non prevista"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("opt/new-request"))
                 .andExpect(model().attributeHasFieldErrors("requestForm", "misuraRichiesta"))
                 .andExpect(content().string(containsString("Seleziona una misura valida")));
-        verify(requestUseCases, never()).submitRequest(anyString());
+        verify(requestUseCases).submitRequest("Misura non prevista");
     }
 
     @Test
@@ -108,7 +126,7 @@ class OptNewRequestFlowMvcTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("opt/request-detail"))
                 .andExpect(content().string(containsString("Misura B")))
-                .andExpect(content().string(containsString("Da valutare")))
+                .andExpect(content().string(containsString("In programmazione")))
                 .andExpect(content().string(containsString(id.toString())))
                 .andReturn();
         verify(requestUseCases).getMine(id);

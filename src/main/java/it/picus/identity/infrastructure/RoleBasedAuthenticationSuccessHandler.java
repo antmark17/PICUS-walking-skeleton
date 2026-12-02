@@ -39,9 +39,10 @@ public final class RoleBasedAuthenticationSuccessHandler
         }
 
         String destination = switch (principal.role()) {
-            case OPT -> "/opt/requests";
-            case BANCO -> "/banco/requests";
-        };
+                case OPT -> "/opt/dashboard";
+                case BANCO -> "/banco/dashboard";
+                case OPERATORE -> "/operator/dashboard";
+};
 
         redirectStrategy.sendRedirect(
                 request, response, destination

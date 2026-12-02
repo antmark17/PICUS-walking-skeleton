@@ -1,0 +1,3 @@
+# V8 — OPT
+
+Riferimenti: React OperationalDashboard, RequestViews, NewRequestDialog, Catalog, Appointments. Nessuna modifica ai servizi, repository o sicurezza G1/G2. I quattro controller MVC e il componente di presentazione leggono soltanto i contratti pubblici. I popup GET caricano HTML Thymeleaf autenticato; le azioni restano POST Spring con CSRF e redirect. Nessuna richiesta simulata. Comune = territorio attuale (non uno snapshot storico). Identità e comune non sono inviati nel form. I servizi mancanti restano indisponibili. Le pagine separate restano fallback e destinazione PRG. Verificare su PC: clean verify, login OPT, nuova richiesta, popup dettaglio, filtri, catalogo, appuntamenti, conteggi, viewport mobile.

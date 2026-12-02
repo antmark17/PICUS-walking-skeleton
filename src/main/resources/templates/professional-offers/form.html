@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Offerta professionale', ${areaName}, ${sectionName})}">
+<head><title>Offerta e disponibilità</title>
+</head>
+<body>
+<main class="main" id="main-content" tabindex="-1">
+<div class="content g3-offer-refined g3-professional-review dashboard-content g3-stack">
+<div class="page-heading">
+<h1 th:text="${offer == null ? (banco ? 'Nuova offerta PICUS remoto' : 'Nuova offerta professionale') : 'Dettaglio offerta professionale'}"></h1><p>Misura, modalità e disponibilità settimanale.</p>
+</div>
+<p class="dashboard-notice g3-notice-success" role="status" th:if="${workflowSuccess != null}" th:text="${workflowSuccess}">
+</p>
+<p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
+</p>
+<div class="g3-professional-back"><a class="secondary-button" th:href="@{${basePath}}">Torna alle offerte</a></div>
+<section class="dashboard-panel g3-professional-panel">
+  <div class="g3-professional-head" th:if="${offer != null}">
+    <div><h2 th:text="${measureName}">Misura</h2><p class="g3-muted" th:text="${banco ? operatorName : 'La tua offerta professionale'}"></p><p class="g3-muted" th:text="${offer.kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Professionista del programma'}"></p></div>
+    <span class="dashboard-status" th:attr="data-badge=${offer.status().name()}" th:text="${offer.status().name() == 'PENDING_APPROVAL' ? 'In attesa di approvazione' : offer.status().name() == 'APPROVED' ? 'Approvata' : offer.status().name() == 'REJECTED' ? 'Rifiutata' : 'Sospesa'}"></span>
+  </div>
+  <div class="g3-professional-summary" th:if="${offer != null and !editable}">
+    <dl class="g3-professional-facts">
+      <div><dt>Comune</dt><dd th:text="${picusUi.municipality(municipalityName)}"></dd></div>
+      <div><dt>Modalità</dt><dd><span th:each="m,s : ${offer.modes()}" th:text="|${m.name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}${s.last ? '' : ' · '}|"></span></dd></div>
+      <div><dt>Sede</dt><dd th:text="${offer.venue().orElse('Non indicata')}"></dd></div>
+    </dl>
+    <th:block th:replace="~{fragments/offer-availability :: availability(${offer.availability()},${offer.unavailability()})}"/>
+  </div>
+<form th:if="${editable}" method="post" class="g3-form g3-professional-edit" th:action="@{${basePath + (offer == null ? '/new' : '/' + offer.id())}}"><input type="hidden" name="version" th:value="${formData.version()}">
+<label th:if="${banco and offer == null}">Operatore<select name="operatorId" required><option value="">Seleziona operatore</option><option th:each="o : ${operators}" th:value="${o.id()}" th:text="|${o.firstName()} ${o.lastName()}|" th:selected="${o.id().toString() == selectedOperatorId}"></option></select></label>
+
+<fieldset class="g3-form" th:disabled="${!editable}">
+<label th:if="${offer == null}">Misura<select name="measureId" required><option value="">Seleziona misura</option><option th:each="m : ${measures}" th:value="${m.id()}" th:text="${m.name()}" th:selected="${m.id().toString() == formData.measureId()}"></option></select>
+</label>
+<div th:if="${offer != null}">
+<input type="hidden" name="measureId" th:value="${formData.measureId()}">
+</div>
+<label th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Comune<select name="municipalityCode" required><option value="">Seleziona comune</option><option th:each="m : ${municipalities}" th:value="${m.code()}" th:text="${picusUi.municipality(m.name())}" th:selected="${m.code() == municipalityCode}"></option></select></label>
+<p th:if="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Modalità esclusiva: da remoto (senza comune).</p>
+<input th:if="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}" type="hidden" name="remote" value="true">
+<fieldset class="g3-fields" th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">
+<legend>Modalità di erogazione</legend>
+<label class="g3-check"><input type="checkbox" name="inPerson" value="true" th:checked="${formData.inPerson()}">In presenza</label>
+<label class="g3-check"><input type="checkbox" name="remote" value="true" th:checked="${formData.remote()}">Da remoto</label>
+</fieldset>
+<label th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Luogo (per presenza)<input name="venue" maxlength="255" th:value="${formData.venue()}">
+</label>
+<fieldset class="g3-form g3-weekly-fields" data-rows>
+<legend>Disponibilità settimanale</legend>
+<div class="g3-fields" data-row th:each="w : ${formData.weeks()}">
+<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}" th:selected="${d.name() == w.day()}"></option></select>
+</label>
+<label>Inizio<input type="time" name="start" th:attr="step=${picusUi.minuteStep(w.start())}" th:value="${picusUi.minuteInput(w.start())}">
+</label>
+<label>Fine<input type="time" name="end" th:attr="step=${picusUi.minuteStep(w.end())}" th:value="${picusUi.minuteInput(w.end())}">
+</label><button type="button" class="g3-destructive-button" data-remove th:if="${editable}">Rimuovi intervallo</button>
+</div>
+<template>
+<div class="g3-fields" data-row>
+<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></option></select>
+</label>
+<label>Inizio<input type="time" step="60" name="start">
+</label>
+<label>Fine<input type="time" step="60" name="end">
+</label><button type="button" class="g3-destructive-button" data-remove th:if="${editable}">Rimuovi intervallo</button>
+</div>
+</template><button type="button" class="secondary-button" data-add th:if="${editable}">Aggiungi intervallo</button>
+</fieldset>
+<fieldset class="g3-form g3-exception-fields" data-rows>
+<legend>Eccezioni di indisponibilità (facoltative)</legend>
+<div class="g3-fields" data-row th:each="x : ${formData.exceptions()}">
+<label>Da<input type="datetime-local" name="from" th:attr="step=${picusUi.minuteStep(x.from())}" th:value="${picusUi.minuteInput(x.from())}">
+</label>
+<label>A<input type="datetime-local" name="to" th:attr="step=${picusUi.minuteStep(x.to())}" th:value="${picusUi.minuteInput(x.to())}">
+</label><button class="g3-destructive-button" type="button" data-remove th:if="${editable}">Rimuovi eccezione</button>
+</div>
+<template>
+<div class="g3-fields" data-row>
+<label>Da<input type="datetime-local" step="60" name="from">
+</label>
+<label>A<input type="datetime-local" step="60" name="to">
+</label><button class="g3-destructive-button" type="button" data-remove th:if="${editable}">Rimuovi eccezione</button>
+</div>
+</template><button class="secondary-button" type="button" data-add th:if="${editable}">Aggiungi eccezione</button>
+</fieldset></fieldset><p class="g3-muted" th:if="${editable}">Dopo il salvataggio, l’offerta deve essere approvata dal Banco.</p><button class="primary-button" th:if="${editable}">Salva offerta</button>
+</form>
+  <footer class="g3-professional-footer" th:if="${offer != null and (offer.status().name() == 'APPROVED' or offer.status().name() == 'PENDING_APPROVAL')}">
+    <div class="g3-professional-actions">
+      <button type="button" class="secondary-button g3-warning-button" data-open-dialog="professional-suspend" th:if="${offer.status().name() == 'APPROVED' or (!banco and offer.status().name() == 'PENDING_APPROVAL')}" th:text="${offer.status().name() == 'PENDING_APPROVAL' ? 'Ritira offerta' : 'Sospendi offerta'}">Sospendi offerta</button>
+      <button type="button" class="g3-destructive-button" data-open-dialog="professional-reject" th:if="${banco and offer.status().name() == 'PENDING_APPROVAL'}">Rifiuta offerta</button>
+      <button type="button" class="primary-button" data-open-dialog="professional-approve" th:if="${banco and offer.status().name() == 'PENDING_APPROVAL'}">Approva</button>
+    </div>
+  </footer>
+</section>
+<th:block th:if="${offer != null}"><th:block th:replace="~{fragments/offer-history :: history(${history})}"/></th:block>
+<th:block th:if="${offer != null}"><th:block th:replace="~{fragments/offer-decisions :: decisions(${offer},${banco},${basePath},${measureName},'professional')}"/></th:block>
+</div>
+</main>
+</body>
+</html>

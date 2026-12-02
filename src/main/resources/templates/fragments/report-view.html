@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+    <dl class="g3-fields report-statistics" th:fragment="statistics(s)">
+        <div>
+            <dt>Totale beneficiari unici</dt>
+            <dd th:text="${s.totalDistinctBeneficiaries() == null ? 'Non dichiarato' : s.totalDistinctBeneficiaries()}">
+            </dd>
+        </div>
+        <div>
+            <dt>Persone con disabilità</dt>
+            <dd th:text="${s.withDisability() == null ? 'Non dichiarato' : s.withDisability()}"></dd>
+        </div>
+        <div>
+            <dt>Cittadini di Paesi terzi</dt>
+            <dd th:text="${s.thirdCountryNationals() == null ? 'Non dichiarato' : s.thirdCountryNationals()}"></dd>
+        </div>
+        <div>
+            <dt>Stranieri e minoranze</dt>
+            <dd th:text="${s.foreignersAndMinorities() == null ? 'Non dichiarato' : s.foreignersAndMinorities()}"></dd>
+        </div>
+        <div>
+            <dt>Persone senza dimora</dt>
+            <dd th:text="${s.homeless() == null ? 'Non dichiarato' : s.homeless()}"></dd>
+        </div>
+        <div>
+            <dt>Minori</dt>
+            <dd th:text="${s.minors() == null ? 'Non dichiarato' : s.minors()}"></dd>
+        </div>
+        <div>
+            <dt>Adulti 18–64</dt>
+            <dd th:text="${s.adults18To64() == null ? 'Non dichiarato' : s.adults18To64()}"></dd>
+        </div>
+        <div>
+            <dt>Persone di 65 anni o più</dt>
+            <dd th:text="${s.seniors65Plus() == null ? 'Non dichiarato' : s.seniors65Plus()}"></dd>
+        </div>
+        <div>
+            <dt>Nuclei familiari</dt>
+            <dd th:text="${s.familyUnits() == null ? 'Non dichiarato' : s.familyUnits()}"></dd>
+        </div>
+    </dl>
+    <div th:fragment="activities(items)">
+        <p th:if="${#lists.isEmpty(items)}">Nessuna attività registrata.</p>
+        <div class="table-wrap" th:unless="${#lists.isEmpty(items)}">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data e orari</th>
+                        <th>Misura</th>
+                        <th>Modalità e comune</th>
+                        <th>Origine</th>
+                        <th>Partecipazioni</th>
+                        <th>OPT (se associata)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="a : ${items}">
+                        <td
+                            th:text="|${picusUi.date(a.date())} · ${picusUi.time(a.startTime())}–${a.endTime() == null ? 'Da completare' : picusUi.time(a.endTime())}|">
+                        </td>
+                        <td th:text="${a.measureDescription()}"></td>
+                        <td><span
+                                th:text="${a.mode().name() == 'IN_PERSON' ? 'In presenza' : 'Da remoto'}"></span><br><span
+                                th:text="${picusUi.municipality(a.municipality() == null ? '—' : a.municipality())}"></span></td>
+                        <td th:text="${a.origin().name() == 'PICUS' ? 'PICUS' : 'Diretta'}"></td>
+                        <td th:text="|${a.beneficiariesCount()} · ${picusUi.label(a.beneficiaryType())}|"></td>
+                        <td th:text="${a.organizationId() == null ? '—' : a.organizationId()}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <section class="dashboard-panel" th:fragment="reportOverview(report)">
+        <h2 th:text="|T${report.summary().quarter()} ${report.summary().year()}|"></h2>
+        <p class="dashboard-status" data-g3-label th:attr="data-badge=${report.summary().status().name()}"
+            th:text="${picusUi.label(report.summary().status().name())}"></p>
+        <p th:text="|Aggiornata: ${picusUi.dateTime(report.summary().updatedAt())}|"></p>
+        <div class="g3-fields">
+            <div><strong>Attività registrate</strong>
+                <p th:text="${report.summary().activityCount()}"></p>
+            </div>
+            <div><strong
+                    th:text="${#lists.isEmpty(report.activities().?[requiresEndTimeCompletion()]) ? 'Durata totale (ore : minuti)' : 'Durata parziale (ore : minuti)'}">
+                    Durata (ore : minuti)
+                </strong>
+                <p
+                    th:text="|${report.summary().totalDurationSeconds() / 3600} h ${(report.summary().totalDurationSeconds() % 3600) / 60} min|">
+                </p>
+            </div>
+            <div><strong>Partecipazioni</strong>
+                <p th:text="${report.summary().totalParticipations()}"></p>
+            </div>
+            <div><strong>Beneficiari unici dichiarati</strong>
+                <p th:text="${report.summary().totalDistinctBeneficiaries()}"></p>
+            </div>
+        </div>
+        <p class="dashboard-notice" role="status"
+            th:if="${!#lists.isEmpty(report.activities().?[requiresEndTimeCompletion()])}">
+
+            <strong
+                th:text="|Attività incomplete: ${#lists.size(report.activities().?[requiresEndTimeCompletion()])}|"></strong>
+
+            <span>
+                La durata indicata comprende soltanto le attività
+                con orario finale disponibile.
+            </span>
+
+        </p>
+
+        <p class="g3-muted"
+            th:if="${report.summary().totalParticipations() != report.summary().totalDistinctBeneficiaries()}">
+            Le partecipazioni registrate non coincidono
+            con i beneficiari unici dichiarati.
+        </p>
+    </section>
+    <section class="dashboard-panel" th:fragment="reviews(items)">
+        <h2>Esiti di verifica</h2>
+        <p th:if="${#lists.isEmpty(items)}">Nessun esito registrato.</p>
+        <article class="g3-item" th:each="v : ${items}"><strong
+                th:text="|Revisione ${v.revisionNumber()} · ${picusUi.label(v.outcome().name())}|"></strong>
+            <p th:text="|${picusUi.dateTime(v.reviewedAt())} · ${v.reviewerUsername()}|"></p>
+            <p th:if="${v.correctionReason() != null}"
+                th:text="${picusUi.label(v.correctionReason().name())}"></p>
+        </article>
+    </section>
+    <section class="dashboard-panel" th:fragment="revisions(items)">
+        <h2>Revisioni trasmesse</h2>
+        <p th:if="${#lists.isEmpty(items)}">Nessuna revisione ancora trasmessa.</p>
+        <details class="g3-item" th:each="rev : ${items}">
+            <summary th:text="|Revisione ${rev.revisionNumber()} · ${picusUi.dateTime(rev.submittedAt())}|"></summary>
+            <div th:replace="~{fragments/report-view :: activities(${rev.activities()})}"></div>
+            <dl th:replace="~{fragments/report-view :: statistics(${rev.statistics()})}"></dl>
+            <p th:text="${rev.note() == null ? 'Nessuna nota' : picusUi.label(rev.note().name())}"></p>
+            <p th:text="${rev.accuracyConfirmed() ? 'Accuratezza confermata' : 'Accuratezza non confermata'}"></p>
+        </details>
+    </section>
+</body>
+
+</html>

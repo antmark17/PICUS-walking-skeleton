@@ -51,7 +51,13 @@ class PicusWalkingSkeletonEndToEndTest {
     @Test
     void percorsoCompletoOptABancoOptAEIsolamentoOptB() throws Exception {
         // G1: sessioni/autenticazioni indipendenti per i tre utenti.
-        MockHttpSession optA = login("opt_a", "/opt/requests");
+        MockHttpSession optA = login("opt_a", "/opt/dashboard");
+
+        // Seconda iterazione: le quattro nuove route OPT devono renderizzare con i servizi reali.
+        for (String url : java.util.List.of("/opt/proposals", "/opt/appointments", "/opt/measures", "/opt/statistics")) {
+            mvc.perform(get(url).session(optA)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/opt/measures/new").session(optA)).andExpect(status().isOk());
 
         // G3 -> G2: invio reale (con CSRF); proprietario derivato dal principal.
         mvc.perform(get("/opt/requests/new").session(optA))
@@ -59,7 +65,7 @@ class PicusWalkingSkeletonEndToEndTest {
         MvcResult create = mvc.perform(post("/opt/requests")
                         .session(optA)
                         .with(csrf())
-                        .param("misuraRichiesta", "Misura A"))
+                        .param("misuraRichiesta", "Sostegno psicologico"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
 
@@ -73,20 +79,48 @@ class PicusWalkingSkeletonEndToEndTest {
 
         mvc.perform(get(OPT_DETAIL_PREFIX + id).session(optA))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Misura A")))
-                .andExpect(content().string(containsString("Da valutare")));
+                .andExpect(content().string(containsString("Sostegno psicologico")))
+                .andExpect(content().string(containsString("In programmazione")));
 
         // Banco: vede la richiesta e ne avvia davvero l'elaborazione.
-        MockHttpSession banco = login("banco", "/banco/requests");
+        MockHttpSession banco = login("banco", "/banco/dashboard");
         mvc.perform(get("/banco/requests").session(banco))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(id.toString())));
+        // V13.1: verify the rendered metadata, badge and end of both dashboard pages.
+        String shortId = id.toString().substring(0, 8) + "…" + id.toString().substring(32);
+        mvc.perform(get("/opt/dashboard").session(optA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(shortId + " · OPT A · ")))
+                .andExpect(content().string(containsString("data-badge-label=\"In programmazione\"")))
+                .andExpect(content().string(containsString("Tutte le richieste")))
+                .andExpect(content().string(containsString("id=\"g3-opt-modal\"")));
+        // Both views use the same dialog and GET the same server-rendered workflow.
+        mvc.perform(get("/banco/dashboard").session(banco))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(shortId + " · OPT A · ")))
+                .andExpect(content().string(containsString("Richieste recenti")))
+                .andExpect(content().string(containsString("data-badge-label=\"Da valutare\"")))
+                .andExpect(content().string(containsString("Tutte le richieste")))
+                .andExpect(content().string(containsString("href=\"/banco/catalog\"")))
+                .andExpect(content().string(containsString("id=\"g3-request-modal\"")))
+                .andExpect(content().string(containsString("data-workflow-url=\"/banco/requests/" + id + "/workflow\"")));
+        mvc.perform(get("/banco/requests/{id}/workflow", id).session(banco))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-modal-title=")))
+                .andExpect(content().string(containsString("data-modal-subtitle=")))
+                .andExpect(content().string(containsString("data-workflow-start")))
+                .andExpect(content().string(containsString("/banco/requests/" + id + "/start")));
         mvc.perform(post("/banco/requests/{id}/start", id)
                         .session(banco)
                         .with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/banco/requests/" + id))
                 .andExpect(flash().attribute("startSuccess", true));
+        mvc.perform(get("/banco/requests/{id}/workflow", id).session(banco))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("In elaborazione")))
+                .andExpect(content().string(not(containsString("data-workflow-start"))));
         assertEquals(RequestStatus.IN_ELABORAZIONE,
                 repository.findById(id).orElseThrow().getStatus());
 
@@ -96,10 +130,10 @@ class PicusWalkingSkeletonEndToEndTest {
                 .andExpect(content().string(containsString("In elaborazione")));
         mvc.perform(get(OPT_DETAIL_PREFIX + id).session(optA))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("In elaborazione")));
+                .andExpect(content().string(containsString("In programmazione")));
 
         // QS-SEC-01: OPT B non deve vedere ne' aprire la richiesta di OPT A.
-        MockHttpSession optB = login("opt_b", "/opt/requests");
+        MockHttpSession optB = login("opt_b", "/opt/dashboard");
         mvc.perform(get("/opt/requests").session(optB))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString(id.toString()))));
@@ -113,7 +147,7 @@ class PicusWalkingSkeletonEndToEndTest {
 
     @Test
     void iFormMantengonoCsrfEControlliDiValidazione() throws Exception {
-        MockHttpSession optA = login("opt_a", "/opt/requests");
+        MockHttpSession optA = login("opt_a", "/opt/dashboard");
 
         // Un POST senza token CSRF e' vietato anche con login valido.
         mvc.perform(post("/opt/requests")
@@ -149,6 +183,9 @@ class PicusWalkingSkeletonEndToEndTest {
                 .andReturn();
         MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
         assertNotNull(session, "Login senza sessione per " + username);
+        mvc.perform(get(redirectAtteso).session(session))
+                .andExpect(status().isOk())
+                .andExpect(view().name("dashboard"));
         return session;
     }
 }

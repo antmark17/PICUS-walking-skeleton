@@ -37,7 +37,7 @@ class OptRequestControllerTest {
                 (List<OptRequestController.RequestRow>) model.get("requests");
         assertEquals(1, rows.size());
         assertEquals(id, rows.get(0).id());
-        assertEquals("Da valutare", rows.get(0).statoLabel());
+        assertEquals("In programmazione", rows.get(0).statoLabel());
         verify(service).listMine();
     }
 

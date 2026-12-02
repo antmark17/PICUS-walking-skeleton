@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"><body>
+<section class="dashboard-panel g3-professional-panel" th:fragment="history(events)">
+  <h2>Storico offerta</h2>
+  <p class="g3-muted" th:if="${#lists.isEmpty(events)}">Nessun evento registrato.</p>
+  <ul class="g3-professional-history" th:unless="${#lists.isEmpty(events)}">
+    <li th:each="e : ${events}"><div><strong th:text="${picusUi.label(e.status())}"></strong><small class="g3-muted" th:if="${e.reason().isPresent()}" th:text="${e.reason().get().name() == 'OPT_WITHDRAWAL' ? 'Ritiro dell’offerta' : picusUi.label(e.reason().get())}"></small></div><time class="g3-muted" th:attr="datetime=${e.occurredAt()}" th:text="${picusUi.dateTime(e.occurredAt())}"></time></li>
+  </ul>
+</section></body></html>

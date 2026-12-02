@@ -1,3 +1,10 @@
+/* PICUS — only light theme. Clear legacy saved preference. */
+(() => {
+  'use strict';
+  document.documentElement.classList.remove('dark');
+  try { localStorage.removeItem('picus-theme'); } catch (_) {}
+})();
+
 /* PICUS — solo controllo visivo della password. L'autenticazione e' gestita dal server. */
 'use strict';
 document.addEventListener('DOMContentLoaded', () => {

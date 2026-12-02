@@ -1,3 +1,4 @@
+
 package it.picus.identity.api;
 
 import java.util.Objects;
@@ -6,17 +7,75 @@ import java.util.UUID;
 
 /**
  * Identita fornita dal backend dopo l'autenticazione.
- * L'organizationId e' presente per OPT e assente per BANCO.
- * Non deriva mai da un campo inviato dal browser per autorizzare una richiesta.
+ *
+ * Gli identificativi dell'attore derivano esclusivamente
+ * dal contesto di sicurezza e mai dai dati inviati dal browser.
  */
-public record AuthenticatedActor(String username, ActorRole role, Optional<UUID> organizationId) {
+public record AuthenticatedActor(
+        String username,
+        ActorRole role,
+        Optional<UUID> organizationId,
+        Optional<UUID> operatorId
+) {
+
     public AuthenticatedActor {
+
         Objects.requireNonNull(username, "username");
         Objects.requireNonNull(role, "role");
         Objects.requireNonNull(organizationId, "organizationId");
-        if (username.isBlank()) throw new IllegalArgumentException("username vuoto");
-        if (role == ActorRole.OPT && organizationId.isEmpty()) {
-            throw new IllegalArgumentException("L'identita OPT richiede organizationId");
+        Objects.requireNonNull(operatorId, "operatorId");
+
+        if (username.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Username vuoto"
+            );
         }
+
+        switch (role) {
+
+            case BANCO -> {
+                if (organizationId.isPresent()
+                        || operatorId.isPresent()) {
+                    throw new IllegalArgumentException(
+                            "BANCO non deve avere organizationId o operatorId"
+                    );
+                }
+            }
+
+            case OPT -> {
+                if (organizationId.isEmpty()
+                        || operatorId.isPresent()) {
+                    throw new IllegalArgumentException(
+                            "OPT richiede solo organizationId"
+                    );
+                }
+            }
+
+            case OPERATORE -> {
+                if (operatorId.isEmpty()
+                        || organizationId.isPresent()) {
+                    throw new IllegalArgumentException(
+                            "OPERATORE richiede solo operatorId"
+                    );
+                }
+            }
+        }
+    }
+
+    /**
+     * Costruttore mantenuto per compatibilita
+     * con il Walking Skeleton e i moduli esistenti.
+     */
+    public AuthenticatedActor(
+            String username,
+            ActorRole role,
+            Optional<UUID> organizationId
+    ) {
+        this(
+                username,
+                role,
+                organizationId,
+                Optional.empty()
+        );
     }
 }

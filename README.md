@@ -66,6 +66,17 @@ The current request states are:
 
 The transition to `IN_ELABORAZIONE` is initiated by a BANCO user.
 
+Second-iteration preparation for G2 is documented in
+[the baseline audit](docs/G2-STEP-01-AUDIT.md) and
+[the integration plan](docs/G2-INTEGRATION.md). These documents distinguish
+existing features from planned work and dependencies on G1/G3.
+
+G2 has now added a persistent demonstration catalog: psychological support,
+school support and service guidance. New requests reference an active measure
+by stable ID and retain its name at submission; historical requests remain readable.
+Banco catalog management is exposed through application services for G3 to integrate.
+See [catalog APIs, demo data and verification](docs/G2-STEP-02-CATALOG.md).
+
 ### Web and Frontend — G3
 
 Responsible for:

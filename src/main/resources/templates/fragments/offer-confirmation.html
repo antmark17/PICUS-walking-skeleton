@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"><body>
+<dialog class="g3-modal g3-offer-confirmation" th:fragment="withdraw(dialogId,actionUrl,version,measure,pending,decisionEndpoint)" th:id="${dialogId}" th:attr="aria-labelledby=${dialogId + '-title'}">
+  <form method="post" class="g3-form" th:action="@{${actionUrl}}">
+    <input type="hidden" name="version" th:value="${version}">
+    <input type="hidden" name="operation" value="suspend" th:if="${decisionEndpoint}">
+    <header class="g3-dialog-header"><h2 th:id="${dialogId + '-title'}" th:text="${pending ? 'Ritira offerta' : 'Sospendi offerta'}"></h2><p class="g3-muted" th:text="${measure}"></p><button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+    <div class="g3-dialog-body"><p class="g3-muted" th:text="${pending ? 'Il ritiro interrompe la valutazione dell’offerta.' : 'La sospensione esclude l’offerta dalla ricerca degli erogatori.'}"></p><label class="g3-check"><input type="checkbox" name="confirmed" value="true" required><span th:text="${pending ? 'Confermo il ritiro dell’offerta' : 'Confermo la sospensione dell’offerta'}"></span></label></div>
+    <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="secondary-button g3-warning-button" th:text="${pending ? 'Conferma ritiro' : 'Conferma sospensione'}"></button></footer>
+  </form>
+</dialog></body></html>

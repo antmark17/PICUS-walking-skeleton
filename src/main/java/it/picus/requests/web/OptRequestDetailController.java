@@ -23,11 +23,19 @@ public class OptRequestDetailController {
             .ofPattern("dd/MM/yyyy, HH:mm", Locale.ITALIAN)
             .withZone(ZoneId.of("Europe/Rome"));
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OptPresentation presentation;
+
     private final ObjectProvider<RequestUseCases> requestUseCases;
 
     public OptRequestDetailController(ObjectProvider<RequestUseCases> requestUseCases) {
         this.requestUseCases = requestUseCases;
     }
+
+    private it.picus.requests.api.RequestReadUseCases reads;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setReads(it.picus.requests.api.RequestReadUseCases reads) { this.reads = reads; }
 
     @GetMapping("/opt/requests/{id}")
     public String detail(@PathVariable UUID id, Model model, Principal principal) {
@@ -38,11 +46,23 @@ public class OptRequestDetailController {
         }
         // getMine() del G2 limita l'accesso alla sola organizzazione autenticata.
         RequestView view = service.getMine(id);
+        if (reads != null) {
+            var detail = reads.getMine(id);
+            model.addAttribute("publishedAppointments", detail.appointments());
+            model.addAttribute("timeline", detail.timeline());
+            model.addAttribute("myChanges", detail.myChanges());
+        } else {
+            model.addAttribute("publishedAppointments", java.util.List.of());
+            model.addAttribute("timeline", java.util.List.of());
+            model.addAttribute("myChanges", java.util.List.of());
+        }
         model.addAttribute("request", new RequestDetails(
                 view.id(), view.misuraRichiesta(), IT_DATE.format(view.createdAt()),
-                view.status() == RequestStatus.DA_VALUTARE ? "Da valutare" : "In elaborazione",
-                view.status() == RequestStatus.DA_VALUTARE ? "to-evaluate" : "processing"));
-        model.addAttribute("accountName", principal != null ? principal.getName() : "Organizzazione partner");
+                OptRequestController.statusLabel(view.status()),
+                view.status().terminal() ? "" : "processing"));
+        String fallback = principal != null ? principal.getName() : "Organizzazione partner";
+        model.addAttribute("accountName", presentation == null ? fallback : presentation.organization(fallback));
+        model.addAttribute("municipalityLabel", presentation == null ? "—" : presentation.municipality());
         return "opt/request-detail";
     }
 

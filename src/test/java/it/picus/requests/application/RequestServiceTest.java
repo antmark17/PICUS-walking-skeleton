@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import it.picus.identity.api.ActorRole;
+import it.picus.catalog.api.MeasureLookup;
+import it.picus.catalog.api.MeasureView;
 import it.picus.identity.api.AuthenticatedActor;
 import it.picus.identity.api.CurrentActorProvider;
 import it.picus.organizations.api.OrganizationLookup;
@@ -14,6 +16,7 @@ import it.picus.requests.domain.InvalidRequestStateTransitionException;
 import it.picus.requests.domain.RequestStatus;
 import it.picus.requests.domain.ServiceRequest;
 import it.picus.requests.domain.ServiceRequestRepository;
+import it.picus.requests.domain.RequestEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,12 +39,14 @@ class RequestServiceTest {
     @Mock ServiceRequestRepository repository;
     @Mock CurrentActorProvider currentActorProvider;
     @Mock OrganizationLookup organizationLookup;
+    @Mock MeasureLookup measureLookup;
+    @Mock RequestEventRepository events;
 
     private RequestService service;
 
     @BeforeEach
     void setUp() {
-        service = new RequestService(repository, currentActorProvider, organizationLookup);
+        service = new RequestService(repository, currentActorProvider, organizationLookup, measureLookup, events);
     }
 
     @Test
@@ -49,6 +54,9 @@ class RequestServiceTest {
         UUID organizationId = UUID.randomUUID();
         givenOpt(organizationId);
         when(organizationLookup.existsById(organizationId)).thenReturn(true);
+        UUID measureId = UUID.randomUUID();
+        when(measureLookup.findByName("Accompagnamento al lavoro")).thenReturn(Optional.of(
+                new MeasureView(measureId, "Accompagnamento al lavoro", "Esempio test", true, false, 0)));
         when(repository.save(any(ServiceRequest.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -60,6 +68,7 @@ class RequestServiceTest {
         assertAll(
                 () -> assertEquals(saved.getId(), id),
                 () -> assertEquals(organizationId, saved.getOrganizationId()),
+                () -> assertEquals(Optional.of(measureId), saved.getMeasureId()),
                 () -> assertEquals("Accompagnamento al lavoro", saved.getMisuraRichiesta()),
                 () -> assertEquals(RequestStatus.DA_VALUTARE, saved.getStatus()));
     }
@@ -169,7 +178,7 @@ class RequestServiceTest {
     void bancoStartsProcessingAndSavesRequest() {
         ServiceRequest request = requestFor(UUID.randomUUID(), RequestStatus.DA_VALUTARE);
         givenBanco();
-        when(repository.findById(request.getId())).thenReturn(Optional.of(request));
+        when(repository.findByIdForUpdate(request.getId())).thenReturn(Optional.of(request));
 
         service.startProcessing(request.getId());
 
@@ -181,7 +190,7 @@ class RequestServiceTest {
     void invalidTransitionDoesNotSaveRequest() {
         ServiceRequest request = requestFor(UUID.randomUUID(), RequestStatus.IN_ELABORAZIONE);
         givenBanco();
-        when(repository.findById(request.getId())).thenReturn(Optional.of(request));
+        when(repository.findByIdForUpdate(request.getId())).thenReturn(Optional.of(request));
 
         assertThrows(
                 InvalidRequestStateTransitionException.class,

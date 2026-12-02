@@ -1,11 +1,12 @@
 package it.picus.requests.web;
 
 import it.picus.requests.api.RequestUseCases;
+import it.picus.catalog.api.CatalogUseCases;
+import it.picus.catalog.api.MeasureUnavailableException;
+import it.picus.catalog.api.MeasureView;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import java.security.Principal;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -20,16 +21,20 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * Interfaccia OPT per l'invio di una richiesta.
  * L'organizzazione NON arriva dal form: e' ricavata dal principal nel servizio G2.
- * Le tre misure sono un insieme temporaneo da concordare con il team, non il catalogo ufficiale.
+ * Le opzioni arrivano dal catalogo; la validazione di attivazione rimane nel servizio G2.
  */
 @Controller
 public class OptNewRequestController {
 
-    private static final List<String> MEASURES = List.of("Misura A", "Misura B", "Misura C");
-    private final ObjectProvider<RequestUseCases> requestUseCases;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OptPresentation presentation;
 
-    public OptNewRequestController(ObjectProvider<RequestUseCases> requestUseCases) {
+    private final ObjectProvider<RequestUseCases> requestUseCases;
+    private final CatalogUseCases catalog;
+
+    public OptNewRequestController(ObjectProvider<RequestUseCases> requestUseCases, CatalogUseCases catalog) {
         this.requestUseCases = requestUseCases;
+        this.catalog = catalog;
     }
 
     @GetMapping("/opt/requests/new")
@@ -50,13 +55,23 @@ public class OptNewRequestController {
         }
 
         // Nessun organizationId, stato o identificativo assistito nel payload.
-        UUID id = requireUseCases().submitRequest(requestForm.getMisuraRichiesta());
-        return "redirect:/opt/requests/" + id;
+        try {
+            UUID id = requireUseCases().submitRequest(requestForm.getMisuraRichiesta());
+            return "redirect:/opt/requests/" + id;
+        } catch (MeasureUnavailableException exception) {
+            errors.rejectValue("misuraRichiesta", "measure.unavailable", "Seleziona una misura valida e attiva");
+            prepareModel(model, principal);
+            return "opt/new-request";
+        }
     }
 
     private void prepareModel(Model model, Principal principal) {
-        model.addAttribute("measures", MEASURES);
-        model.addAttribute("accountName", principal != null ? principal.getName() : "Organizzazione partner");
+        var active = catalog.listActiveMeasures();
+        model.addAttribute("measures", active.stream().map(MeasureView::name).toList());
+        model.addAttribute("measureDescriptions", active.stream().collect(java.util.stream.Collectors.toMap(MeasureView::name, m -> java.util.Objects.toString(m.description(), ""), (a,b) -> a)));
+        String fallback = principal != null ? principal.getName() : "Organizzazione partner";
+        model.addAttribute("accountName", presentation == null ? fallback : presentation.organization(fallback));
+        model.addAttribute("municipalityLabel", presentation == null ? "—" : presentation.municipality());
     }
 
     private RequestUseCases requireUseCases() {
@@ -70,7 +85,6 @@ public class OptNewRequestController {
 
     public static class NewRequestForm {
         @NotBlank(message = "Seleziona una misura")
-        @Pattern(regexp = "Misura A|Misura B|Misura C", message = "Seleziona una misura valida")
         private String misuraRichiesta;
 
         public String getMisuraRichiesta() {

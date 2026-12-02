@@ -2,6 +2,11 @@ package it.picus.requests.web;
 
 import it.picus.requests.api.RequestUseCases;
 import it.picus.requests.api.RequestView;
+import it.picus.organizations.api.OrganizationLookup;
+import it.picus.territory.api.TerritoryUseCases;
+import it.picus.territory.api.MunicipalityView;
+import it.picus.territory.api.OptTerritoryView;
+import java.util.Optional;
 import it.picus.requests.domain.RequestStatus;
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,6 +54,8 @@ class BancoRequestFlowMvcTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean RequestUseCases useCases;
+    @MockitoBean OrganizationLookup organizations;
+    @MockitoBean TerritoryUseCases territory;
 
     private static RequestView request(UUID id, UUID organizationId, String measure, RequestStatus status) {
         return new RequestView(id, organizationId, measure, status, Instant.parse("2026-11-16T10:30:00Z"));
@@ -72,6 +79,23 @@ class BancoRequestFlowMvcTest {
                 .andReturn();
         verify(useCases).listForBanco();
         savePreview("banco-requests.html", result.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void listaMostraComuneRealeSoloSeDisponibile() throws Exception {
+        when(useCases.listForBanco()).thenReturn(List.of(
+                request(ID1, OPT1, "Misura A", RequestStatus.DA_VALUTARE),
+                request(ID2, OPT2, "Misura B", RequestStatus.IN_ELABORAZIONE)));
+        when(organizations.existsById(OPT1)).thenReturn(true);
+        when(territory.listMunicipalities()).thenReturn(List.of(new MunicipalityView("COM-001", "Napoli")));
+        when(territory.getForBanco(OPT1)).thenReturn(Optional.of(new OptTerritoryView(OPT1, "COM-001", 0L)));
+        mvc.perform(get("/banco/requests").principal(() -> "banco"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<td>Napoli</td>")))
+                .andExpect(content().string(containsString("<td>—</td>")))
+                .andExpect(content().string(containsString("Azzera filtri")));
+        verify(territory).getForBanco(OPT1);
+        verify(territory, never()).getForBanco(OPT2);
     }
 
     @Test

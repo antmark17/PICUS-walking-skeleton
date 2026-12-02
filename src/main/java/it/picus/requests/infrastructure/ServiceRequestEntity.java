@@ -23,6 +23,10 @@ public class ServiceRequestEntity {
     @Column(name = "misura_richiesta", nullable = false)
     private String misuraRichiesta;
 
+    // Nullable per conservare le richieste precedenti al catalogo, senza associazioni arbitrarie.
+    @Column(name = "measure_id")
+    private UUID measureId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private RequestStatus status;
@@ -39,12 +43,14 @@ public class ServiceRequestEntity {
     ServiceRequestEntity(
             UUID id,
             UUID organizationId,
+            UUID measureId,
             String misuraRichiesta,
             RequestStatus status,
             Instant createdAt,
             Instant updatedAt) {
         this.id = id;
         this.organizationId = organizationId;
+        this.measureId = measureId;
         this.misuraRichiesta = misuraRichiesta;
         this.status = status;
         this.createdAt = createdAt;
@@ -61,6 +67,10 @@ public class ServiceRequestEntity {
 
     String getMisuraRichiesta() {
         return misuraRichiesta;
+    }
+
+    UUID getMeasureId() {
+        return measureId;
     }
 
     RequestStatus getStatus() {

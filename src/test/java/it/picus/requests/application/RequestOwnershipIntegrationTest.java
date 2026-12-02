@@ -6,10 +6,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 import it.picus.identity.api.ActorRole;
+import it.picus.catalog.api.MeasureLookup;
 import it.picus.identity.api.AuthenticatedActor;
 import it.picus.identity.api.CurrentActorProvider;
 import it.picus.requests.domain.RequestStatus;
 import it.picus.requests.domain.ServiceRequest;
+import it.picus.requests.domain.RequestEventRepository;
 import it.picus.requests.infrastructure.JpaServiceRequestRepositoryAdapter;
 import it.picus.requests.infrastructure.ServiceRequestMapper;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,7 @@ import org.springframework.context.annotation.Import;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 @DataJpaTest
 @Import({JpaServiceRequestRepositoryAdapter.class, ServiceRequestMapper.class})
@@ -46,7 +49,8 @@ class RequestOwnershipIntegrationTest {
         RequestService service = new RequestService(
                 repository,
                 actorProvider,
-                organizationId -> true);
+                organizationId -> true,
+                mock(MeasureLookup.class), mock(RequestEventRepository.class));
 
         for (UUID requestId : organizationARequestIds) {
             assertThrows(RequestNotFoundException.class, () -> service.getMine(requestId));

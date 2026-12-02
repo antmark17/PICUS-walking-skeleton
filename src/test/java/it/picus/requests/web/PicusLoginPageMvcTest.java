@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Controlli della sola UI di login sul branch G1+G2+G3 integrato.
+ * Aggiornati al redesign frontend V34.
  * Non disattiva CSRF o Spring Security.
  */
 @SpringBootTest
@@ -31,8 +32,9 @@ class PicusLoginPageMvcTest {
         mvc.perform(get("/login"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("login"))
-                .andExpect(content().string(containsString("Accedi a PICUS")))
-                .andExpect(content().string(containsString("/assets/banco-alimentare.svg")))
+                .andExpect(content().string(containsString("<h1 id=\"loginTitle\">Accedi</h1>")))
+                .andExpect(content().string(containsString("class=\"picus-logo-full\"")))
+                .andExpect(content().string(containsString("/images/picus-logo.svg")))
                 .andExpect(content().string(containsString("/css/picus-login.css")))
                 .andExpect(content().string(containsString("/js/picus-login.js")))
                 .andExpect(content().string(containsString("name=\"username\"")))
@@ -60,10 +62,15 @@ class PicusLoginPageMvcTest {
         mvc.perform(get("/css/picus-login.css"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(".login-content")));
+
         mvc.perform(get("/js/picus-login.js"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("togglePassword")));
+
         mvc.perform(get("/assets/banco-alimentare.svg"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/images/picus-logo.svg"))
                 .andExpect(status().isOk());
     }
 }
