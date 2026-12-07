@@ -1,0 +1,58 @@
+/* PICUS V35.2 - shared calendar, scoped to appointment pages */
+body.picus-app .main .v352-calendar[hidden],body.picus-app .main .v352-calendar [hidden]{display:none!important}
+body.picus-app .main .v352-calendar{display:block;min-width:0;padding:16px;margin:0 0 16px;border:1px solid var(--border,#dedfda);border-radius:8px;background:var(--card,#fff);color:var(--foreground,#18251f)}
+body.picus-app .main .v352-calendar :is(h2,h3,p){margin:0}
+body.picus-app .main .v352-calendar .v352-head,body.picus-app .main .v352-calendar .v352-controls,body.picus-app .main .v352-calendar .v352-nav,body.picus-app .main .v352-calendar .v352-modes{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+body.picus-app .main .v352-calendar .v352-head,body.picus-app .main .v352-calendar .v352-controls{justify-content:space-between}
+body.picus-app .main .v352-calendar .v352-body{margin-top:14px;display:grid;gap:12px;min-width:0}
+body.picus-app .main .v352-calendar .v352-period{text-transform:capitalize;font-size:14px}
+body.picus-app .main .v352-calendar .v352-modes button[aria-pressed=true]{background:#047857;border-color:#047857;color:#fff}
+body.picus-app .main .v352-calendar .v352-workspace{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:14px;align-items:start;min-width:0}
+body.picus-app .main .v352-calendar .v352-workspace.v352-day-only{grid-template-columns:minmax(0,1fr)}
+body.picus-app .main .v352-calendar .v352-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;min-width:0}
+body.picus-app .main .v352-calendar .v352-weekday{text-align:center;font-size:11px;font-weight:600;color:#626c65;padding:4px 0}
+body.picus-app .main .v352-calendar .v352-cell{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;min-height:75px;padding:5px;border:1px solid #e1e3df;background:#fff;border-radius:5px;color:#24312a;font:inherit;cursor:pointer;text-align:left;overflow:hidden}
+body.picus-app .main .v352-calendar .v352-cell:hover{border-color:#f68b1f}
+body.picus-app .main .v352-calendar .v352-cell[aria-pressed=true]{border:2px solid #047857;background:#edf6f1;padding:4px}
+body.picus-app .main .v352-calendar .v352-cell[aria-current=date] .v352-number{color:#047857;font-weight:800;text-decoration:underline}
+body.picus-app .main .v352-calendar .v352-outside{background:#f5f5f2;color:#69736d}
+body.picus-app .main .v352-calendar .v352-number{font-size:12px;font-weight:600;line-height:20px}
+body.picus-app .main .v352-calendar .v352-count{position:absolute;right:4px;top:5px;font-size:10px;font-weight:700;color:#116748;background:#e1f1e8;border-radius:4px;min-width:17px;text-align:center;padding:1px 3px}
+body.picus-app .main .v352-calendar :is(.v352-chip,.v352-state){background:#e8f2ed;color:#116748;border-radius:4px;font-size:10px;line-height:1.4;padding:3px 4px;min-width:0}
+body.picus-app .main .v352-calendar .v352-chip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+body.picus-app .main .v352-calendar :is(.v352-chip,.v352-state)[data-state=PENDING_CONFIRMATION],body.picus-app .main .v352-calendar :is(.v352-chip,.v352-state)[data-state=CONFIRMED]{background:#fff0d9;color:#904b12}
+body.picus-app .main .v352-calendar :is(.v352-chip,.v352-state)[data-state=CANCELLED]{background:#fbe9e9;color:#a52b2b}
+body.picus-app .main .v352-calendar :is(.v352-chip,.v352-state)[data-state=SUPERSEDED]{background:#ededeb;color:#565e58}
+body.picus-app .main .v352-calendar .v352-more{font-size:10px;color:#65716a}
+body.picus-app .main .v352-calendar .v352-detail{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid #e1e3df;border-radius:6px;background:#fafbf9}
+body.picus-app .main .v352-calendar .v352-detail-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px}
+body.picus-app .main .v352-calendar .v352-detail-head h3{font-size:14px;text-transform:capitalize}
+body.picus-app .main .v352-calendar :is(.v352-total,.v352-role,.v352-hint,.v352-empty){font-size:12px;color:#626c65;overflow-wrap:anywhere}
+body.picus-app .main .v352-calendar .v352-event{display:grid;gap:6px;border:1px solid #e1e3df;border-radius:6px;background:#fff;padding:10px;min-width:0}
+body.picus-app .main .v352-calendar .v352-event-meta{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px}
+body.picus-app .main .v352-calendar .v352-event-name{font-size:13px;overflow-wrap:anywhere}
+body.picus-app .main .v352-calendar .v352-event button{justify-self:start;max-width:100%;white-space:normal}
+body.picus-app .main .v352-calendar button:focus-visible,body.picus-app .main .v352-enabled article[data-v352-date]:focus{outline:2px solid #047857;outline-offset:2px}
+body.picus-app .main .v352-agenda-layout{display:block;height:auto;min-width:0}
+body.picus-app .main .v352-enabled #g3-appointment-list{max-height:420px;overflow:auto}
+@media(max-width:1050px){body.picus-app .main .v352-calendar .v352-workspace{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body.picus-app .main .v352-calendar{padding:10px}body.picus-app .main .v352-calendar .v352-grid{gap:2px}body.picus-app .main .v352-calendar .v352-cell{min-height:48px;padding:3px;gap:1px}body.picus-app .main .v352-calendar .v352-cell[aria-pressed=true]{padding:2px}body.picus-app .main .v352-calendar :is(.v352-chip,.v352-more){display:none}body.picus-app .main .v352-calendar .v352-count{position:static;align-self:start;padding:0 3px}body.picus-app .main .v352-calendar .v352-number{line-height:17px}body.picus-app .main .v352-calendar .v352-nav{justify-content:space-between;width:100%}body.picus-app .main .v352-calendar .v352-period{font-size:12px}body.picus-app .main .v352-calendar .v352-controls{align-items:flex-start}}
+
+body.picus-app .main .v352-filters{margin-bottom:16px;padding:12px 16px;min-width:0}body.picus-app .main .v352-filters .g3-form{margin:0}body.picus-app .main .v352-filters .g3-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}body.picus-app .main .v352-filters label{min-width:0}body.picus-app .main .v352-filters select{max-width:100%;width:100%}@media(max-width:600px){body.picus-app .main .v352-filters .g3-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* V35.2.1: full-width calendar and compact day details, shared across roles. */
+body.picus-app .main .v352-calendar .v352-workspace{grid-template-columns:minmax(0,1fr);gap:12px}
+body.picus-app .main .v352-calendar .v352-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;color:#46534a}
+body.picus-app .main .v352-calendar .v352-legend-item{display:inline-flex;align-items:center;gap:6px}
+body.picus-app .main .v352-calendar .v352-legend-item .v352-state{width:12px;height:12px;padding:0;border:1px solid currentColor;border-radius:3px;flex:none}
+body.picus-app .main .v352-calendar .v352-cell{min-height:84px;gap:3px}
+body.picus-app .main .v352-calendar .v352-chip{white-space:normal;display:grid;grid-template-columns:minmax(0,1fr);gap:1px;font-size:11px;padding:3px 5px;text-overflow:clip}
+body.picus-app .main .v352-calendar .v352-chip-time{font-weight:700;font-size:10px}
+body.picus-app .main .v352-calendar .v352-chip-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
+body.picus-app .main .v352-calendar .v352-grid[data-view=week] .v352-cell{min-height:136px}
+body.picus-app .main .v352-calendar .v352-grid[data-view=week] .v352-chip-name{-webkit-line-clamp:3}
+body.picus-app .main .v352-calendar .v352-event-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px}
+body.picus-app .main .v352-calendar .v352-event-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+body.picus-app .main .v352-calendar .v352-event-actions button{white-space:normal;max-width:100%}
+body.picus-app .main .v352-calendar .v352-state{font-size:11px}
+@media(max-width:600px){body.picus-app .main .v352-calendar .v352-cell,body.picus-app .main .v352-calendar .v352-grid[data-view=week] .v352-cell{min-height:48px}body.picus-app .main .v352-calendar .v352-chip{display:none}body.picus-app .main .v352-calendar .v352-legend{font-size:11px;gap:5px 12px}}

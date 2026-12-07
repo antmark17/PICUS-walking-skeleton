@@ -13,11 +13,11 @@
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
-<section class="dashboard-panel g3-opt-agenda-filter"><div class="g3-form"><div class="g3-fields"><label>Ruolo<select id="g3-opt-role"><option value="all">Tutti gli appuntamenti</option><option value="requested">Richiesti dalla nostra OPT</option><option value="assigned">Assegnati alla nostra OPT</option></select></label><label>Visualizza<select id="g3-opt-period"><option value="all">Tutti</option><option value="active">Attivi</option><option value="history">Storico</option></select></label><label>Stato<select id="g3-opt-appointment-status"><option value="all">Tutti gli stati</option><option value="PENDING_CONFIRMATION">Da confermare</option><option value="CONFIRMED">In attesa di pubblicazione</option><option value="PUBLISHED">Pubblicato</option><option value="PERFORMED">Prestazione verificata</option><option value="CANCELLED">Annullato</option><option value="SUPERSEDED">Riprogrammato</option></select></label></div></div></section><section class="dashboard-panel" data-opt-appointment-group="requested">
+<section class="dashboard-panel g3-opt-agenda-filter"><div class="g3-form"><div class="g3-fields"><label>Ruolo<select id="g3-opt-role"><option value="all">Tutti gli appuntamenti</option><option value="requested">Richiesti dalla nostra OPT</option><option value="assigned">Assegnati alla nostra OPT</option></select></label><label>Visualizza<select id="g3-opt-period"><option value="all">Tutti</option><option value="active">Attivi</option><option value="history">Storico</option></select></label><label>Stato<select id="g3-opt-appointment-status"><option value="all">Tutti gli stati</option><option value="PENDING_CONFIRMATION">Da confermare</option><option value="CONFIRMED">In attesa di pubblicazione</option><option value="PUBLISHED">Pubblicato</option><option value="PERFORMED">Prestazione verificata</option><option value="CANCELLED">Annullato</option><option value="SUPERSEDED">Riprogrammato</option></select></label></div></div></section><section class="v352-calendar dashboard-panel" data-v352-calendar th:if="${appointmentFocus != true}" hidden aria-label="Calendario appuntamenti"></section><section class="dashboard-panel" data-opt-appointment-group="requested">
 <h2>Appuntamenti richiesti</h2>
 
 <p class="g3-empty" data-opt-empty th:hidden="${not #lists.isEmpty(published)}">Nessun appuntamento pubblicato.</p>
-<article class="g3-opt-appointment" th:each="a : ${published}" th:attr="data-opt-appointment=${a.status().name()}">
+<article class="g3-opt-appointment" th:each="a : ${published}" th:attr="data-opt-appointment=${a.status().name()},data-v352-date=${a.details().date()},data-v352-time=${a.details().startTime()}">
 <div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
 </div><div class="g3-opt-appointment-actions"><a class="secondary-button" data-opt-popup="detail" th:href="@{/opt/requests/{id}(id=${a.requestId()})}">Dettagli richiesta</a>
 <th:block th:if="${a.status().name() == 'PUBLISHED'}"><div th:replace="~{fragments/opt-appointment :: requesterSignal(${a})}"></div></th:block></div>
@@ -27,7 +27,7 @@
 <section class="dashboard-panel" data-opt-appointment-group="assigned">
 <h2>Appuntamenti assegnati</h2>
 <p class="g3-empty" data-opt-empty th:hidden="${not #lists.isEmpty(assigned)}">Nessun appuntamento assegnato.</p>
-<article class="g3-opt-appointment" th:each="a : ${assigned}" th:id="|appointment-${a.id()}|" th:attr="data-opt-appointment=${a.status().name()}">
+<article class="g3-opt-appointment" th:each="a : ${assigned}" th:id="|appointment-${a.id()}|" th:attr="data-opt-appointment=${a.status().name()},data-v352-date=${a.details().date()},data-v352-time=${a.details().startTime()}">
 <div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
 </div>
 <div class="g3-opt-appointment-actions"><form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/opt/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>

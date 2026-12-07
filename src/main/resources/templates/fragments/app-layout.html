@@ -24,6 +24,10 @@
   <script defer th:if="${area == 'OPERATORE' and activePage == 'reports'}" th:src="@{/js/picus-reports.js}"></script>
   <link rel="stylesheet" th:href="@{/css/picus-refinement.css}" href="/css/picus-refinement.css">
   <link rel="stylesheet" th:href="@{/css/picus-brand.css}" href="/css/picus-brand.css">
+  <link rel="stylesheet" th:if="${activePage == 'appointments'}" th:href="@{/css/picus-calendar-v35.css}" href="/css/picus-calendar-v35.css">
+  <script defer th:if="${activePage == 'appointments'}" th:src="@{/js/picus-calendar-v35.js}" src="/js/picus-calendar-v35.js"></script>
+  <link rel="stylesheet" th:if="${activePage == 'dashboard' or (area == 'BANCO' and activePage == 'statistics')}" th:href="@{/css/picus-dashboard-v35.css}" href="/css/picus-dashboard-v35.css">
+  <script defer th:if="${area == 'BANCO' and activePage == 'statistics'}" th:src="@{/js/picus-statistics-v35.js}" src="/js/picus-statistics-v35.js"></script>
 </head>
 <body class="picus-app">
   <a class="skip-link" href="#main-content">Vai al contenuto</a>

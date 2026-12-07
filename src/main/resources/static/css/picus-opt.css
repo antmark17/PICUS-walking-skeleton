@@ -119,3 +119,25 @@ body.picus-app .main .content.g3-opt-inbox .g3-proposal-card > a.g3-proposal-lin
 @media (prefers-reduced-motion:reduce) {
   body.picus-app .main .content.g3-opt-inbox .g3-proposal-card > a.g3-proposal-link.secondary-button { transition:none; }
 }
+
+
+/* V35.3 - Request review: scoped to the existing OPT creation form. */
+.picus-app .g3-opt-new-form.g3-request-review [hidden]{display:none!important}
+.picus-app .g3-request-review .g3-request-review-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:0}
+.picus-app .g3-opt-modal[data-kind=new] .g3-request-review .g3-request-review-steps{margin:0 16px}
+.picus-app .g3-request-review-steps li{display:flex;align-items:center;gap:8px;padding:10px 8px;min-width:0;border-bottom:2px solid var(--border);color:var(--muted-foreground);font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.picus-app .g3-request-review-steps li[aria-current=step]{border-bottom-color:#047857;color:#047857}
+.picus-app .g3-request-review-steps li.is-done{color:#047857}
+.picus-app .g3-review-number{display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:50%;background:#eeefeb;color:#47534c;font-size:12px}
+.picus-app .g3-request-review-steps li[aria-current=step] .g3-review-number,.picus-app .g3-request-review-steps li.is-done .g3-review-number{background:#047857;color:#fff}
+.picus-app .g3-request-review-summary{min-width:0;display:grid;gap:12px;padding:16px;border:1px solid var(--border);border-radius:8px;background:#fff}
+.picus-app .g3-opt-modal[data-kind=new] .g3-request-review-summary{margin:0 16px}
+.picus-app .g3-request-review-summary h3{margin:0;font-size:15px;line-height:1.4;font-weight:650}
+.picus-app .g3-request-review-summary .g3-review-values{margin:0;display:grid;gap:0;min-width:0}
+.picus-app .g3-review-values>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.picus-app .g3-review-values dt{font-size:13px;color:var(--muted-foreground)}
+.picus-app .g3-review-values dd{margin:0;font-weight:600;overflow-wrap:anywhere;min-width:0}
+.picus-app .g3-request-review-summary p{margin:0;line-height:1.5;font-size:13px}
+.picus-app .g3-opt-new-form.g3-request-review .g3-opt-form-actions{flex-wrap:wrap;align-items:center;gap:8px}
+.picus-app .g3-request-review .g3-review-next:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:480px){.picus-app .g3-review-values>div{grid-template-columns:minmax(0,1fr);gap:4px}.picus-app .g3-request-review-steps li{padding:8px 4px;gap:5px;font-size:12px}.picus-app .g3-opt-new-form.g3-request-review .g3-opt-form-actions>*{min-height:44px;max-width:100%;white-space:normal}}

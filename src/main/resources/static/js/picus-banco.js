@@ -51,15 +51,35 @@ document.addEventListener('DOMContentLoaded', () => {
   const current = byId('bancoPageNumber');
   const previous = byId('bancoPreviousPage');
   const next = byId('bancoNextPage');
+  const normalizeSearch = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it');
+  const initialStatus = new URLSearchParams(location.search).get('g3Status');
+  if ([...status.options].some(o => o.value === initialStatus)) status.value = initialStatus;
+  const shortcuts = document.createElement('div');
+  shortcuts.className = 'v355-quick-filters'; shortcuts.setAttribute('role','group');
+  shortcuts.setAttribute('aria-label','Filtri rapidi per stato');
+  const shortcutButtons = new Map();
+  for (const option of status.options) {
+    const n = rows.filter(r => option.value === 'all' || r.dataset.status === option.value || (option.value === 'programmazione' && ['DA_VALUTARE','IN_ELABORAZIONE'].includes(r.dataset.status))).length;
+    const button = document.createElement('button'); button.type = 'button';
+    const label = document.createElement('span'); label.textContent = option.value === 'all' ? 'Tutte' : option.textContent.trim();
+    const badge = document.createElement('span'); badge.className = 'v355-filter-count'; badge.textContent = String(n);
+    button.append(label,badge); button.setAttribute('aria-pressed','false');
+    button.addEventListener('click',()=>{ status.value=option.value; status.dispatchEvent(new Event('change',{bubbles:true})); });
+    shortcutButtons.set(option.value,button); shortcuts.append(button);
+  }
+  const toolbar = search.closest('[role="search"]');
+  if (toolbar) toolbar.before(shortcuts);
+  const syncShortcuts = () => shortcutButtons.forEach((button,value)=>button.setAttribute('aria-pressed',String(status.value===value)));
   const matches = el => {
-    const q = search.value.trim().toLocaleLowerCase('it');
+    const q = normalizeSearch(search.value.trim());
     return (status.value === 'all' || el.dataset.status === status.value)
       && (!measure || measure.value === 'all' || el.dataset.measure === measure.value)
       && (!org || org.value === 'all' || el.dataset.org === org.value)
       && (!actor || actor.value === 'all' || el.dataset.actor === actor.value)
-      && (el.dataset.search || '').toLocaleLowerCase('it').includes(q);
+      && normalizeSearch(el.dataset.search).includes(q);
   };
   function render() {
+    syncShortcuts();
     const matching = rows.filter(matches);
     const total = matching.length;
     const pages = Math.max(1, Math.ceil(total / perPage));
