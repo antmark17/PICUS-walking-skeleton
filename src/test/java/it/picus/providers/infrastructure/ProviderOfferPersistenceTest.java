@@ -46,6 +46,32 @@ class ProviderOfferPersistenceTest {
         assertThrows(DataIntegrityViolationException.class, () -> repository.appendEvent(new ProviderOfferEvent(
                 UUID.randomUUID(), offer.id(), offer.version(), offer.status(), "opt", "OPT", Instant.now(), null)));
     }
+    @Test void approvedSnapshotSurvivesPersistenceWhileRevisionIsPending() {
+        ProviderOffer pending = repository.save(fixture(UUID.randomUUID(), UUID.randomUUID()));
+        entityManager.clear();
+        ProviderOffer approved = repository.save(pending.decide(
+                ProviderOfferStatus.APPROVED, "banco", null, Instant.now()));
+        entityManager.clear();
+        ProviderOffer revision = approved.resubmit(Set.of(DeliveryMode.REMOTE), "",
+                List.of(new WeeklyAvailability(DayOfWeek.TUESDAY, LocalTime.of(14, 0), LocalTime.of(16, 0))),
+                List.of(), Instant.now());
+        ProviderOffer savedRevision = repository.save(revision);
+        ProviderOfferEvent retainedRejection = new ProviderOfferEvent(UUID.randomUUID(), savedRevision.id(),
+                savedRevision.version(), ProviderOfferStatus.REJECTED, "banco", "BANCO", Instant.now(),
+                OfferReviewReason.DETAILS_TO_REVIEW, true);
+        repository.appendEvent(retainedRejection);
+        entityManager.clear();
+
+        ProviderOffer reloaded = repository.findById(savedRevision.id()).orElseThrow();
+        assertEquals(ProviderOfferStatus.PENDING_APPROVAL, reloaded.status());
+        assertTrue(reloaded.hasApprovedVersion());
+        ProviderOffer effective = reloaded.approvedForSelection().orElseThrow();
+        assertEquals(ProviderOfferStatus.APPROVED, effective.status());
+        assertEquals(approved.version(), effective.version());
+        assertEquals(approved.modes(), effective.modes());
+        assertEquals(approved.availability(), effective.availability());
+        assertTrue(repository.history(savedRevision.id()).getFirst().approvedVersionRetained());
+    }
     private ProviderOffer fixture(UUID organizationId, UUID measureId) {
         return ProviderOffer.submit(organizationId, measureId, Set.of(DeliveryMode.IN_PERSON, DeliveryMode.REMOTE), "Sede demo",
                 List.of(new WeeklyAvailability(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(12, 0))),

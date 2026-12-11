@@ -1,7 +1,6 @@
 package it.picus.providers.infrastructure;
 
 import it.picus.matching.api.ProviderKind;
-import it.picus.providers.api.ProviderOfferStatus;
 import it.picus.providers.domain.*;
 import jakarta.persistence.*;
 import java.util.*;
@@ -33,8 +32,8 @@ public class JpaProfessionalOfferRepositoryAdapter implements ProfessionalOfferR
         return offers.findAllByOrderByKindAscOperatorIdAscMeasureIdAsc().stream().map(ProfessionalOfferEntity::toDomain).toList();
     }
     @Override public List<ProfessionalOffer> findApprovedByMeasureAndKind(UUID measureId, ProviderKind kind) {
-        return offers.findByMeasureIdAndKindAndStatusOrderByOperatorIdAsc(measureId, kind, ProviderOfferStatus.APPROVED)
-                .stream().map(ProfessionalOfferEntity::toDomain).toList();
+        return offers.findByMeasureIdAndKindOrderByOperatorIdAsc(measureId, kind).stream()
+                .map(ProfessionalOfferEntity::toDomain).filter(ProfessionalOffer::hasApprovedVersion).toList();
     }
     @Override @Transactional(propagation = Propagation.MANDATORY) public List<ProfessionalOffer> lockCalendar(UUID operatorId) {
         return offers.lockCalendar(operatorId).stream().map(entity -> {

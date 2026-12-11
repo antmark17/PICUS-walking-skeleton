@@ -15,14 +15,25 @@ public final class ProviderRankingPolicy {
         var eligible = providers.stream().filter(candidate -> eligible(measureId, remoteAllowed, candidate.supply(), excluded)).toList();
         boolean allLoadsKnown = eligible.stream().allMatch(candidate -> candidate.activeAppointmentLoad().isPresent());
         var ranked = eligible.stream().map(candidate -> toDto(candidate, requesterMunicipality, directNeighbors, allLoadsKnown)).toList();
-        Comparator<ProviderCandidateDto> order = Comparator.comparingInt((ProviderCandidateDto value) -> value.tier().priority())
-                .thenComparingInt(value -> value.area().ordinal());
+        // Il requisito privilegia prima la prossimita geografica e, soltanto a
+        // parita di area, gli operatori di programma rispetto alle OPT.
+        Comparator<ProviderCandidateDto> order = Comparator
+                .comparingInt((ProviderCandidateDto value) -> value.area().ordinal())
+                .thenComparingInt(value -> providerTypePriority(value.provider().kind()));
         // Con un dato mancante il carico non viene confrontato a coppie: si evita un ordine non transitivo.
         if (allLoadsKnown) order = order.thenComparingLong(value -> value.activeAppointmentLoad().orElseThrow());
         order = order.thenComparing(value -> value.provider().id().toString()).thenComparing(value -> value.offerId().toString());
         List<ProviderCandidateDto> sorted = ranked.stream().sorted(order).toList();
         return new RankingOutcome(sorted.stream().filter(value -> value.tier() != RankingTier.PICUS_REMOTE).toList(),
                 sorted.stream().filter(value -> value.tier() == RankingTier.PICUS_REMOTE).toList(), allLoadsKnown);
+    }
+
+    private int providerTypePriority(ProviderKind kind) {
+        return switch (kind) {
+            case PROGRAM_OPERATOR -> 0;
+            case OPT -> 1;
+            case PICUS_REMOTE -> 2;
+        };
     }
 
     private boolean eligible(UUID measureId, boolean remoteAllowed, ProviderSupply supply, Set<ProviderKey> excluded) {

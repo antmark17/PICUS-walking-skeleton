@@ -4,22 +4,28 @@ import it.picus.matching.api.*;
 import it.picus.providers.api.*;
 import java.time.*;
 import java.util.*;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ProviderRankingPolicyTest {
     private final ProviderRankingPolicy policy = new ProviderRankingPolicy();
     private static final UUID MEASURE = UUID.fromString("77000000-0000-4000-8000-000000000001");
 
-    @Test void respectsAllFiveTiersAndKeepsRemoteSeparate() {
+    @Test void ranksByGeographyThenProviderTypeAndKeepsRemoteSeparate() {
         var optLocal = candidate(5, ProviderKind.OPT, "HOME", 90);
         var operatorLocal = candidate(4, ProviderKind.PROGRAM_OPERATOR, "NEIGHBOR", 20);
         var optOther = candidate(3, ProviderKind.OPT, "FAR", 0);
         var operatorOther = candidate(2, ProviderKind.PROGRAM_OPERATOR, "FAR", 0);
         var remote = candidate(1, ProviderKind.PICUS_REMOTE, null, 0);
         var result = rank(List.of(remote, operatorOther, optOther, operatorLocal, optLocal), Set.of());
-        assertEquals(List.of(RankingTier.LOCAL_OPT, RankingTier.LOCAL_PROGRAM_OPERATOR, RankingTier.OTHER_OPT,
-                RankingTier.OTHER_PROGRAM_OPERATOR), result.candidates().stream().map(ProviderCandidateDto::tier).toList());
+        assertEquals(List.of(optLocal.supply().provider(), operatorLocal.supply().provider(),
+                        operatorOther.supply().provider(), optOther.supply().provider()),
+                result.candidates().stream().map(ProviderCandidateDto::provider).toList());
         assertEquals(RankingTier.PICUS_REMOTE, result.remoteFallback().getFirst().tier());
         assertTrue(result.loadOrderingComplete());
     }
@@ -86,6 +92,35 @@ class ProviderRankingPolicyTest {
         assertEquals(0, result.candidates().getFirst().activeAppointmentLoad().orElseThrow());
         assertThrows(UnsupportedOperationException.class, () -> result.candidates().clear());
         assertThrows(UnsupportedOperationException.class, () -> result.candidates().getFirst().availability().clear());
+    }
+
+    @ParameterizedTest(name = "scenario {index}: rank {0} versus {1}")
+    @MethodSource("twentyFiveDeterministicRankingScenarios")
+    void appliesGeographyThenProviderTypeInTwentyFiveDeterministicScenarios(int leftRank, int rightRank) {
+        var left = candidateForRank(100 + leftRank, leftRank);
+        var right = candidateForRank(200 + rightRank, rightRank);
+
+        var result = rank(List.of(right, left), Set.of());
+
+        var expectedFirst = leftRank <= rightRank ? left.supply().provider() : right.supply().provider();
+        assertEquals(expectedFirst, result.candidates().getFirst().provider());
+        assertEquals(result, rank(List.of(left, right), Set.of()), "L'ordine non deve dipendere dall'input");
+    }
+
+    static Stream<Arguments> twentyFiveDeterministicRankingScenarios() {
+        return IntStream.range(0, 5).boxed().flatMap(left ->
+                IntStream.range(0, 5).mapToObj(right -> Arguments.of(left, right)));
+    }
+
+    private RankableProvider candidateForRank(int number, int rank) {
+        return switch (rank) {
+            case 0 -> candidate(number, ProviderKind.PROGRAM_OPERATOR, "HOME", 0);
+            case 1 -> candidate(number, ProviderKind.OPT, "HOME", 0);
+            case 2 -> candidate(number, ProviderKind.PROGRAM_OPERATOR, "NEIGHBOR", 0);
+            case 3 -> candidate(number, ProviderKind.OPT, "NEIGHBOR", 0);
+            case 4 -> candidate(number, ProviderKind.PROGRAM_OPERATOR, "FAR", 0);
+            default -> throw new IllegalArgumentException("Rank di test non valido");
+        };
     }
 
     private RankingOutcome rank(List<RankableProvider> providers, Set<ProviderKey> excluded) {

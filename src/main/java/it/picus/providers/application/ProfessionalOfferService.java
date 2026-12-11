@@ -87,7 +87,9 @@ public class ProfessionalOfferService implements ProfessionalOfferUseCases, Prof
         AuthenticatedActor actor = requireBanco();
         if (reason != OfferReviewReason.DETAILS_TO_REVIEW && reason != OfferReviewReason.CAPACITY_NOT_CONFIRMED) throw new IllegalArgumentException("Motivo non valido");
         ProfessionalOffer offer = requireOffer(offerId); checkVersion(offer, expectedVersion);
-        return view(saveWithEvent(offer.decide(ProviderOfferStatus.REJECTED, actor.username(), reason, clock.instant()), actor));
+        boolean approvedVersionRetained = offer.approvedVersion() != null;
+        ProfessionalOffer next = offer.decide(ProviderOfferStatus.REJECTED, actor.username(), reason, clock.instant());
+        return view(saveWithEvent(next, actor, ProviderOfferStatus.REJECTED, reason, approvedVersionRetained));
     }
     @Override @Transactional public ProfessionalOfferView suspendForBanco(UUID offerId, long expectedVersion) {
         AuthenticatedActor actor = requireBanco(); ProfessionalOffer offer = requireOffer(offerId); checkVersion(offer, expectedVersion);
@@ -99,19 +101,20 @@ public class ProfessionalOfferService implements ProfessionalOfferUseCases, Prof
         if (actor.role() != ActorRole.BANCO && (actor.role() != ActorRole.OPERATORE
                 || actor.operatorId().filter(offer.operatorId()::equals).isEmpty())) throw new ProviderOfferNotFoundException();
         return repository.history(offerId).stream().map(e -> new OfferEventView(e.id(), e.offerId(), e.offerVersion(),
-                e.status(), e.actorUsername(), e.actorRole(), e.occurredAt(), Optional.ofNullable(e.reason()))).toList();
+                e.status(), e.actorUsername(), e.actorRole(), e.occurredAt(), Optional.ofNullable(e.reason()),
+                e.approvedVersionRetained())).toList();
     }
 
     @Override public List<ProfessionalOfferView> findEligibleForMeasure(UUID measureId, ProviderKind kind) {
         if (kind != ProviderKind.PROGRAM_OPERATOR && kind != ProviderKind.PICUS_REMOTE) return List.of();
         return repository.findApprovedByMeasureAndKind(Objects.requireNonNull(measureId), kind).stream()
-                .filter(this::eligible).map(this::view).toList();
+                .filter(this::eligible).map(this::selectionView).toList();
     }
     @Override public Optional<ProfessionalOfferView> findEligibleById(UUID offerId) {
-        return repository.findById(Objects.requireNonNull(offerId)).filter(this::eligible).map(this::view);
+        return repository.findById(Objects.requireNonNull(offerId)).filter(this::eligible).map(this::selectionView);
     }
     @Override @Transactional(propagation = Propagation.MANDATORY) public Optional<ProfessionalOfferView> lockEligible(UUID offerId) {
-        return repository.findByIdForUpdate(Objects.requireNonNull(offerId)).filter(this::eligible).map(this::view);
+        return repository.findByIdForUpdate(Objects.requireNonNull(offerId)).filter(this::eligible).map(this::selectionView);
     }
     @Override @Transactional(propagation = Propagation.MANDATORY) public void lockCalendar(UUID operatorId) {
         if (repository.lockCalendar(Objects.requireNonNull(operatorId)).isEmpty()) {
@@ -126,10 +129,11 @@ public class ProfessionalOfferService implements ProfessionalOfferUseCases, Prof
         if (!offer.municipalityCode().isEmpty() && territories.findMunicipality(offer.municipalityCode()).isEmpty()) throw new IllegalArgumentException("Comune non registrato");
     }
     private boolean eligible(ProfessionalOffer offer) {
-        if (offer.status() != ProviderOfferStatus.APPROVED || !eligibleOperator(offer.operatorId())) return false;
-        var measure = measures.findById(offer.measureId());
-        return measure.filter(m -> m.active() && (!offer.modes().contains(DeliveryMode.REMOTE) || m.remoteAllowed())).isPresent()
-                && (offer.municipalityCode().isEmpty() || territories.findMunicipality(offer.municipalityCode()).isPresent());
+        ProfessionalOffer approved = offer.approvedForSelection().orElse(null);
+        if (approved == null || !eligibleOperator(approved.operatorId())) return false;
+        var measure = measures.findById(approved.measureId());
+        return measure.filter(m -> m.active() && (!approved.modes().contains(DeliveryMode.REMOTE) || m.remoteAllowed())).isPresent()
+                && (approved.municipalityCode().isEmpty() || territories.findMunicipality(approved.municipalityCode()).isPresent());
     }
     private boolean eligibleOperator(UUID id) {
         return operators.findById(id).filter(o -> o.active() && o.personalAccountEligible()
@@ -137,10 +141,14 @@ public class ProfessionalOfferService implements ProfessionalOfferUseCases, Prof
     }
     private void requireEligibleOperator(UUID id) { if (!eligibleOperator(Objects.requireNonNull(id))) throw new IllegalArgumentException("Operatore non attivo o non idoneo"); }
     private ProfessionalOffer saveWithEvent(ProfessionalOffer offer, AuthenticatedActor actor) {
+        return saveWithEvent(offer, actor, offer.status(), offer.reason(), false);
+    }
+    private ProfessionalOffer saveWithEvent(ProfessionalOffer offer, AuthenticatedActor actor,
+            ProviderOfferStatus eventStatus, OfferReviewReason eventReason, boolean approvedVersionRetained) {
         try {
             ProfessionalOffer saved = repository.save(offer);
-            repository.appendEvent(new ProfessionalOfferEvent(UUID.randomUUID(), saved.id(), saved.version(), saved.status(),
-                    actor.username(), actor.role().name(), clock.instant(), saved.reason()));
+            repository.appendEvent(new ProfessionalOfferEvent(UUID.randomUUID(), saved.id(), saved.version(), eventStatus,
+                    actor.username(), actor.role().name(), clock.instant(), eventReason, approvedVersionRetained));
             return saved;
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
             throw new ProviderOfferConflictException("Offerta modificata contemporaneamente", ex);
@@ -152,6 +160,9 @@ public class ProfessionalOfferService implements ProfessionalOfferUseCases, Prof
                 offer.venue().isEmpty() ? Optional.empty() : Optional.of(offer.venue()), offer.availability(), offer.unavailability(),
                 offer.status(), eligible(offer), offer.version(), offer.submittedAt(), Optional.ofNullable(offer.decidedAt()),
                 Optional.ofNullable(offer.decidedBy()), Optional.ofNullable(offer.reason()));
+    }
+    private ProfessionalOfferView selectionView(ProfessionalOffer offer) {
+        return view(offer.approvedForSelection().orElseThrow());
     }
     private ProfessionalOffer requireOffer(UUID id) { return repository.findById(Objects.requireNonNull(id)).orElseThrow(ProviderOfferNotFoundException::new); }
     private void checkVersion(ProfessionalOffer offer, long version) { if (version < 0 || offer.version() == null || offer.version() != version) throw new ProviderOfferConflictException("Offerta modificata: aggiorna i dati"); }
