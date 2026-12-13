@@ -33,6 +33,21 @@ public class BeneficiaryStatisticsEmbeddable {
     @Column(name = "family_units")
     Integer familyUnits;
 
+    @Column(name = "women")
+    Integer women;
+
+    @Column(name = "men")
+    Integer men;
+
+    @Column(name = "adults_18_to_29")
+    Integer adults18To29;
+
+    @Column(name = "adults_30_to_64")
+    Integer adults30To64;
+
+    @Column(name = "seniors_over_65")
+    Integer seniorsOver65;
+
     protected BeneficiaryStatisticsEmbeddable() {
     }
 }

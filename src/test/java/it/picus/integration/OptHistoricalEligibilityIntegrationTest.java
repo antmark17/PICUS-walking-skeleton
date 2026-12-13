@@ -1017,6 +1017,64 @@ class OptHistoricalEligibilityIntegrationTest {
                         null));
     }
 
+    @Test
+    void mvcSection1DetailedCountsRoundTripAndBancoCanReadThem() throws Exception {
+        MeasureView measure = prepareHistoricalMeasure();
+        opt(OPT_A);
+        mvc.perform(get("/opt/statistics").with(user("opt-test").roles("OPT"))
+                        .param("year", "2026").param("quarter", "3")
+                        .param("measureId", measure.id().toString()).param("compile", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"women\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"seniorsOver65\"")));
+        mvc.perform(section1Post(measure.id(), "6"))
+                .andExpect(status().is3xxRedirection());
+        var saved = statistics.listMine().getFirst();
+        var counts = saved.statistics();
+        assertEquals(new BeneficiaryStatisticsDto(10, 8, 8, 8, 8,
+                2, null, null, 3, 6, 4, 2, 3, 2), counts);
+        var result = mvc.perform(get("/opt/statistics/{id}", saved.id())
+                        .with(user("opt-test").roles("OPT")))
+                .andExpect(status().isOk()).andReturn();
+        var form = (it.picus.requests.web.OptStatisticsController.StatisticsForm)
+                result.getModelAndView().getModel().get("statsForm");
+        assertEquals("6", form.women());
+        assertEquals("4", form.men());
+        assertEquals("2", form.adults18To29());
+        assertEquals("3", form.adults30To64());
+        assertEquals("2", form.seniorsOver65());
+        opt(OPT_B);
+        assertTrue(statistics.listMine().isEmpty());
+        banco();
+        mvc.perform(get("/banco/opt-statistics").with(user("banco-test").roles("BANCO"))
+                        .param("year", "2026").param("quarter", "3")
+                        .param("organizationId", OPT_A.toString()).param("measureId", measure.id().toString()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("rows", List.of(saved)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Donne")));
+    }
+
+    @Test
+    void mvcSection1RejectsInconsistentGenderWithoutSaving() throws Exception {
+        MeasureView measure = prepareHistoricalMeasure();
+        opt(OPT_A);
+        mvc.perform(section1Post(measure.id(), "7"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("workflowError"));
+        assertTrue(statistics.listMine().isEmpty());
+    }
+
+    private MockHttpServletRequestBuilder section1Post(UUID measureId, String women) {
+        return post("/opt/statistics").with(user("opt-test").roles("OPT")).with(csrf())
+                .param("measureId", measureId.toString()).param("year", "2026").param("quarter", "3")
+                .param("expectedVersion", "").param("totalDistinctBeneficiaries", "10")
+                .param("withDisability", "8").param("thirdCountryNationals", "8")
+                .param("foreignersAndMinorities", "8").param("homeless", "8")
+                .param("minors", "2").param("familyUnits", "3")
+                .param("women", women).param("men", "4")
+                .param("adults18To29", "2").param("adults30To64", "3").param("seniorsOver65", "2");
+    }
+
     private MeasureView prepareHistoricalMeasure() {
 
         MeasureView measure = createMeasure();

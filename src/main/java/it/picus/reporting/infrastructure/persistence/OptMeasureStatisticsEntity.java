@@ -93,6 +93,21 @@ public class OptMeasureStatisticsEntity {
     @Column(name = "family_units")
     private Integer familyUnits;
 
+    @Column(name = "women")
+    private Integer women;
+
+    @Column(name = "men")
+    private Integer men;
+
+    @Column(name = "adults_18_to_29")
+    private Integer adults18To29;
+
+    @Column(name = "adults_30_to_64")
+    private Integer adults30To64;
+
+    @Column(name = "seniors_over_65")
+    private Integer seniorsOver65;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -170,6 +185,11 @@ public class OptMeasureStatisticsEntity {
 
         this.familyUnits =
                 counts.familyUnits();
+        this.women = counts.women();
+        this.men = counts.men();
+        this.adults18To29 = counts.adults18To29();
+        this.adults30To64 = counts.adults30To64();
+        this.seniorsOver65 = counts.seniorsOver65();
 
         this.updatedAt =
                 statistics.updatedAt();
@@ -191,7 +211,12 @@ public class OptMeasureStatisticsEntity {
                         minors,
                         adults18To64,
                         seniors65Plus,
-                        familyUnits
+                        familyUnits,
+                        women,
+                        men,
+                        adults18To29,
+                        adults30To64,
+                        seniorsOver65
                 );
 
         return new OptMeasureStatistics(

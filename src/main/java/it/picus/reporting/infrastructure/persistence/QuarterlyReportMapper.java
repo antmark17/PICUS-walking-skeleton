@@ -215,6 +215,11 @@ final class QuarterlyReportMapper {
 
         entity.familyUnits =
                 statistics.familyUnits();
+        entity.women = statistics.women();
+        entity.men = statistics.men();
+        entity.adults18To29 = statistics.adults18To29();
+        entity.adults30To64 = statistics.adults30To64();
+        entity.seniorsOver65 = statistics.seniorsOver65();
 
         return entity;
     }
@@ -235,7 +240,12 @@ final class QuarterlyReportMapper {
                 entity.minors,
                 entity.adults18To64,
                 entity.seniors65Plus,
-                entity.familyUnits
+                entity.familyUnits,
+                entity.women,
+                entity.men,
+                entity.adults18To29,
+                entity.adults30To64,
+                entity.seniorsOver65
 
         );
     }

@@ -26,7 +26,7 @@
 <div class="g3-stack g3-opt-stat-list"><p class="g3-empty" th:if="${#lists.isEmpty(statisticsRows)}">Nessun conteggio salvato per i filtri selezionati.</p>
 <article class="g3-item g3-opt-stat-row" th:each="r : ${statisticsRows}"><h3 th:text="|${measureNames[r.measureId()]} · T${r.quarter()} ${r.year()}|"></h3><p th:text="|Beneficiari unici: ${r.statistics().totalDistinctBeneficiaries()}|"></p><a th:href="@{/opt/statistics/{id}(id=${r.id()})}" class="secondary-button">Consulta o modifica</a></article></div>
 </section></div>
-<section class="dashboard-panel" th:if="${showEditor and canCompile}" id="opt-stat-editor"><h2>Compila / aggiorna conteggi</h2><p class="g3-muted">Le categorie possono sovrapporsi.</p>
+<section class="dashboard-panel" th:if="${showEditor and canCompile}" id="opt-stat-editor"><h2>Compila / aggiorna conteggi</h2><p class="g3-muted">Dichiara solo persone raggiunte dalla misura effettivamente svolta, incluse le attività di volontari e personale OPT. Le categorie trasversali possono sovrapporsi. Non inserire dati identificativi.</p>
 <form class="g3-form" method="post" th:action="@{/opt/statistics}"><input type="hidden" name="expectedVersion" th:value="${statsForm.expectedVersion()}">
 <div class="g3-fields">
 <div>
@@ -50,15 +50,20 @@
 </label>
 <label>Persone senza dimora<input type="number" min="0" step="1" name="homeless" th:value="${statsForm.homeless()}" required>
 </label>
-<label>Minori (facoltativo)<input type="number" min="0" step="1" name="minors" th:value="${statsForm.minors()}" >
+<label>Età &lt; 18 anni<input type="number" min="0" step="1" name="minors" th:value="${statsForm.minors()}" >
 </label>
-<label>Adulti 18–64 (facoltativo)<input type="number" min="0" step="1" name="adults18To64" th:value="${statsForm.adults18To64()}" >
-</label>
-<label>Persone di 65 anni o più (facoltativo)<input type="number" min="0" step="1" name="seniors65Plus" th:value="${statsForm.seniors65Plus()}" >
-</label>
+<label>Donne<input type="number" min="0" step="1" max="2147483647" name="women" th:value="${statsForm.women()}"></label>
+<label>Uomini<input type="number" min="0" step="1" max="2147483647" name="men" th:value="${statsForm.men()}"></label>
+<label>Età 18–29 anni<input type="number" min="0" step="1" max="2147483647" name="adults18To29" th:value="${statsForm.adults18To29()}"></label>
+<label>Età 30–64 anni<input type="number" min="0" step="1" max="2147483647" name="adults30To64" th:value="${statsForm.adults30To64()}"></label>
+<label>Età &gt; 65 anni<input type="number" min="0" step="1" max="2147483647" name="seniorsOver65" th:value="${statsForm.seniorsOver65()}"></label>
+<label th:if="${!#strings.isEmpty(statsForm.adults18To64())}">Adulti 18–64 (dato storico V34)<input type="number" min="0" step="1" name="adults18To64" th:value="${statsForm.adults18To64()}"></label>
+<label th:if="${!#strings.isEmpty(statsForm.seniors65Plus())}">Persone di 65 anni o più (dato storico V34)<input type="number" min="0" step="1" name="seniors65Plus" th:value="${statsForm.seniors65Plus()}"></label>
 <label>Nuclei familiari (facoltativo)<input type="number" min="0" step="1" name="familyUnits" th:value="${statsForm.familyUnits()}" >
 </label>
-</div><div class="g3-inline"><a class="secondary-button" th:href="@{/opt/statistics(year=${statsForm.year()},quarter=${statsForm.quarter()},measureId=${statsForm.measureId()})}">Annulla</a><button class="primary-button" th:disabled="${!canCompile}">Salva conteggi</button></div>
+</div>
+<p class="g3-muted">Genere: se dichiarato, inserire entrambi i conteggi (anche zero); la somma deve coincidere con il totale. Età: se si compila la nuova ripartizione, inserire tutte le quattro fasce. La fascia &gt; 65 segue il modello ricevuto; la collocazione dei 65enni è da confermare e la somma per età può temporaneamente essere inferiore al totale. I dati storici 18–64 e 65+ non sono riclassificati automaticamente.</p>
+<div class="g3-inline"><a class="secondary-button" th:href="@{/opt/statistics(year=${statsForm.year()},quarter=${statsForm.quarter()},measureId=${statsForm.measureId()})}">Annulla</a><button class="primary-button" th:disabled="${!canCompile}">Salva conteggi</button></div>
 </form>
 </section>
 </div>

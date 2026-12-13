@@ -49,6 +49,36 @@ class JpaOptMeasureStatisticsRepositoryAdapterTest {
     private final Instant now =
             Instant.parse("2026-11-27T10:00:00Z");
 
+    @Test
+    void persistsDetailedSection1CountsAndReloadsThem() {
+        var counts = new BeneficiaryStatistics(10, 8, 7, 6, 5,
+                2, null, null, 3, 6, 4, 2, 3, 2);
+        var original = OptMeasureStatistics.create(UUID.randomUUID(), organizationId,
+                measureId, period, counts, now);
+        repository.create(original);
+        entityManager.flush();
+        entityManager.clear();
+        assertEquals(counts, repository.findById(original.id()).orElseThrow().statistics().statistics());
+    }
+
+    @Test
+    void historicalAgeBucketsSurviveWhenNewDetailsAreSaved() {
+        var oldCounts = new BeneficiaryStatistics(10, 1, 1, 1, 0, 2, 5, 3, 3);
+        var original = OptMeasureStatistics.create(UUID.randomUUID(), organizationId,
+                measureId, period, oldCounts, now);
+        var stored = repository.create(original);
+        entityManager.clear();
+        var loaded = repository.findById(original.id()).orElseThrow().statistics().statistics();
+        assertEquals(oldCounts, loaded);
+        assertNull(loaded.seniorsOver65());
+        var detailed = new BeneficiaryStatistics(10, 1, 1, 1, 0,
+                2, 5, 3, 3, 6, 4, 2, 3, 2);
+        repository.save(stored.statistics().update(detailed, now.plusSeconds(60)), stored.version());
+        entityManager.flush();
+        entityManager.clear();
+        assertEquals(detailed, repository.findById(original.id()).orElseThrow().statistics().statistics());
+    }
+
     // TEST 1 - Salvataggio e recupero dal database
 
     @Test

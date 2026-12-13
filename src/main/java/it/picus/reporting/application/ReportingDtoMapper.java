@@ -24,7 +24,12 @@ final class ReportingDtoMapper {
                 statistics.minors(),
                 statistics.adults18To64(),
                 statistics.seniors65Plus(),
-                statistics.familyUnits()
+                statistics.familyUnits(),
+                statistics.women(),
+                statistics.men(),
+                statistics.adults18To29(),
+                statistics.adults30To64(),
+                statistics.seniorsOver65()
         );
     }
 
@@ -40,7 +45,12 @@ final class ReportingDtoMapper {
                 statistics.minors(),
                 statistics.adults18To64(),
                 statistics.seniors65Plus(),
-                statistics.familyUnits()
+                statistics.familyUnits(),
+                statistics.women(),
+                statistics.men(),
+                statistics.adults18To29(),
+                statistics.adults30To64(),
+                statistics.seniorsOver65()
         );
     }
 
