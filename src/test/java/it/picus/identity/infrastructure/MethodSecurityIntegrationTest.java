@@ -18,7 +18,9 @@ import org.springframework.security.test.context.support.WithUserDetails;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+    "PICUS_DEMO_PASSWORD=password-sintetica-method-security"
+})
 @Import(MethodSecurityIntegrationTest.TestBeans.class)
 class MethodSecurityIntegrationTest {
 
