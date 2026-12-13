@@ -89,7 +89,7 @@ def main():
             for i, key in enumerate(("tests", "failures", "errors", "skipped")):
                 counts[kind][i] += int(suite.attrib.get(key, 0))
     total = [sum(counts[k][i] for k in KINDS) for i in range(4)]
-    lines = ["# PICUS – Quality Assurance", "", 
+    lines = ["# PICUS – Quality Assurance", "",
              f"Commit: `{os.environ.get('GITHUB_SHA', 'esecuzione locale')}`", "",
              "| Tipologia | Superati | Eseguiti* | Fallimenti | Errori | Saltati |",
              "|---|---:|---:|---:|---:|---:|"]
