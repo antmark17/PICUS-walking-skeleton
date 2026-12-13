@@ -33,6 +33,10 @@ jobs:
       - name: Run Maven verification
         run: ./mvnw -B clean verify
 
+      - name: Generate QA summary
+        if: always()
+        run: python3 scripts/qa-summary.py
+
       - name: Upload QA reports
         if: always()
         uses: actions/upload-artifact@v6
@@ -41,5 +45,6 @@ jobs:
           path: |
             target/surefire-reports/*.xml
             target/site/jacoco/
+            target/qa-summary.md
           retention-days: 90
           if-no-files-found: warn
