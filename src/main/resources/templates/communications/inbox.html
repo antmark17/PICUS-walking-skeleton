@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Comunicazioni ricevute', ${area}, 'communications')}">
+<head><title>Comunicazioni ricevute</title></head>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
+<div class="page-heading"><h1>Comunicazioni ricevute</h1><p>Avvisi e documenti del Banco. Le proposte di erogazione rimangono in una sezione distinta.</p></div>
+<section class="dashboard-panel"><h2>Casella di ricezione</h2><p th:if="${#lists.isEmpty(rows)}">Nessuna comunicazione ricevuta.</p>
+<div class="table-wrap"><table class="requests-table"><thead><tr><th>Oggetto</th><th>Mittente</th><th>Data</th><th>Azioni</th></tr></thead><tbody>
+<tr th:each="row : ${rows}"><td th:text="${row.subject()}"></td><td th:text="${row.sender()}"></td><td th:text="${picusUi.dateTime(row.sentAt())}"></td>
+<td><a th:href="@{${base + '/' + row.id()}}">Leggi</a></td></tr></tbody></table></div></section>
+</div></main></body></html>

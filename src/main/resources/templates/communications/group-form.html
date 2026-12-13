@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Gestione gruppo', 'BANCO', 'communications')}">
+<head><title>Gestione gruppo</title></head>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
+<div class="page-heading"><h1 th:text="${group == null ? 'Crea gruppo' : 'Modifica gruppo'}"></h1><p th:text="|Categoria: ${role}|"></p></div>
+<th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+<p><a th:href="@{/banco/communications/groups}">Torna ai gruppi</a></p>
+<section class="dashboard-panel"><form class="g3-form" method="post" th:action="@{${formAction}}">
+<input type="hidden" name="role" th:value="${role}">
+<input th:if="${group != null}" type="hidden" name="version" th:value="${group.version()}">
+<label>Nome del gruppo<input name="name" required maxlength="120" th:value="${group == null ? '' : group.name()}"></label>
+<fieldset><legend>Membri autorizzati</legend>
+<p th:if="${#lists.isEmpty(candidates)}">Nessun account disponibile in questa categoria.</p>
+<div th:each="r : ${candidates}"><label class="g3-check"><input type="checkbox" name="members" th:value="${r.id()}" th:checked="${selected.contains(r.id())}">
+<span th:text="|${r.displayName()} (${r.username()})|"></span></label></div>
+</fieldset>
+<fieldset th:unless="${#lists.isEmpty(unavailable)}"><legend>Membri non disponibili</legend>
+<p>Questi membri precedentemente selezionati non riceveranno nuovi invii finché non autorizzati. Deselezionali per rimuoverli.</p>
+<div th:each="id : ${unavailable}"><label class="g3-check"><input type="checkbox" name="members" th:value="${id}" checked>
+<span th:text="${id}"></span></label></div></fieldset>
+<button class="primary-button" type="submit">Salva gruppo</button></form></section>
+</div></main></body></html>

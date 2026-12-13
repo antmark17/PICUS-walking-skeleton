@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Dettaglio comunicazione', ${area}, 'communications')}">
+<head><title>Dettaglio comunicazione</title></head>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
+<div class="page-heading"><h1 th:text="${detail.summary().subject()}"></h1><p>Comunicazione del Banco Alimentare</p></div>
+<th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+<p><a th:href="@{${base}}">Torna alle comunicazioni</a></p>
+<section class="dashboard-panel"><h2>Messaggio</h2>
+<dl class="dashboard-profile"><div><dt>Mittente</dt><dd th:text="${detail.summary().sender()}"></dd></div>
+<div><dt>Data</dt><dd th:text="${picusUi.dateTime(detail.summary().sentAt())}"></dd></div></dl>
+<pre class="communication-body" th:text="${detail.body()}"></pre></section>
+<section class="dashboard-panel" th:if="${isBanco}"><h2>Destinatari effettivi al momento dell'invio</h2>
+<p th:text="${detail.targetLabel()}"></p><ul><li th:each="r : ${detail.recipients()}" th:text="|${r.displayName()} (${r.username()})|"></li></ul></section>
+<section class="dashboard-panel"><h2>Allegati</h2><p th:if="${#lists.isEmpty(detail.attachments())}">Nessun allegato.</p>
+<ul><li th:each="file : ${detail.attachments()}"><a th:href="@{${base + '/' + detail.summary().id() + '/attachments/' + file.id()}}" th:text="${file.filename()}"></a>
+<span th:text="| (${file.size()} byte)|"></span></li></ul></section>
+</div></main></body></html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Anteprima comunicazione', 'BANCO', 'communications')}">
+<head><title>Anteprima comunicazione</title></head>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
+<div class="page-heading"><h1>Anteprima destinatari</h1><p>Verifica i destinatari prima dell'invio.</p></div>
+<th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+<p><a th:href="@{/banco/communications}">Cambia selezione / annulla</a></p>
+<section class="dashboard-panel"><h2 th:text="${preview.targetLabel()}"></h2>
+<p th:text="|${preview.recipients().size()} account destinatari|"></p>
+<p th:if="${preview.excludedMembers() > 0}" th:text="|${preview.excludedMembers()} membri non autorizzati esclusi dall'invio.|" role="status"></p>
+<ul><li th:each="r : ${preview.recipients()}" th:text="|${r.displayName()} (${r.username()})|"></li></ul>
+<p th:if="${#lists.isEmpty(preview.recipients())}">Nessun destinatario autorizzato: invio non disponibile.</p></section>
+<section class="dashboard-panel" th:unless="${#lists.isEmpty(preview.recipients())}"><h2>Componi comunicazione</h2>
+<form class="g3-form" method="post" enctype="multipart/form-data" th:action="@{/banco/communications/send}">
+<input type="hidden" name="token" th:value="${preview.token()}">
+<label>Oggetto<input name="subject" required maxlength="200" th:value="${subject}"></label>
+<label>Contenuto<textarea name="body" required maxlength="10000" rows="8" th:text="${body}"></textarea></label>
+<label>Allegati (facoltativi)<input type="file" name="attachments" multiple accept=".pdf,.txt"></label>
+<p class="g3-muted">PDF/TXT, massimo 5 file, 5 MiB ciascuno e 15 MiB complessivi. Usa nomi file semplici. Non inserire dati identificativi degli assistiti, nemmeno negli allegati.</p>
+<button type="submit" class="primary-button">Conferma e invia</button></form></section>
+</div></main></body></html>

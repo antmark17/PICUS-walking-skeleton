@@ -28,6 +28,7 @@
   <script defer th:if="${area == 'OPERATORE' and activePage == 'reports'}" th:src="@{/js/picus-reports.js}"></script>
   <link rel="stylesheet" th:href="@{/css/picus-refinement.css}" href="/css/picus-refinement.css">
   <link rel="stylesheet" th:href="@{/css/picus-brand.css}" href="/css/picus-brand.css">
+  <link rel="stylesheet" th:if="${activePage == 'communications'}" th:href="@{/css/picus-communications.css}">
 </head>
 
 <body class="picus-app">
@@ -60,6 +61,9 @@
             <span class="nav-label">Dashboard</span>
           </a>
           <th:block th:if="${area == 'OPERATORE'}">
+            <a class="nav-item" th:href="@{/operator/communications}" th:classappend="${activePage == 'communications'} ? 'active' : ''" th:attr="aria-current=${activePage == 'communications'} ? 'page' : null" title="Comunicazioni">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg><span class="nav-label">Comunicazioni</span>
+            </a>
             <a class="nav-item" th:href="@{/operator/proposals}"
               th:classappend="${activePage == 'proposals'} ? 'active' : ''"
               th:attr="aria-current=${activePage == 'proposals'} ? 'page' : null" title="Proposte ricevute"><svg
@@ -121,6 +125,9 @@
             </a>
           </th:block>
           <th:block th:if="${area == 'OPT'}">
+            <a class="nav-item" th:href="@{/opt/communications}" th:classappend="${activePage == 'communications'} ? 'active' : ''" th:attr="aria-current=${activePage == 'communications'} ? 'page' : null" title="Comunicazioni">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg><span class="nav-label">Comunicazioni</span>
+            </a>
             <a class="nav-item" th:href="@{/opt/profile}" th:classappend="${activePage == 'profile'} ? 'active' : ''"
               th:attr="aria-current=${activePage == 'profile'} ? 'page' : null" title="La mia organizzazione">
 
@@ -208,6 +215,9 @@
               </svg><span class="nav-label">Offerte e rendicontazione</span></a>
           </th:block>
           <th:block th:if="${area == 'BANCO'}">
+            <a class="nav-item" th:href="@{/banco/communications}" th:classappend="${activePage == 'communications'} ? 'active' : ''" th:attr="aria-current=${activePage == 'communications'} ? 'page' : null" title="Comunicazioni">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg><span class="nav-label">Comunicazioni</span>
+            </a>
             <a class="nav-item" th:href="@{/banco/requests}" href="/banco/requests"
               th:classappend="${activePage == 'requests'} ? 'active' : ''"
               th:attr="aria-current=${activePage == 'requests'} ? 'page' : null" title="Richieste ricevute">

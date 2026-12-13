@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Comunicazioni', 'BANCO', 'communications')}">
+<head><title>Comunicazioni</title></head>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
+<div class="page-heading"><h1>Comunicazioni</h1><p>Avvisi, documenti e promemoria trimestrali manuali.</p></div>
+<th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+<p><a class="secondary-button" th:href="@{/banco/communications/groups}">Gestisci gruppi destinatari</a></p>
+<section class="dashboard-panel"><h2>Nuova comunicazione</h2>
+<p>Scegli la categoria e, facoltativamente, un gruppo. L'anteprima mostra gli account effettivamente autorizzati.</p>
+<form class="g3-form" method="post" th:action="@{/banco/communications/preview}">
+<div class="g3-fields">
+<label>Categoria<select name="role" required><option value="OPT">OPT</option><option value="OPERATORE">Operatori</option></select></label>
+<label>Gruppo<select name="groupId"><option value="">Intera categoria</option>
+<option th:each="g : ${groups}" th:value="${g.id()}" th:text="|${g.name()} · ${g.role()}|"></option></select></label>
+</div><button class="primary-button" type="submit">Anteprima destinatari</button>
+</form></section>
+<section class="dashboard-panel"><h2>Comunicazioni inviate</h2>
+<p th:if="${#lists.isEmpty(rows)}">Nessuna comunicazione inviata.</p>
+<div class="table-wrap"><table class="requests-table"><thead><tr><th>Oggetto</th><th>Mittente</th><th>Data</th><th>Azioni</th></tr></thead><tbody>
+<tr th:each="row : ${rows}"><td th:text="${row.subject()}"></td><td th:text="${row.sender()}"></td>
+<td th:text="${picusUi.dateTime(row.sentAt())}"></td><td><a th:href="@{/banco/communications/{id}(id=${row.id()})}">Consulta</a></td></tr>
+</tbody></table></div></section>
+</div></main></body></html>

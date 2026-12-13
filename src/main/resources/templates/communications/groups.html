@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Gruppi destinatari', 'BANCO', 'communications')}">
+<head><title>Gruppi destinatari</title></head>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
+<div class="page-heading"><h1>Gruppi destinatari</h1><p>Gruppi distinti per categoria; le modifiche non cambiano gli invii passati.</p></div>
+<th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+<p><a th:href="@{/banco/communications}">Torna alle comunicazioni</a></p>
+<section class="dashboard-panel"><h2>Nuovo gruppo</h2><div class="g3-inline">
+<a class="primary-button" th:href="@{/banco/communications/groups/new(role='OPT')}">Gruppo OPT</a>
+<a class="primary-button" th:href="@{/banco/communications/groups/new(role='OPERATORE')}">Gruppo operatori</a></div></section>
+<section class="dashboard-panel"><h2>Gruppi definiti</h2>
+<p th:if="${#lists.isEmpty(groups)}">Nessun gruppo.</p>
+<div class="table-wrap"><table class="requests-table"><thead><tr><th>Nome</th><th>Categoria</th><th>Membri</th><th>Azioni</th></tr></thead><tbody>
+<tr th:each="g : ${groups}"><td th:text="${g.name()}"></td><td th:text="${g.role()}"></td><td th:text="${g.members().size()}"></td>
+<td><a th:href="@{/banco/communications/groups/{id}(id=${g.id()})}">Modifica</a></td></tr></tbody></table></div></section>
+</div></main></body></html>
