@@ -3,6 +3,7 @@ package it.picus.organizations.infrastructure.persistence;
 import it.picus.organizations.domain.Organization;
 import it.picus.organizations.domain.OrganizationRepository;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -106,6 +107,23 @@ public class JpaOrganizationRepositoryAdapter
 
                     return toDomain(saved);
                 });
+    }
+
+    @Override
+    public Optional<VersionedOrganization> findVersionedById(UUID organizationId) {
+        return repository.findById(organizationId)
+                .map(entity -> new VersionedOrganization(toDomain(entity), entity.version));
+    }
+
+    @Override
+    @Transactional
+    public Optional<Organization> update(Organization organization, long expectedVersion) {
+        return repository.findById(organization.id()).map(entity -> {
+            if (entity.version.longValue() != expectedVersion) {
+                throw new OptimisticLockingFailureException("Anagrafica non aggiornata");
+            }
+            return update(organization).orElseThrow();
+        });
     }
 
     private Organization toDomain(

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="it"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Registro OPT', 'BANCO', 'organizations')}">
+
+<head>
+    <title>Registro OPT</title>
+</head>
+
+<body>
+<main class="main" id="main-content" tabindex="-1">
+
+    <div class="content dashboard-content g3-v6-page">
+
+        <div class="page-heading">
+            <h1>Registro OPT</h1>
+            <p>Gestione delle organizzazioni e degli account.</p>
+        </div>
+
+        <th:block th:replace="~{fragments/banco-forms :: feedback}">
+        </th:block>
+
+        <p>
+            <a th:href="@{/banco/organizations}">
+                Torna ad anagrafiche e territorio
+            </a>
+        </p>
+
+        <section class="dashboard-panel">
+
+            <h2>Organizzazioni registrate</h2>
+
+            <div class="table-wrap">
+                <table class="requests-table">
+
+                    <thead>
+                    <tr>
+                        <th>Denominazione</th>
+                        <th>Identificativo</th>
+                        <th>Azioni</th>
+                    </tr>
+                    </thead>
+
+                    <tbody>
+
+                    <tr th:each="organization : ${organizations}">
+
+                        <td th:text="${organization.name()}"></td>
+
+                        <td th:text="${organization.id()}"></td>
+
+                        <td>
+                            <a class="primary-button"
+                               th:href="@{/banco/organizations/registry/{id}(id=${organization.id()})}">
+                                Gestisci
+                            </a>
+                        </td>
+
+                    </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+            <p th:if="${#lists.isEmpty(organizations)}">
+                Nessuna organizzazione registrata.
+            </p>
+
+        </section>
+
+        <section class="dashboard-panel">
+
+            <h2>Registra una nuova OPT</h2>
+
+            <form class="g3-form"
+                  method="post"
+                  th:action="@{/banco/organizations/registry/create}">
+
+                <h3>Anagrafica</h3>
+
+                <div class="g3-fields">
+
+                    <label>
+                        Denominazione
+                        <input name="name"
+                               required
+                               maxlength="255">
+                    </label>
+
+                    <label>
+                        Indirizzo
+                        <input name="address" maxlength="255">
+                    </label>
+
+                    <label>
+                        Codice fiscale
+                        <input name="taxCode" maxlength="255">
+                    </label>
+
+                    <label>
+                        Città
+                        <input name="city" maxlength="255">
+                    </label>
+
+                    <label>
+                        Codice struttura
+                        <input name="facilityCode" maxlength="255">
+                    </label>
+
+                    <label>
+                        Numero assistiti
+                        <input type="number"
+                               name="assistedCount"
+                               min="0"
+                               max="2147483647">
+                    </label>
+
+                    <label>
+                        Tipo di attività
+                        <input name="activityType" maxlength="255">
+                    </label>
+
+                </div>
+
+                <h3>Credenziali organizzative</h3>
+
+                <div class="g3-fields">
+
+                    <label>
+                        Username
+                        <input name="username"
+                               required
+                               maxlength="64"
+                               pattern="opt_[a-z0-9_]{1,60}"
+                               autocomplete="off"
+                               placeholder="opt_nome">
+                    </label>
+
+                    <label>
+                        Password
+                        <input type="password"
+                               name="password"
+                               required
+                               minlength="12"
+                               maxlength="72"
+                               autocomplete="new-password">
+                    </label>
+
+                </div>
+
+                <p class="g3-muted">
+                    La password deve contenere almeno 12 caratteri
+                    e non superare 72 byte.
+                </p>
+
+                <button class="primary-button" type="submit">
+                    Registra OPT e account
+                </button>
+
+            </form>
+
+        </section>
+
+    </div>
+
+</main>
+</body>
+</html>

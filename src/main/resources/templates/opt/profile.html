@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Anagrafica OPT', 'OPT', 'profile')}">
+
+<head>
+    <title>Anagrafica OPT</title>
+</head>
+
+<body>
+<main class="main" id="main-content" tabindex="-1">
+
+    <div class="content dashboard-content g3-v6-page">
+
+        <div class="page-heading">
+
+            <h1>La mia organizzazione</h1>
+
+            <p>
+                Consulta l'anagrafica e completa
+                le informazioni mancanti.
+            </p>
+
+        </div>
+
+        <th:block th:replace="~{fragments/banco-forms :: feedback}">
+        </th:block>
+
+        <section class="dashboard-panel">
+
+            <h2 th:text="${organization.name()}">
+                Organizzazione OPT
+            </h2>
+
+            <form class="g3-form"
+                  method="post"
+                  th:action="@{/opt/profile/complete}">
+
+                <div class="g3-fields">
+
+                    <label>
+                        Denominazione
+                        <input th:value="${organization.name()}"
+                               readonly>
+                    </label>
+
+                    <label>
+                        Indirizzo
+                        <input name="address"
+                               maxlength="255"
+                               th:value="${organization.address()}"
+                               th:readonly="${organization.address() != null and !organization.address().isBlank()}">
+                    </label>
+
+                    <label>
+                        Codice fiscale
+                        <input name="taxCode"
+                               maxlength="255"
+                               th:value="${organization.taxCode()}"
+                               th:readonly="${organization.taxCode() != null and !organization.taxCode().isBlank()}">
+                    </label>
+
+                    <label>
+                        Città
+                        <input name="city"
+                               maxlength="255"
+                               th:value="${organization.city()}"
+                               th:readonly="${organization.city() != null and !organization.city().isBlank()}">
+                    </label>
+
+                    <label>
+                        Codice struttura
+                        <input name="facilityCode"
+                               maxlength="255"
+                               th:value="${organization.facilityCode()}"
+                               th:readonly="${organization.facilityCode() != null and !organization.facilityCode().isBlank()}">
+                    </label>
+
+                    <label>
+                        Numero assistiti
+                        <input type="number"
+                               name="assistedCount"
+                               min="0"
+                               max="2147483647"
+                               th:value="${organization.assistedCount()}"
+                               th:readonly="${organization.assistedCount() != null}">
+                    </label>
+
+                    <label>
+                        Tipo di attività
+                        <input name="activityType"
+                               maxlength="255"
+                               th:value="${organization.activityType()}"
+                               th:readonly="${organization.activityType() != null and !organization.activityType().isBlank()}">
+                    </label>
+
+                </div>
+
+                <p class="g3-muted">
+                    Per modificare informazioni già registrate,
+                    contatta il Banco Alimentare.
+                </p>
+
+                <button class="primary-button" type="submit">
+                    Completa anagrafica
+                </button>
+
+            </form>
+
+        </section>
+
+    </div>
+
+</main>
+</body>
+</html>

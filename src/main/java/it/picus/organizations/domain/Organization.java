@@ -29,10 +29,23 @@ public record Organization(
             );
         }
 
+        validateLength(name);
+        validateLength(address);
+        validateLength(taxCode);
+        validateLength(city);
+        validateLength(facilityCode);
+        validateLength(activityType);
+
         if (assistedCount != null && assistedCount < 0) {
             throw new IllegalArgumentException(
                     "Il numero di assistiti non puo' essere negativo"
             );
+        }
+    }
+
+    private static void validateLength(String value) {
+        if (value != null && value.length() > 255) {
+            throw new IllegalArgumentException("Campo anagrafico troppo lungo");
         }
     }
 

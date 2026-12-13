@@ -83,6 +83,12 @@ public class OrganizationManagementService {
         return requireOrganization(organizationId);
     }
 
+    public OrganizationRepository.VersionedOrganization findVersionedById(UUID organizationId) {
+        requireRole(ActorRole.BANCO);
+        return repository.findVersionedById(organizationId)
+                .orElseThrow(() -> new NoSuchElementException("Organizzazione non trovata"));
+    }
+
     public Organization findOwnOrganization() {
 
         UUID organizationId = requireOwnOrganizationId();
@@ -93,6 +99,7 @@ public class OrganizationManagementService {
     @Transactional
     public Organization update(
             UUID organizationId,
+            long expectedVersion,
             String name,
             ProfileData data
     ) {
@@ -114,7 +121,7 @@ public class OrganizationManagementService {
                 data.activityType()
         );
 
-        return repository.update(updated)
+        return repository.update(updated, expectedVersion)
                 .orElseThrow(() ->
                         new NoSuchElementException(
                                 "Organizzazione non trovata"

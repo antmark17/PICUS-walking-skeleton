@@ -112,12 +112,13 @@ class OrganizationManagementServiceTest {
                         new Organization(OPT_A, "OPT A")
                 ));
 
-        when(repository.update(any(Organization.class)))
+        when(repository.update(any(Organization.class), eq(0L)))
                 .thenAnswer(invocation ->
                         Optional.of(invocation.getArgument(0)));
 
         Organization updated = service.update(
                 OPT_A,
+                0L,
                 "OPT Aggiornata",
                 profileData()
         );
@@ -126,7 +127,7 @@ class OrganizationManagementServiceTest {
         assertEquals("OPT Aggiornata", updated.name());
         assertEquals("Napoli", updated.city());
 
-        verify(repository).update(updated);
+        verify(repository).update(updated, 0L);
     }
 
     @Test
@@ -180,6 +181,7 @@ class OrganizationManagementServiceTest {
                 AccessDeniedException.class,
                 () -> service.update(
                         OPT_B,
+                        0L,
                         "OPT Modificata",
                         profileData()
                 )
@@ -287,6 +289,7 @@ class OrganizationManagementServiceTest {
                 AccessDeniedException.class,
                 () -> service.update(
                         OPT_A,
+                        0L,
                         "OPT Modificata",
                         profileData()
                 )

@@ -12,6 +12,12 @@ public interface OrganizationRepository {
 
     Optional<Organization> findById(UUID organizationId);
 
+    record VersionedOrganization(Organization organization, long version) {}
+
+    Optional<VersionedOrganization> findVersionedById(UUID organizationId);
+
+    Optional<Organization> update(Organization organization, long expectedVersion);
+
     Optional<Organization> rename(
             UUID organizationId,
             String name
