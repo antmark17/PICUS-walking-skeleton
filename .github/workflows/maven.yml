@@ -37,6 +37,10 @@ jobs:
         if: always()
         run: python3 scripts/qa-summary.py
 
+      - name: Generate quality scenario evidence
+        if: always()
+        run: python3 scripts/quality-scenario-evidence.py
+
       - name: Upload QA reports
         if: always()
         uses: actions/upload-artifact@v6
@@ -46,5 +50,6 @@ jobs:
             target/surefire-reports/*.xml
             target/site/jacoco/
             target/qa-summary.md
+            target/quality-scenarios-evidence.md
           retention-days: 90
           if-no-files-found: warn
