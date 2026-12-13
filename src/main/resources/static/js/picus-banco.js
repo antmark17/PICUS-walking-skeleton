@@ -217,6 +217,7 @@ function g3InitCandidates(scope){
    if(empty) empty.hidden=rows.some(r=>!r.hidden);
   });
  });
+ window.PicusTerritory?.scan(scope);
 }
 window.addEventListener('load',()=>{
  g3PolishWorkflow(document);
