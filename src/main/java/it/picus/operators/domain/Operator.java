@@ -4,6 +4,7 @@ package it.picus.operators.domain;
 import it.picus.operators.api.OperatorType;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -20,7 +21,9 @@ public record Operator(
         String email,
         String phone,
         boolean active,
-        UUID organizationId
+        UUID organizationId,
+        String municipalityCode,
+        Set<UUID> measureIds
 ) {
 
     public Operator {
@@ -63,6 +66,22 @@ public record Operator(
 
         email = normalizeOptionalContact(email);
         phone = normalizeOptionalContact(phone);
+        municipalityCode = normalizeOptionalContact(municipalityCode);
+        measureIds = measureIds == null ? Set.of() : Set.copyOf(measureIds);
+        for (String value : new String[]{firstName, lastName, email, phone}) {
+            if (value != null && value.length() > 255) {
+                throw new IllegalArgumentException("Campo anagrafico troppo lungo");
+            }
+        }
+        if (municipalityCode != null && municipalityCode.length() > 32) {
+            throw new IllegalArgumentException("Codice comune troppo lungo");
+        }
+    }
+
+    /** Costruttore compatibile con la V34 e con i contratti esistenti. */
+    public Operator(UUID id, String firstName, String lastName, OperatorType type,
+                    String email, String phone, boolean active, UUID organizationId) {
+        this(id, firstName, lastName, type, email, phone, active, organizationId, null, Set.of());
     }
 
     /**
@@ -97,7 +116,7 @@ public record Operator(
                 email,
                 phone,
                 newActive,
-                organizationId
+                organizationId, municipalityCode, measureIds
         );
     }
 

@@ -24,6 +24,8 @@ final class OperatorMapper {
         entity.phone = operator.phone();
         entity.active = operator.active();
         entity.organizationId = operator.organizationId();
+        entity.municipalityCode = operator.municipalityCode();
+        entity.measureIds.addAll(operator.measureIds());
 
         return entity;
     }
@@ -38,7 +40,8 @@ final class OperatorMapper {
                 entity.email,
                 entity.phone,
                 entity.active,
-                entity.organizationId
+                entity.organizationId,
+                entity.municipalityCode, entity.measureIds
         );
     }
 }

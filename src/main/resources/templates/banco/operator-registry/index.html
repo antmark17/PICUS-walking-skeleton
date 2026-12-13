@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Registro operatori', 'BANCO', 'organizations')}">
+<head><title>Registro operatori</title></head><body>
+<main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
+  <div class="page-heading"><h1>Registro operatori</h1><p>Anagrafiche professionali e account personali.</p></div>
+  <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+  <p><a th:href="@{/banco/organizations}">Torna ad anagrafiche e territorio</a></p>
+  <section class="dashboard-panel"><h2>Operatori registrati</h2>
+    <div class="table-wrap"><table class="requests-table"><thead><tr><th>Nome</th><th>Tipologia</th><th>Stato</th><th>Azioni</th></tr></thead>
+      <tbody><tr th:each="op : ${operators}"><td th:text="|${op.firstName()} ${op.lastName()}|"></td>
+        <td th:text="${op.type().name()}"></td><td th:text="${op.active() ? 'Attivo' : 'Inattivo'}"></td>
+        <td><a class="primary-button" th:href="@{/banco/operators/registry/{id}(id=${op.id()})}">Gestisci</a></td></tr></tbody>
+    </table></div><p th:if="${#lists.isEmpty(operators)}">Nessun operatore registrato.</p>
+  </section>
+  <section class="dashboard-panel"><h2>Registra operatore</h2>
+    <p>Registrare esclusivamente gli operatori professionali PICUS, non volontari o personale proprio delle OPT.</p>
+    <form class="g3-form" method="post" th:action="@{/banco/operators/registry/create}">
+      <th:block th:replace="~{banco/operator-registry/fields :: profileFields(${null})}"></th:block>
+      <th:block th:replace="~{banco/operator-registry/fields :: credentials}"></th:block>
+      <button class="primary-button" type="submit">Registra operatore</button>
+    </form>
+  </section>
+</div></main></body></html>

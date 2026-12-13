@@ -1,0 +1,41 @@
+<!doctype html><html lang="it" xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="profileFields(op)">
+  <div class="g3-fields">
+    <label>Nome<input name="firstName" maxlength="255" required th:value="${op == null ? '' : op.firstName()}"></label>
+    <label>Cognome<input name="lastName" maxlength="255" required th:value="${op == null ? '' : op.lastName()}"></label>
+    <label>Tipologia<select name="type" required>
+      <option value="">Seleziona</option>
+      <option th:each="type : ${types}" th:value="${type.name()}" th:text="${type.name()}"
+              th:selected="${op != null and op.type() == type}"></option>
+    </select></label>
+    <label>OPT di appartenenza (solo ESTERNO_OPT)<select name="organizationId">
+      <option value="">Nessuna</option>
+      <option th:each="o : ${organizations}" th:value="${o.id()}" th:text="${o.name()}"
+              th:selected="${op != null and op.organizationId() == o.id()}"></option>
+    </select></label>
+    <label>Email professionale<input name="email" type="email" maxlength="255" th:value="${op == null ? '' : op.email()}"></label>
+    <label>Telefono professionale<input name="phone" type="tel" maxlength="255" th:value="${op == null ? '' : op.phone()}"></label>
+    <label>Comune di riferimento<select name="municipalityCode">
+      <option value="">Non indicato</option>
+      <option th:each="municipality : ${municipalities}" th:value="${municipality.code()}" th:text="${municipality.name()}"
+              th:selected="${op != null and op.municipalityCode() == municipality.code()}"></option>
+    </select></label>
+  </div>
+  <fieldset><legend>Misure dichiarate nel profilo</legend>
+    <label class="g3-check" th:each="measure : ${measures}">
+      <input type="checkbox" name="measureIds" th:value="${measure.id()}"
+             th:checked="${op != null and op.measureIds().contains(measure.id())}">
+      <span th:text="${measure.name() + (measure.active() ? '' : ' (inattiva)')}"></span>
+    </label>
+    <p class="g3-muted" th:if="${#lists.isEmpty(measures)}">Nessuna misura registrata.</p>
+  </fieldset>
+  <p class="g3-muted">Le misure dichiarate non sostituiscono le offerte, le approvazioni e le disponibilita gestite dal catalogo.</p>
+</th:block>
+<th:block th:fragment="credentials">
+  <div class="g3-fields">
+    <label>Username personale<input name="username" maxlength="64" pattern="operator_[a-z0-9_]{1,55}" autocomplete="off"></label>
+    <label>Password<input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password"></label>
+  </div>
+  <p class="g3-muted">Compilare entrambi i campi solo quando si assegna un nuovo account a un operatore pagato dal Banco. Non compilare per gli esterni OPT.</p>
+</th:block>
+</body></html>

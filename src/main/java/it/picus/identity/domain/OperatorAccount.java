@@ -11,7 +11,8 @@ import java.util.UUID;
 public record OperatorAccount(
         UUID operatorId,
         String username,
-        String passwordHash
+        String passwordHash,
+        boolean enabled
 ) {
 
     public OperatorAccount {
@@ -31,6 +32,11 @@ public record OperatorAccount(
                     "Password hash obbligatorio"
             );
         }
+    }
+
+    /** Compatibilita con i costruttori della V34. */
+    public OperatorAccount(UUID operatorId, String username, String passwordHash) {
+        this(operatorId, username, passwordHash, true);
     }
 
     @Override

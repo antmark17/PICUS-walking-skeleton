@@ -376,6 +376,54 @@ class OperatorAuthenticationTest {
 
 
 
+    @Test
+    void revokedAccountLosesExistingSessionAndCannotLogin() throws Exception {
+        Operator op = createOperator(OperatorType.INTERNO_BANCO, true);
+        String username = newUsername();
+        String password = newPassword();
+        accounts.create(op.id(), username, password);
+        MockHttpSession session = loginSession(username, password);
+        accounts.disable(op.id());
+        mockMvc.perform(get("/health").session(session))
+                .andExpect(redirectedUrl("/login?error")).andExpect(unauthenticated());
+        assertTrue(session.isInvalid());
+        mockMvc.perform(post("/login").with(csrf()).param("username", username).param("password", password))
+                .andExpect(redirectedUrl("/login?error")).andExpect(unauthenticated());
+        assertTrue(operators.findById(op.id()).orElseThrow().active());
+    }
+
+    @Test
+    void passwordResetInvalidatesPreviousSessionsAndAllowsNewLogin() throws Exception {
+        Operator op = createOperator(OperatorType.ESTERNO_BANCO, true);
+        String username = newUsername();
+        String password = newPassword();
+        String replacement = newPassword();
+        accounts.create(op.id(), username, password);
+        MockHttpSession first = loginSession(username, password);
+        MockHttpSession second = loginSession(username, password);
+        mockMvc.perform(get("/health").session(first)).andExpect(status().isOk());
+        accounts.resetPassword(op.id(), replacement);
+        mockMvc.perform(get("/health").session(first))
+                .andExpect(redirectedUrl("/login?error")).andExpect(unauthenticated());
+        mockMvc.perform(get("/health").session(second))
+                .andExpect(redirectedUrl("/login?error")).andExpect(unauthenticated());
+        assertTrue(first.isInvalid());
+        assertTrue(second.isInvalid());
+        mockMvc.perform(post("/login").with(csrf()).param("username", username).param("password", password))
+                .andExpect(redirectedUrl("/login?error")).andExpect(unauthenticated());
+        mockMvc.perform(get("/health").session(loginSession(username, replacement)))
+                .andExpect(status().isOk()).andExpect(authenticated().withUsername(username));
+    }
+
+    private MockHttpSession loginSession(String username, String password) throws Exception {
+        var result = mockMvc.perform(post("/login").with(csrf())
+                        .param("username", username).param("password", password))
+                .andExpect(authenticated().withUsername(username)).andReturn();
+        MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
+        assertNotNull(session);
+        return session;
+    }
+
     private Operator createOperator(
             OperatorType type,
             boolean active

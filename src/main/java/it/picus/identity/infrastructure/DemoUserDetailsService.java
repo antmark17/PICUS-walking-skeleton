@@ -130,7 +130,8 @@ public final class DemoUserDetailsService
 
         boolean enabled =
                 operator.active()
-                        && operator.personalAccountEligible();
+                        && operator.personalAccountEligible()
+                        && account.enabled();
 
         return new PicusUserPrincipal(
                 account.username(),

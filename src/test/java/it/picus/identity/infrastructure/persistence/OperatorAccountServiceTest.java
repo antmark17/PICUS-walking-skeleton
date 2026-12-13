@@ -268,6 +268,66 @@ class OperatorAccountServiceTest {
         );
     }
 
+    @Test
+    void resetsPasswordAndPreservesAccountIdentity() {
+        Operator op = createOperator(OperatorType.INTERNO_BANCO, true);
+        String oldPassword = "password-sintetica-originale";
+        String newPassword = "password-sintetica-nuova";
+        accounts.create(op.id(), "operator_reset", oldPassword);
+        accounts.resetPassword(op.id(), newPassword);
+        entityManager.flush();
+        entityManager.clear();
+        var account = accounts.findByOperatorId(op.id()).orElseThrow();
+        assertEquals("operator_reset", account.username());
+        assertTrue(account.enabled());
+        assertTrue(passwordEncoder.matches(newPassword, account.passwordHash()));
+        assertFalse(passwordEncoder.matches(oldPassword, account.passwordHash()));
+    }
+
+    @Test
+    void rejectsInvalidReplacementPasswords() {
+        Operator op = createOperator(OperatorType.ESTERNO_BANCO, true);
+        String password = "password-sintetica-originale";
+        accounts.create(op.id(), "operator_invalid_reset", password);
+        for (String invalid : new String[]{null, "short", "a".repeat(73), password}) {
+            assertThrows(IllegalArgumentException.class, () -> accounts.resetPassword(op.id(), invalid));
+        }
+        assertTrue(passwordEncoder.matches(password, accounts.findByOperatorId(op.id()).orElseThrow().passwordHash()));
+    }
+
+    @Test
+    void revocationPreservesProfileAndIsNotUndoneByReset() {
+        Operator op = createOperator(OperatorType.INTERNO_BANCO, true);
+        accounts.create(op.id(), "operator_revoked", "password-sintetica-originale");
+        accounts.disable(op.id());
+        accounts.disable(op.id());
+        accounts.resetPassword(op.id(), "password-sintetica-nuova");
+        entityManager.flush();
+        entityManager.clear();
+        var account = accounts.findByOperatorId(op.id()).orElseThrow();
+        assertFalse(account.enabled());
+        assertEquals(op.id(), account.operatorId());
+        assertTrue(operators.findById(op.id()).orElseThrow().active());
+        assertTrue(passwordEncoder.matches("password-sintetica-nuova", account.passwordHash()));
+    }
+
+    @Test
+    void legacyAccountWithNullRevokedFlagRemainsEnabled() {
+        Operator op = createOperator(OperatorType.INTERNO_BANCO, true);
+        accounts.create(op.id(), "operator_legacy", "password-sintetica-originale");
+        entityManager.createQuery("update OperatorAccountEntity a set a.revoked = null where a.operatorId = :id")
+                .setParameter("id", op.id()).executeUpdate();
+        entityManager.clear();
+        assertTrue(accounts.findByOperatorId(op.id()).orElseThrow().enabled());
+    }
+
+    @Test
+    void rejectsLifecycleOperationsForMissingAccount() {
+        UUID missing = UUID.randomUUID();
+        assertThrows(java.util.NoSuchElementException.class, () -> accounts.disable(missing));
+        assertThrows(java.util.NoSuchElementException.class, () -> accounts.resetPassword(missing, "password-sintetica-nuova"));
+    }
+
     private Operator createOperator(
             OperatorType type,
             boolean active

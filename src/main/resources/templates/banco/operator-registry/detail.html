@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Gestione operatore', 'BANCO', 'organizations')}">
+<head><title>Gestione operatore</title></head><body>
+<main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
+  <div class="page-heading"><h1 th:text="|${operator.firstName()} ${operator.lastName()}|"></h1><p>Profilo professionale e gestione accesso.</p></div>
+  <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+  <p><a th:href="@{/banco/operators/registry}">Torna al registro operatori</a></p>
+  <section class="dashboard-panel"><h2>Anagrafica</h2>
+    <form class="g3-form" method="post" th:action="@{/banco/operators/registry/{id}/update(id=${operator.id()})}">
+      <input type="hidden" name="version" th:value="${version}">
+      <th:block th:replace="~{banco/operator-registry/fields :: profileFields(${operator})}"></th:block>
+      <label>Stato del profilo<select name="active"><option value="true" th:selected="${operator.active()}">Attivo</option><option value="false" th:selected="${!operator.active()}">Inattivo</option></select></label>
+      <th:block th:if="${account == null}"><th:block th:replace="~{banco/operator-registry/fields :: credentials}"></th:block></th:block>
+      <p class="g3-muted">Il passaggio a un profilo non idoneo o inattivo revoca un eventuale account senza cancellare lo storico.</p>
+      <button class="primary-button" type="submit">Salva profilo</button>
+    </form>
+  </section>
+  <section class="dashboard-panel"><h2>Account personale</h2>
+    <p th:if="${!operator.isPersonalAccountEligible()}">Tipologia senza account personale. Eventuali credenziali storiche restano revocate.</p>
+    <div th:if="${operator.isPersonalAccountEligible()}">
+      <div th:if="${account == null and operator.active()}">
+        <p>Account non assegnato.</p>
+        <form class="g3-form" method="post" th:action="@{/banco/operators/registry/{id}/account/create(id=${operator.id()})}">
+          <th:block th:replace="~{banco/operator-registry/fields :: credentials}"></th:block>
+          <button class="primary-button" type="submit">Crea account</button>
+        </form>
+      </div>
+      <div th:if="${account != null}">
+        <p>Username: <strong th:text="${account.username()}"></strong></p>
+        <p th:text="${account.enabled() ? 'Credenziali non revocate' : 'Credenziali revocate'}"></p>
+        <form class="g3-form" method="post" th:if="${account.enabled()}" th:action="@{/banco/operators/registry/{id}/account/reset-password(id=${operator.id()})}">
+          <label>Nuova password<input name="newPassword" type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
+          <button class="primary-button" type="submit">Ripristina password</button>
+        </form>
+        <form class="g3-form" method="post" th:if="${account.enabled()}" th:action="@{/banco/operators/registry/{id}/account/disable(id=${operator.id()})}">
+          <label class="g3-check"><input name="confirmed" type="checkbox" value="true" required> Confermo revoca accesso</label>
+          <button class="primary-button" type="submit">Revoca accesso</button>
+        </form>
+        <form class="g3-form" method="post" th:if="${!account.enabled() and operator.active()}" th:action="@{/banco/operators/registry/{id}/account/restore(id=${operator.id()})}">
+          <label>Nuova password<input name="newPassword" type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
+          <label class="g3-check"><input name="confirmed" type="checkbox" value="true" required> Confermo riattivazione esplicita</label>
+          <button class="primary-button" type="submit">Riattiva con nuova password</button>
+        </form>
+      </div>
+    </div>
+  </section>
+  <section class="dashboard-panel"><h2>Offerte registrate nel catalogo</h2>
+    <p>Le offerte G2 restano la fonte per matching, approvazione e disponibilita.</p>
+    <div class="table-wrap"><table class="requests-table"><thead><tr><th>Misura</th><th>Comune</th><th>Stato</th><th>Idonea</th></tr></thead>
+      <tbody><tr th:each="offer : ${offers}"><td><span th:each="measure : ${measures}" th:if="${measure.id() == offer.measureId()}" th:text="${measure.name()}"></span></td>
+        <td><span th:each="municipality : ${municipalities}" th:if="${offer.municipalityCode().orElse('') == municipality.code()}" th:text="${municipality.name()}"></span><span th:if="${offer.municipalityCode().isEmpty()}">Non indicato / remoto</span></td>
+        <td th:text="${offer.status().name()}"></td><td th:text="${offer.eligible() ? 'Si' : 'No'}"></td></tr></tbody>
+    </table></div><p th:if="${#lists.isEmpty(offers)}">Nessuna offerta registrata.</p>
+  </section>
+</div></main></body></html>
