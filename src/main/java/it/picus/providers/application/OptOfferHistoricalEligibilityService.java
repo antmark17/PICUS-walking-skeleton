@@ -157,59 +157,38 @@ public class OptOfferHistoricalEligibilityService
                 current,
                 history);
 
-        // Ricostruzione degli intervalli
-        // in cui l'offerta era approvata.
-
-        for (int i = 0; i < history.size(); i++) {
-
-            ProviderOfferEvent event = history.get(i);
-
-            if (event.status() != ProviderOfferStatus.APPROVED) {
-
+        // Una proposta di modifica PENDING non interrompe la versione gia
+        // approvata. Soltanto sospensione o rifiuto dell'offerta iniziale
+        // chiudono l'intervallo; una nuova APPROVED lo apre o lo conferma.
+        Instant approvedFrom = null;
+        for (ProviderOfferEvent event : history) {
+            if (event.status() == ProviderOfferStatus.APPROVED) {
+                if (approvedFrom == null) approvedFrom = event.occurredAt();
                 continue;
             }
-
-            Instant approvedFrom = event.occurredAt();
-
-            Instant approvedUntil = i + 1 < history.size()
-
-                    ? history.get(i + 1)
-                            .occurredAt()
-
-                    : effectiveEnd;
-
-            Instant overlapStart = later(
-                    approvedFrom,
-                    fromInclusive);
-
-            Instant overlapEnd = earlier(
-                    approvedUntil,
-                    effectiveEnd);
-
-            if (!overlapStart.isBefore(overlapEnd)) {
-
-                continue;
+            if ((event.status() == ProviderOfferStatus.SUSPENDED
+                    || (event.status() == ProviderOfferStatus.REJECTED && !event.approvedVersionRetained()))
+                    && approvedFrom != null) {
+                if (overlapsActiveMeasure(measureId, approvedFrom, event.occurredAt(), fromInclusive, effectiveEnd)) {
+                    return true;
+                }
+                approvedFrom = null;
             }
-
-            // La misura deve essere attiva
-            // durante lo stesso intervallo
-            // in cui l'offerta era approvata.
-
-            if (measureValidity.wasActiveDuring(
-
-                    measureId,
-
-                    overlapStart,
-
-                    overlapEnd
-
-            )) {
-
-                return true;
-            }
+        }
+        if (approvedFrom != null
+                && overlapsActiveMeasure(measureId, approvedFrom, effectiveEnd, fromInclusive, effectiveEnd)) {
+            return true;
         }
 
         return false;
+    }
+
+    private boolean overlapsActiveMeasure(UUID measureId, Instant approvedFrom, Instant approvedUntil,
+            Instant requestedFrom, Instant requestedUntil) {
+        Instant overlapStart = later(approvedFrom, requestedFrom);
+        Instant overlapEnd = earlier(approvedUntil, requestedUntil);
+        return overlapStart.isBefore(overlapEnd)
+                && measureValidity.wasActiveDuring(measureId, overlapStart, overlapEnd);
     }
 
     // =============================================
@@ -298,11 +277,15 @@ public class OptOfferHistoricalEligibilityService
 
         ProviderOfferEvent last = history.getLast();
 
+        boolean retainedRevisionRejection = last.status() == ProviderOfferStatus.REJECTED
+                && last.approvedVersionRetained()
+                && offer.status() == ProviderOfferStatus.APPROVED;
+
         if (offer.version() == null
 
                 || last.offerVersion() != offer.version()
 
-                || last.status() != offer.status()) {
+                || (last.status() != offer.status() && !retainedRevisionRejection)) {
 
             throw new IllegalStateException(
                     "Storico offerta non allineato allo stato persistito");

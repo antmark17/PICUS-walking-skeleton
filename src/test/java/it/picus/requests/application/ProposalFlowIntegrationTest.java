@@ -198,10 +198,17 @@ class ProposalFlowIntegrationTest {
         assertEquals(2, history.events().size());
         optA(); assertEquals(0, proposals.countPendingIncoming());
     }
+    @Test void proposalRemainsAcceptableWhilePreviousApprovedContentIsStillEffective() {
+        ProposalView pending = propose(0);
+        optB(); var changed = offers.updateMine(offer.id(), offer.version(), offerCommand(14, 16));
+        assertEquals(ProviderOfferStatus.PENDING_APPROVAL, changed.status());
+        assertEquals(ProposalStatus.ACCEPTED, proposals.accept(pending.id(), pending.version()).status());
+        banco();
+        assertEquals(RequestStatus.IN_ELABORAZIONE, requests.getForBanco(requestId).status());
+    }
     @Test void anOfferChangedAfterProposalCannotBeAcceptedUsingOldTerms() {
         ProposalView pending = propose(0);
         optB(); var changed = offers.updateMine(offer.id(), offer.version(), offerCommand(14, 16));
-        assertThrows(ProposalConflictException.class, () -> proposals.accept(pending.id(), pending.version()));
         banco(); offer = offers.approve(changed.id(), changed.version());
         optB(); assertThrows(ProposalConflictException.class, () -> proposals.accept(pending.id(), pending.version()));
         banco(); proposals.withdraw(pending.id(), pending.version(), ProposalReason.OFFER_CHANGED);

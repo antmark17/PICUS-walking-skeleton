@@ -53,15 +53,36 @@ class ProviderOfferIntegrationTest {
         optA();
         var changed = offers.updateMine(approved.id(), approved.version(), command(14, 16));
         assertEquals(ProviderOfferStatus.PENDING_APPROVAL, changed.status());
-        assertFalse(changed.eligible());
+        assertTrue(changed.eligible(), "La versione gia approvata deve restare operativa");
         assertTrue(changed.decidedBy().isEmpty());
-        assertTrue(lookup.findEligibleById(changed.id()).isEmpty());
+        var stillApproved = lookup.findEligibleById(changed.id()).orElseThrow();
+        assertEquals(ProviderOfferStatus.APPROVED, stillApproved.status());
+        assertEquals(approved.version(), stillApproved.version());
+        assertEquals(LocalTime.of(9, 0), stillApproved.availability().getFirst().start());
         banco();
         assertThrows(ProviderOfferConflictException.class, () -> offers.approve(changed.id(), approved.version()));
         var reapproved = offers.approve(changed.id(), changed.version());
         assertTrue(reapproved.eligible());
         assertEquals(LocalTime.of(14, 0), reapproved.availability().getFirst().start());
         assertEquals(4, offers.getHistory(changed.id()).size());
+    }
+    @Test void rejectingARevisionKeepsThePreviousApprovedOfferUnchanged() {
+        var pending = offers.submitOffer(command(9, 12));
+        banco(); var approved = offers.approve(pending.id(), pending.version());
+        optA(); var revision = offers.updateMine(approved.id(), approved.version(), command(14, 16));
+        banco(); var restored = offers.reject(revision.id(), revision.version(), OfferReviewReason.DETAILS_TO_REVIEW);
+
+        assertEquals(ProviderOfferStatus.APPROVED, restored.status());
+        assertTrue(restored.version() > revision.version(), "Persistence version must advance after rejection");
+        assertTrue(restored.eligible());
+        assertEquals(LocalTime.of(9, 0), restored.availability().getFirst().start());
+        assertEquals(LocalTime.of(9, 0), lookup.findEligibleById(restored.id()).orElseThrow()
+                .availability().getFirst().start());
+        assertEquals(approved.version(), lookup.findEligibleById(restored.id()).orElseThrow().version());
+        var lastEvent = offers.getHistory(restored.id()).getLast();
+        assertEquals(ProviderOfferStatus.REJECTED, lastEvent.status());
+        assertTrue(lastEvent.approvedVersionRetained());
+        assertEquals(OfferReviewReason.DETAILS_TO_REVIEW, lastEvent.reason().orElseThrow());
     }
     @Test void identicalPendingRetryDoesNotDuplicateHistoryOrChangeVersion() {
         var pending = offers.submitOffer(command(9, 12));

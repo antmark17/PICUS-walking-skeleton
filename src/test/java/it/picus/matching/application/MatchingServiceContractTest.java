@@ -90,7 +90,7 @@ class MatchingServiceContractTest {
         when(remoteSource.findForMeasure(measureId)).thenReturn(List.of(remote));
         var result = service.findCandidates(requestId);
         assertTrue(result.complete());
-        assertEquals(List.of(other.provider(), professional.provider()), result.candidates().stream().map(ProviderCandidateDto::provider).toList());
+        assertEquals(List.of(professional.provider(), other.provider()), result.candidates().stream().map(ProviderCandidateDto::provider).toList());
         assertEquals(List.of(remote.provider()), result.remoteFallback().stream().map(ProviderCandidateDto::provider).toList());
         verify(workloads).activeAssignedAppointments(Set.of(other.provider(), professional.provider(), remote.provider()), asOf);
     }

@@ -291,6 +291,31 @@ class OptOfferHistoricalEligibilityServiceTest {
         );
     }
 
+    @Test
+    void pendingRevisionDoesNotInterruptPreviouslyApprovedEligibility() {
+
+        offerEvents(
+                offerEvent(0, ProviderOfferStatus.PENDING_APPROVAL, "2026-07-01T00:00:00Z"),
+                offerEvent(1, ProviderOfferStatus.APPROVED, "2026-07-10T00:00:00Z"),
+                offerEvent(2, ProviderOfferStatus.PENDING_APPROVAL, "2026-08-01T00:00:00Z")
+        );
+
+        assertTrue(eligible(optA, "2026-08-15T00:00:00Z", "2026-09-01T00:00:00Z"));
+    }
+
+    @Test
+    void rejectedRevisionKeepsHistoricalEligibilityWhenApprovedVersionWasRetained() {
+
+        offerEvents(
+                offerEvent(0, ProviderOfferStatus.PENDING_APPROVAL, "2026-07-01T00:00:00Z"),
+                offerEvent(1, ProviderOfferStatus.APPROVED, "2026-07-10T00:00:00Z"),
+                offerEvent(2, ProviderOfferStatus.PENDING_APPROVAL, "2026-08-01T00:00:00Z"),
+                offerEvent(3, ProviderOfferStatus.REJECTED, "2026-08-10T00:00:00Z", true)
+        );
+
+        assertTrue(eligible(optA, "2026-08-15T00:00:00Z", "2026-09-01T00:00:00Z"));
+    }
+
     // TEST 7 - Nessuna offerta disponibile
 
     @Test
@@ -461,7 +486,7 @@ class OptOfferHistoricalEligibilityServiceTest {
         );
 
         when(offer.status()).thenReturn(
-                last.status()
+                last.approvedVersionRetained() ? ProviderOfferStatus.APPROVED : last.status()
         );
 
         when(offers.findByOrganizationIdAndMeasureId(
@@ -479,6 +504,16 @@ class OptOfferHistoricalEligibilityServiceTest {
             String occurredAt
     ) {
 
+        return offerEvent(version, status, occurredAt, false);
+    }
+
+    private ProviderOfferEvent offerEvent(
+            long version,
+            ProviderOfferStatus status,
+            String occurredAt,
+            boolean approvedVersionRetained
+    ) {
+
         return new ProviderOfferEvent(
                 UUID.randomUUID(),
                 offerId,
@@ -487,7 +522,8 @@ class OptOfferHistoricalEligibilityServiceTest {
                 "test",
                 "BANCO",
                 Instant.parse(occurredAt),
-                null
+                null,
+                approvedVersionRetained
         );
     }
 

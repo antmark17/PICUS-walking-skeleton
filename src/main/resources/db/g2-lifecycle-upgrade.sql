@@ -22,3 +22,11 @@ ALTER TABLE IF EXISTS request_events ALTER COLUMN event_type ENUM (
   'APPOINTMENT_SUPERSEDED', 'APPOINTMENT_CHANGE_REPORTED', 'APPOINTMENT_CHANGE_RESOLVED', 'APPOINTMENT_CHANGE_DISMISSED',
   'APPOINTMENT_PERFORMED', 'APPOINTMENT_CANCELLED', 'REQUEST_COMPLETED', 'REQUEST_CANCELLED', 'REQUEST_REJECTED', 'SEARCH_REOPENED'
 ) NOT NULL;
+
+-- Una revisione rifiutata puo lasciare operativa la versione gia approvata.
+-- Il default preserva la semantica di tutti gli eventi storici esistenti.
+ALTER TABLE IF EXISTS provider_offer_events
+  ADD COLUMN IF NOT EXISTS approved_version_retained BOOLEAN DEFAULT FALSE NOT NULL;
+
+ALTER TABLE IF EXISTS professional_offer_events
+  ADD COLUMN IF NOT EXISTS approved_version_retained BOOLEAN DEFAULT FALSE NOT NULL;

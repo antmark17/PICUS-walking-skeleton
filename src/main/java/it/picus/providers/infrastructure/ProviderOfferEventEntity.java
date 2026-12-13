@@ -19,6 +19,9 @@ public class ProviderOfferEventEntity implements Persistable<UUID> {
     @Column(name = "actor_role", nullable = false, length = 32, updatable = false) private String actorRole;
     @Column(name = "occurred_at", nullable = false, updatable = false) private Instant occurredAt;
     @Enumerated(EnumType.STRING) @Column(length = 32, updatable = false) private OfferReviewReason reason;
+    @Column(name = "approved_version_retained", nullable = false, updatable = false,
+            columnDefinition = "boolean default false")
+    private boolean approvedVersionRetained;
     protected ProviderOfferEventEntity() {}
     @Override public UUID getId() { return id; }
     /** Gli eventi si inseriscono sempre: anche un ID gia esistente deve generare conflitto. */
@@ -26,8 +29,10 @@ public class ProviderOfferEventEntity implements Persistable<UUID> {
     ProviderOfferEventEntity(ProviderOfferEvent event) {
         id = event.id(); offerId = event.offerId(); offerVersion = event.offerVersion(); status = event.status();
         actorUsername = event.actorUsername(); actorRole = event.actorRole(); occurredAt = event.occurredAt(); reason = event.reason();
+        approvedVersionRetained = event.approvedVersionRetained();
     }
     ProviderOfferEvent toDomain() {
-        return new ProviderOfferEvent(id, offerId, offerVersion, status, actorUsername, actorRole, occurredAt, reason);
+        return new ProviderOfferEvent(id, offerId, offerVersion, status, actorUsername, actorRole, occurredAt, reason,
+                approvedVersionRetained);
     }
 }

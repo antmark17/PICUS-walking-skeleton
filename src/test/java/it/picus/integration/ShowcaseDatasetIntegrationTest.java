@@ -64,12 +64,14 @@ class ShowcaseDatasetIntegrationTest {
             assertEquals(Set.of(AppointmentStatus.PENDING_CONFIRMATION, AppointmentStatus.CONFIRMED,
                     AppointmentStatus.PUBLISHED, AppointmentStatus.PERFORMED, AppointmentStatus.CANCELLED),
                     appointments.listForBanco().stream().map(a -> a.status()).collect(Collectors.toSet()));
-            assertEquals(10, catalog.listForBanco().size());
+            assertEquals(19, catalog.listForBanco().size());
             assertEquals(6, territory.listMunicipalities().size());
             assertEquals(8, offers.listForBanco().size());
             assertEquals(9, professionals.listForBanco().size());
             var ids = requests.listForBanco().stream().map(r -> r.id()).collect(Collectors.toSet());
+            var measureIds = catalog.listForBanco().stream().map(m -> m.id()).collect(Collectors.toSet());
             dataset.run(new DefaultApplicationArguments(new String[0]));
+            assertEquals(measureIds, catalog.listForBanco().stream().map(m -> m.id()).collect(Collectors.toSet()));
             assertEquals(ids, requests.listForBanco().stream().map(r -> r.id()).collect(Collectors.toSet()));
             as("opt_a"); assertEquals(3, statistics.listMine().size());
             as("opt_b"); assertEquals(3, statistics.listMine().size());

@@ -80,7 +80,7 @@ public class ProviderOfferService implements ProviderOfferUseCases, ProviderOffe
         requireVisible(offerId, actor());
         return repository.history(offerId).stream().map(event -> new OfferEventView(event.id(), event.offerId(),
                 event.offerVersion(), event.status(), event.actorUsername(), event.actorRole(), event.occurredAt(),
-                Optional.ofNullable(event.reason()))).toList();
+                Optional.ofNullable(event.reason()), event.approvedVersionRetained())).toList();
     }
 
     @Override @Transactional public ProviderOfferView approve(UUID offerId, long expectedVersion) {
@@ -97,7 +97,9 @@ public class ProviderOfferService implements ProviderOfferUseCases, ProviderOffe
         }
         ProviderOffer current = requireOffer(offerId);
         checkVersion(current, expectedVersion);
-        return view(saveWithEvent(current.decide(ProviderOfferStatus.REJECTED, actor.username(), reason, clock.instant()), actor));
+        boolean approvedVersionRetained = current.approvedVersion() != null;
+        ProviderOffer next = current.decide(ProviderOfferStatus.REJECTED, actor.username(), reason, clock.instant());
+        return view(saveWithEvent(next, actor, ProviderOfferStatus.REJECTED, reason, approvedVersionRetained));
     }
     @Override @Transactional public ProviderOfferView suspendForBanco(UUID offerId, long expectedVersion) {
         AuthenticatedActor actor = requireBanco();
@@ -109,14 +111,17 @@ public class ProviderOfferService implements ProviderOfferUseCases, ProviderOffe
 
     @Override public List<ProviderOfferView> findEligibleForMeasure(UUID measureId) {
         Objects.requireNonNull(measureId, "measureId");
-        return repository.findApprovedByMeasure(measureId).stream().filter(this::eligible).map(this::view).toList();
+        return repository.findApprovedByMeasure(measureId).stream().filter(this::eligible)
+                .map(this::selectionView).toList();
     }
     @Override public Optional<ProviderOfferView> findEligibleById(UUID offerId) {
-        return repository.findById(Objects.requireNonNull(offerId, "offerId")).filter(this::eligible).map(this::view);
+        return repository.findById(Objects.requireNonNull(offerId, "offerId")).filter(this::eligible)
+                .map(this::selectionView);
     }
     @Override @Transactional(propagation = Propagation.MANDATORY)
     public Optional<ProviderOfferView> lockEligible(UUID offerId) {
-        return repository.findByIdForUpdate(Objects.requireNonNull(offerId, "offerId")).filter(this::eligible).map(this::view);
+        return repository.findByIdForUpdate(Objects.requireNonNull(offerId, "offerId")).filter(this::eligible)
+                .map(this::selectionView);
     }
 
     @Override public boolean wasApprovedDuring(UUID organizationId, UUID measureId,
@@ -132,8 +137,11 @@ public class ProviderOfferService implements ProviderOfferUseCases, ProviderOffe
         java.time.Instant approvedFrom = null;
         for (var event : repository.history(offer.get().id())) {
             if (!event.occurredAt().isBefore(to)) break;
-            if (event.status() == ProviderOfferStatus.APPROVED) approvedFrom = event.occurredAt();
-            else if (approvedFrom != null) {
+            if (event.status() == ProviderOfferStatus.APPROVED && approvedFrom == null) {
+                approvedFrom = event.occurredAt();
+            } else if ((event.status() == ProviderOfferStatus.SUSPENDED
+                    || (event.status() == ProviderOfferStatus.REJECTED && !event.approvedVersionRetained()))
+                    && approvedFrom != null) {
                 if (event.occurredAt().isAfter(from) && approvedFrom.isBefore(to)) return true;
                 approvedFrom = null;
             }
@@ -142,10 +150,14 @@ public class ProviderOfferService implements ProviderOfferUseCases, ProviderOffe
     }
 
     private ProviderOffer saveWithEvent(ProviderOffer offer, AuthenticatedActor actor) {
+        return saveWithEvent(offer, actor, offer.status(), offer.reason(), false);
+    }
+    private ProviderOffer saveWithEvent(ProviderOffer offer, AuthenticatedActor actor,
+            ProviderOfferStatus eventStatus, OfferReviewReason eventReason, boolean approvedVersionRetained) {
         try {
             ProviderOffer saved = repository.save(offer);
-            repository.appendEvent(new ProviderOfferEvent(UUID.randomUUID(), saved.id(), saved.version(), saved.status(),
-                    actor.username(), actor.role().name(), clock.instant(), saved.reason()));
+            repository.appendEvent(new ProviderOfferEvent(UUID.randomUUID(), saved.id(), saved.version(), eventStatus,
+                    actor.username(), actor.role().name(), clock.instant(), eventReason, approvedVersionRetained));
             return saved;
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
             throw new ProviderOfferConflictException("Offerta modificata contemporaneamente: aggiorna i dati", ex);
@@ -162,12 +174,16 @@ public class ProviderOfferService implements ProviderOfferUseCases, ProviderOffe
         if (territories.findMunicipality(code).isEmpty()) throw new IllegalArgumentException("Comune OPT non registrato");
     }
     private boolean eligible(ProviderOffer offer) {
-        if (offer.status() != ProviderOfferStatus.APPROVED || !organizations.existsById(offer.organizationId())) return false;
-        var measure = measures.findById(offer.measureId());
-        var code = territories.findOptMunicipalityCode(offer.organizationId());
+        ProviderOffer approved = offer.approvedForSelection().orElse(null);
+        if (approved == null || !organizations.existsById(approved.organizationId())) return false;
+        var measure = measures.findById(approved.measureId());
+        var code = territories.findOptMunicipalityCode(approved.organizationId());
         return measure.filter(value -> value.active()
-                && (!offer.modes().contains(DeliveryMode.REMOTE) || value.remoteAllowed())).isPresent()
+                && (!approved.modes().contains(DeliveryMode.REMOTE) || value.remoteAllowed())).isPresent()
                 && code.flatMap(territories::findMunicipality).isPresent();
+    }
+    private ProviderOfferView selectionView(ProviderOffer offer) {
+        return view(offer.approvedForSelection().orElseThrow());
     }
     private ProviderOfferView view(ProviderOffer offer) {
         return new ProviderOfferView(offer.id(), offer.organizationId(), offer.measureId(),
