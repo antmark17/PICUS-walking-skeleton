@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - integration/**
+      - chore/final-review-qa
   pull_request:
     branches:
       - main
@@ -31,3 +32,14 @@ jobs:
 
       - name: Run Maven verification
         run: ./mvnw -B clean verify
+
+      - name: Upload QA reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: picus-qa-${{ github.sha }}
+          path: |
+            target/surefire-reports/*.xml
+            target/site/jacoco/
+          retention-days: 90
+          if-no-files-found: warn
