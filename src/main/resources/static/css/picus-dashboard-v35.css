@@ -129,3 +129,101 @@ body.picus-app .main .content.v352-dashboard .g3-dashboard-list-panel {min-width
  body.picus-app .main .content.v352-dashboard .v352-action .v352-value.v352-unavailable {font-size:12px;max-width:65px;}
  body.picus-app .main .content.v352-dashboard a.v352-summary {padding:10px;}
 }
+
+/* V35.8.1b — Banco dashboard vocabulary, deliberately isolated from shared UI. */
+body.picus-app .main .content.v352-dashboard.g3-banco-home {
+ --home-version:3581b;
+ --home-green:#065f46;
+ --home-green-deep:#064e3b;
+ --home-green-soft:#ecfdf5;
+ --home-orange:#9a3412;
+ --home-orange-soft:#fff7ed;
+ --home-ink:#142d26;
+ --home-muted:#52635d;
+ --home-line:#dce5df;
+ gap:18px;padding-bottom:24px;color:var(--home-ink);
+}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-heading {border:0;padding:0;margin:0;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-heading h1 {font-size:30px;line-height:1.2;letter-spacing:-.03em;font-weight:650;color:var(--home-green-deep);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-banco {grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:20px;align-items:stretch;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-panel {border-radius:12px;padding:20px;gap:14px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-panel-header h2 {font-size:18px;line-height:24px;letter-spacing:-.015em;font-weight:650;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-panel-header p {font-size:12px;line-height:18px;margin-top:3px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action-panel {background:var(--home-green-deep);border:1px solid var(--home-green-deep);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action-panel h2 {color:#fff;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action-panel .v352-panel-header p {color:#c3e3d5;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action-list {grid-template-columns:minmax(0,1fr);gap:10px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home a.v352-action {grid-template-columns:32px minmax(0,1fr) max-content 20px;min-height:76px;padding:12px 14px;border:1px solid #467a66;border-radius:8px;background:transparent;color:#fff;gap:10px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home a.v352-action.v352-pending {border:1px solid #fdba74;padding-inline-start:14px;background:var(--home-orange-soft);color:var(--home-ink);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-label {font-size:14px;line-height:20px;font-weight:600;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-copy {gap:3px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-copy small {font-size:12px;line-height:18px;color:var(--home-muted);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action .v352-copy small {color:#c3e3d5;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-pending .v352-copy small {color:var(--home-orange);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action .v352-icon {width:32px;height:32px;border-radius:6px;background:#22634d;color:#dcfce7;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-pending .v352-icon {background:#ffedd5;color:var(--home-orange);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action .v352-arrow {color:inherit;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action .v352-value {font-size:34px;line-height:40px;letter-spacing:-.03em;font-weight:650;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-pending .v352-value {color:var(--home-orange);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary-panel {padding:0;border:0;border-radius:0;background:transparent;gap:14px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home a.v352-summary {grid-template-columns:minmax(42px,max-content) minmax(0,1fr) 18px;align-content:center;min-height:94px;padding:14px 16px;gap:12px;border:1px solid var(--home-line);border-radius:9px;background:var(--card,#fff);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary .v352-value {grid-column:1;grid-row:1;font-size:34px;line-height:40px;letter-spacing:-.035em;color:var(--home-green);font-weight:650;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary .v352-copy {grid-column:2;grid-row:1;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary .v352-label {font-size:13px;line-height:18px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary .v352-icon {grid-column:3;grid-row:1;align-self:start;color:var(--home-green);width:18px;height:18px;background:transparent;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary .v352-arrow {display:none;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-value.v352-unavailable {font-size:12px;line-height:18px;letter-spacing:normal;max-width:80px;overflow-wrap:normal;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home > .v35-dashboard-section {margin:2px 0 -7px;font-size:18px;line-height:24px;letter-spacing:-.015em;color:var(--home-ink);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .g3-dashboard-activity {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .g3-dashboard-list-panel {display:flex;flex-direction:column;gap:0;padding:0;border:1px solid var(--home-line);border-radius:10px;background:var(--card,#fff);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .g3-dashboard-list-panel h2 {padding:12px 18px;margin:0;font-size:15px;line-height:22px;border-bottom:1px solid var(--home-line);color:var(--home-green-deep);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .g3-dashboard-list-panel h2::before {display:none;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-list {margin:0;border:0;border-radius:0;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-list li {border:0;border-bottom:1px solid #edf1ee;background:transparent;border-radius:0;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .g3-recent-link {padding:8px 18px;min-height:54px;gap:10px;border-radius:0;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-row-text strong {font-size:14px;line-height:20px;font-weight:550;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-row-text small {font-size:11.5px;line-height:17px;margin-top:2px;color:var(--home-muted);}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .home-meta {display:flex;flex-wrap:wrap;column-gap:10px;row-gap:0;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .home-reference {font-size:10.5px;color:#62726b;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-status {display:inline-flex;align-items:center;gap:5px;border:1px solid #dce5e0;border-radius:5px;padding:3px 7px;font-size:11px;line-height:16px;font-weight:550;color:#40534a;background:#f3f6f4;transition:none;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-status::before {content:'';width:5px;height:5px;flex:none;border-radius:50%;background:currentColor;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-status[data-badge-label='Pubblicato'] {--g349-bg:#ecfdf5;--g349-ink:#065f46;border-color:#a7dfc2;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-status[data-badge-label='Da pubblicare'] {--g349-bg:#fff7ed;--g349-ink:#9a3412;border-color:#fed7aa;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-status[data-badge-label='In elaborazione'] {--g349-bg:#eff6ff;--g349-ink:#1e4d75;border-color:#cddfed;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-all {min-height:36px;margin:8px 14px;align-self:flex-end;padding:6px 12px;color:var(--home-green);border-color:#b4cfc0;border-radius:6px;font-size:12px;font-weight:600;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-empty {padding:18px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home a.v352-tile {transition:background-color 140ms ease,border-color 140ms ease;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home :is(a.v352-tile,.g3-recent-link,.dashboard-all):focus-visible {outline:2px solid #047857;outline-offset:3px;}
+body.picus-app .main .content.v352-dashboard.g3-banco-home a.v352-action:focus-visible {outline-color:#fbbf24;}
+@media (hover:hover) and (pointer:fine) {
+ body.picus-app .main .content.v352-dashboard.g3-banco-home a.v352-summary:hover {background:#ecfdf5;border-color:#7daf96;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home a.v352-action:hover {background:#145e47;border-color:#a7dfc2;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home a.v352-action.v352-pending:hover {background:#ffedd5;border-color:#ea9a52;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .g3-recent-link:hover {background:#f2f8f5;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-all:hover {background:#ecfdf5;border-color:#047857;}
+}
+@media (max-width:1200px) {
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-banco {grid-template-columns:minmax(0,1fr);}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action-list {grid-template-columns:repeat(2,minmax(0,1fr));}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:1000px) {
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action-list {grid-template-columns:minmax(0,1fr);}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .g3-dashboard-activity {grid-template-columns:minmax(0,1fr);}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary .v352-copy {min-height:57px;}
+}
+@media (max-width:600px) {
+ body.picus-app .main .content.v352-dashboard.g3-banco-home {gap:16px;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-heading h1 {font-size:26px;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-panel {padding:16px;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary-panel {padding:0;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary-grid {grid-template-columns:minmax(0,1fr);}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-summary .v352-copy {min-height:0;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-action .v352-value {font-size:30px;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .v352-value.v352-unavailable {font-size:12px;}
+ body.picus-app .main .content.v352-dashboard.g3-banco-home .dashboard-all {min-height:44px;}
+}
+@media (prefers-reduced-motion:reduce) {
+ body.picus-app .main .content.v352-dashboard.g3-banco-home a.v352-tile {transition:none;}
+}

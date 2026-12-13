@@ -11,6 +11,7 @@
   <link rel="stylesheet" th:href="@{/css/picus.css}" href="/css/picus.css">
   <link rel="stylesheet" th:href="@{/css/picus-buttons.css}" href="/css/picus-buttons.css">
   <link rel="stylesheet" th:href="@{/css/picus-inter/index.css}" href="/css/picus-inter/index.css">
+  <link rel="preload" th:if="${area == 'BANCO' and activePage == 'dashboard'}" th:href="@{/css/picus-inter/files/inter-latin-wght-normal.woff2}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" th:href="@{/css/picus-motion.css}" href="/css/picus-motion.css">
   <link rel="stylesheet" th:href="@{/css/picus-pages.css}" href="/css/picus-pages.css">
   <script defer th:src="@{/js/picus-layout.js}" src="/js/picus-layout.js"></script>

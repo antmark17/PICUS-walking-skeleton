@@ -2,7 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Dashboard', ${area}, 'dashboard')}">
 <head><title>PICUS · Dashboard</title></head><body>
 <main class="main" id="main-content" tabindex="-1">
-  <div class="content dashboard-content shadcn-dashboard v35-dashboard v352-dashboard" th:classappend="${area == 'OPT'} ? 'g3-opt-page' : ''">
+  <div class="content dashboard-content shadcn-dashboard v35-dashboard v352-dashboard" th:classappend="${area == 'OPT'} ? 'g3-opt-page' : (${area == 'BANCO'} ? 'g3-banco-home' : '')">
     <section class="page-heading dashboard-heading"><div class="g3-heading-copy"><h1>Dashboard</h1><p>Richieste, appuntamenti e attività da gestire.</p></div><th:block th:if="${area == 'OPT'}"><div class="g3-opt-create"><a class="primary-button" data-opt-popup="new" th:href="@{/opt/requests/new}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuova richiesta</a></div></th:block></section>
     <div class="dashboard-notice" role="status" th:if="${integrationNotice != null}" th:text="${integrationNotice}"></div>
 <div class="v352-hub v352-banco" th:if="${area == 'BANCO'}">
@@ -68,7 +68,7 @@
         <span class="dashboard-status" th:attr="data-badge-label=${row.status}" th:text="${row.status}">Stato</span>
       </a>
       <a class="g3-recent-link" th:if="${area == 'BANCO' and row.href != null}" th:href="@{${row.href}}" th:attr="data-workflow-url=@{${row.href + '/workflow'}},aria-label=|Apri dettaglio ${row.title}|">
-        <div class="dashboard-row-text"><strong th:text="${row.title}">Titolo</strong><small th:text="${row.date}">Data</small></div>
+        <div class="dashboard-row-text"><strong th:text="${row.title}">Titolo</strong><small class="home-meta" th:if="${row.date != null and #strings.contains(row.date, ' · ')}"><span th:text="${#strings.substringAfter(row.date, ' · ')}"></span><span class="home-reference" th:text="${' · ' + #strings.substringBefore(row.date, ' · ')}"></span></small><small th:unless="${row.date != null and #strings.contains(row.date, ' · ')}" th:text="${row.date}">Data</small></div>
         <span class="dashboard-status" th:attr="data-badge-label=${row.status}" th:text="${row.status}">Stato</span>
       </a>
       <th:block th:unless="${(area == 'OPT' or area == 'BANCO') and row.href != null}"><div class="dashboard-row-text"><strong th:text="${row.title}">Titolo</strong><small th:text="${row.date}">Data</small></div><span class="dashboard-status" th:attr="data-badge-label=${row.status}" th:text="${row.status}">Stato</span><a class="secondary-button" th:if="${row.href != null}" th:attr="data-opt-popup=${area == 'OPT' ? 'detail' : null},aria-label=|Apri dettaglio ${row.title}|" th:href="@{${row.href}}">Dettaglio</a></th:block>
