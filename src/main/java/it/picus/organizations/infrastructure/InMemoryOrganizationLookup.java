@@ -6,8 +6,6 @@ import it.picus.organizations.api.OrganizationLookup;
 import it.picus.organizations.api.OrganizationSummary;
 import it.picus.organizations.domain.Organization;
 
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Comparator;
 import java.util.Map;
@@ -18,7 +16,6 @@ import java.util.UUID;
  * Implementazione dimostrativa del contratto
  * pubblico OrganizationLookup.
  */
-@Component
 public final class InMemoryOrganizationLookup
         implements OrganizationLookup {
 
