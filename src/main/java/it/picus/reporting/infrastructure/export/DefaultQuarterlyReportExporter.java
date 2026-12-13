@@ -89,6 +89,7 @@ public class DefaultQuarterlyReportExporter
 
                 String section = "Scheda";
 
+                add(rows, section, "", "Tracciato", "Riepilogo guidato PICUS V34/V35 - non modello ufficiale");
                 add(rows, section, "", "ID scheda", summary.id());
                 add(rows, section, "", "Operatore", operatorName);
                 add(rows, section, "", "ID operatore", summary.operatorId());
@@ -171,6 +172,12 @@ public class DefaultQuarterlyReportExporter
 
                 add(rows, section, "", "Nuclei familiari",
                                 stats.familyUnits());
+
+                add(rows, section, "", "Donne", stats.women());
+                add(rows, section, "", "Uomini", stats.men());
+                add(rows, section, "", "Eta 18-29", stats.adults18To29());
+                add(rows, section, "", "Eta 30-64", stats.adults30To64());
+                add(rows, section, "", "Eta oltre 65", stats.seniorsOver65());
 
                 // Attivita' registrate
 

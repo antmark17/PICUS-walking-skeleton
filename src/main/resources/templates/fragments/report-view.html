@@ -29,12 +29,32 @@
             <dd th:text="${s.minors() == null ? 'Non dichiarato' : s.minors()}"></dd>
         </div>
         <div>
-            <dt>Adulti 18–64</dt>
+            <dt>Adulti 18–64 (tracciato V34)</dt>
             <dd th:text="${s.adults18To64() == null ? 'Non dichiarato' : s.adults18To64()}"></dd>
         </div>
         <div>
-            <dt>Persone di 65 anni o più</dt>
+            <dt>Persone di 65 anni o più (tracciato V34)</dt>
             <dd th:text="${s.seniors65Plus() == null ? 'Non dichiarato' : s.seniors65Plus()}"></dd>
+        </div>
+        <div>
+            <dt>Donne</dt>
+            <dd th:text="${s.women() == null ? 'Non dichiarato' : s.women()}"></dd>
+        </div>
+        <div>
+            <dt>Uomini</dt>
+            <dd th:text="${s.men() == null ? 'Non dichiarato' : s.men()}"></dd>
+        </div>
+        <div>
+            <dt>Età 18–29</dt>
+            <dd th:text="${s.adults18To29() == null ? 'Non dichiarato' : s.adults18To29()}"></dd>
+        </div>
+        <div>
+            <dt>Età 30–64</dt>
+            <dd th:text="${s.adults30To64() == null ? 'Non dichiarato' : s.adults30To64()}"></dd>
+        </div>
+        <div>
+            <dt>Età oltre 65</dt>
+            <dd th:text="${s.seniorsOver65() == null ? 'Non dichiarato' : s.seniorsOver65()}"></dd>
         </div>
         <div>
             <dt>Nuclei familiari</dt>

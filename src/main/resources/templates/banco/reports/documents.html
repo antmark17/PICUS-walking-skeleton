@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Documenti trimestrali', 'BANCO', 'reports')}">
+<head><title>Documenti trimestrali</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content g3-report-page">
+
+<div class="page-heading"><h1>Documenti trimestrali ricevuti</h1><p>Documenti originali degli operatori autorizzati al momento dell'invio.</p></div>
+<p><a th:href="@{/banco/reports}">Torna alle schede guidate V34</a></p>
+<section class="dashboard-panel"><h2>Filtri</h2><form class="g3-form" method="get" th:action="@{/banco/reports/documents}"><div class="g3-fields">
+<label>Anno<input type="number" min="1" max="9999" name="year" th:value="${year}" placeholder="Tutti"></label>
+<label>Trimestre<select name="quarter"><option value="">Tutti</option><option th:each="q : ${#numbers.sequence(1,4)}" th:value="${q}" th:selected="${q == quarter}" th:text="|T${q}|"></option></select></label>
+<label>Operatore<select name="operatorId"><option value="">Tutti</option><option th:each="o : ${operators}" th:value="${o.key}" th:selected="${o.key == operatorId}" th:text="${o.value}"></option></select></label>
+</div><button class="secondary-button" type="submit">Filtra</button></form></section>
+<section class="dashboard-panel"><h2>Archivio documenti</h2><p class="g3-muted">La ricezione non certifica la validità dei contenuti. La rendicontazione ministeriale rimane manuale. Questi documenti non sono sommati ai conteggi delle schede guidate.</p>
+<p th:if="${#lists.isEmpty(rows)}">Nessun documento per i filtri selezionati.</p><div class="table-wrap"><table class="requests-table"><thead><tr><th>Operatore all'invio</th><th>Periodo</th><th>Documento</th><th>Ricezione</th><th>Azioni</th></tr></thead><tbody>
+<tr th:each="r : ${rows}"><td th:text="${r.operatorName()}"></td><td th:text="|T${r.quarter()} ${r.year()}|"></td><td th:text="${r.filename()}"></td><td th:text="${picusUi.dateTime(r.receivedAt())}"></td><td><a th:href="@{/banco/reports/documents/{id}(id=${r.id()})}">Consulta</a></td></tr>
+</tbody></table></div></section>
+</div></main></body></html>
