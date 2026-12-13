@@ -153,7 +153,7 @@
             boundaryNote.textContent=requestKey?'Confini ISTAT 2023. In ocra il comune della richiesta; in verde-grigio gli altri comuni con candidati.':'Confini ISTAT 2023. In ocra i comuni con risultati nei filtri attuali.';
           }catch(e){boundaryNote.textContent='Impossibile visualizzare i confini. Usa la cartografia di base.';}
         });
-        
+
       }catch(e){if(map)map.remove();map=null;chart.hidden=true;tools.hidden=true;legend.hidden=true;note.textContent='Impossibile inizializzare la mappa. Usa l’elenco.';}
     }
     function draw(counts){

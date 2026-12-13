@@ -101,8 +101,16 @@
     if (!menuButton || !sidebar || !backdrop || !collapseButton || !shell) return;
 
     const mobileMedia = window.matchMedia('(max-width: 767px)');
+    const background = [...document.querySelectorAll('.skip-link, .app-inset > :not(.topbar), .topbar > :not(#openMenu)')];
+    const previousInert = new Map();
     function toggleMobileMenu(open) {
       if (!mobileMedia.matches) open = false;
+      background.forEach(element => {
+        if (open && !previousInert.has(element)) previousInert.set(element, element.inert);
+        if (open) element.inert = true;
+        else if (previousInert.has(element)) element.inert = previousInert.get(element);
+      });
+      if (!open) previousInert.clear();
       sidebar.classList.toggle('is-open', open);
       sidebar.inert = mobileMedia.matches && !open;
       backdrop.hidden = !open;
