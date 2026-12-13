@@ -10,7 +10,6 @@ import java.util.UUID;
 
 /**
  * Rappresentazione JPA dell'anagrafica OPT.
- * Utilizzata esclusivamente nel modulo Organizations.
  */
 @Entity
 @Table(name = "organizations")
@@ -22,6 +21,24 @@ public class OrganizationEntity {
 
     @Column(nullable = false)
     String name;
+
+    @Column
+    String address;
+
+    @Column(name = "tax_code")
+    String taxCode;
+
+    @Column
+    String city;
+
+    @Column(name = "facility_code")
+    String facilityCode;
+
+    @Column(name = "assisted_count")
+    Integer assistedCount;
+
+    @Column(name = "activity_type")
+    String activityType;
 
     @Version
     @Column(nullable = false)
