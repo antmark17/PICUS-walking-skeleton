@@ -69,12 +69,15 @@ class BancoRequestFlowMvcTest {
         MvcResult result = mvc.perform(get("/banco/requests").principal(() -> "banco"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("banco/requests"))
-                .andExpect(content().string(containsString("Richieste ricevute")))
+                .andExpect(content().string(containsString("PICUS · Richieste")))
                 .andExpect(content().string(containsString("OPT · bbb977f2…e63a")))
                 .andExpect(content().string(containsString("OPT · 666f8dd3…8702")))
                 .andExpect(content().string(containsString("Misura A")))
                 .andExpect(content().string(containsString("In elaborazione")))
                 .andExpect(content().string(containsString("/banco/requests/" + ID1 + "/start")))
+                .andExpect(content().string(containsString("href=\"/banco/requests/" + ID1 + "/workflow\"")))
+                .andExpect(content().string(containsString("Prossima azione")))
+                .andExpect(content().string(not(containsString("id=\"g3-request-modal\""))))
                 .andExpect(content().string(not(containsString("th:each="))))
                 .andReturn();
         verify(useCases).listForBanco();
@@ -91,8 +94,8 @@ class BancoRequestFlowMvcTest {
         when(territory.getForBanco(OPT1)).thenReturn(Optional.of(new OptTerritoryView(OPT1, "COM-001", 0L)));
         mvc.perform(get("/banco/requests").principal(() -> "banco"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("<td>Napoli</td>")))
-                .andExpect(content().string(containsString("<td>—</td>")))
+                .andExpect(content().string(containsString("<span>Napoli</span>")))
+                .andExpect(content().string(containsString("<span>—</span>")))
                 .andExpect(content().string(containsString("Azzera filtri")));
         verify(territory).getForBanco(OPT1);
         verify(territory, never()).getForBanco(OPT2);

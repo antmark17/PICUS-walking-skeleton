@@ -49,9 +49,9 @@
     const requestKey=[...towns].find(([,t])=>t[0].toLowerCase()===requestTownName)?.[0]||null;
     const unit=matching?'candidati':'offerte';
     const count=n=>`${n} ${n===1?(matching?'candidato':'offerta'):unit}`;
-    const panel=make('details','v356-territory');panel.open=true;
+    const panel=make('details','v356-territory');panel.open=!matching;
     const summary=make('summary','v356-summary');const total=make('span','v356-summary-count');
-    summary.append(make('strong','',matching?'Mappa dei candidati':'Mappa degli erogatori'),total);
+    summary.append(make('strong','',matching?'Mostra mappa dei candidati':'Mappa degli erogatori'),total);
     const intro=make('p','v356-caption','Posizioni indicative dei centri comunali, non sedi operative. Ordine dei candidati e disponibilità invariati.');
     const layout=make('div','v356-layout');const left=make('div','v356-map-side');
     const frame=make('div','v356-map-frame');
@@ -73,12 +73,12 @@
     for(const [kind,label] of legendItems){const item=make('span','v356-legend-item');item.append(make('i','v356-key v356-key-'+kind),make('span','',label));legend.append(item);}
     const right=make('div','v356-results');const picker=make('div','v356-town-list');picker.setAttribute('role','group');picker.setAttribute('aria-label','Filtra i risultati della mappa per comune');
     const result=make('div','v356-result-area');const resultHeading=make('h3','v356-result-heading');const resultList=make('ul','v356-result-list');
-    result.append(resultHeading,resultList);right.append(make('h3','v356-side-title',matching?'Erogatori compatibili':'Offerte per comune'),picker,result);frame.append(legend);left.append(frame,note,boundaryNote);layout.append(left,right);panel.append(summary,intro,layout);anchor.before(panel);
+    result.append(resultHeading,resultList);right.append(make('h3','v356-side-title',matching?'Erogatori compatibili':'Offerte per comune'),picker,result);frame.append(legend);left.append(frame,note,boundaryNote);layout.append(left,right);panel.append(summary,intro,layout);if(matching){root.append(panel);}else anchor.before(panel);
     const searchLabel=root.querySelector(matching?'.g3-match-search':'.g3-offers-search');
     const searchHolder=make('div','v565-search');right.insertBefore(searchHolder,result);
     const searchOrigin=searchLabel?document.createComment('Original search position'):null;
-    if(searchLabel){searchLabel.before(searchOrigin);searchHolder.append(searchLabel);}else searchHolder.hidden=true;
-    function placeSearch(){if(!searchLabel)return;if(panel.open)searchHolder.append(searchLabel);else searchOrigin.after(searchLabel);}
+    if(searchLabel&&!matching){searchLabel.before(searchOrigin);if(panel.open)searchHolder.append(searchLabel);}else searchHolder.hidden=true;
+    function placeSearch(){if(!searchLabel||matching)return;if(panel.open)searchHolder.append(searchLabel);else searchOrigin.after(searchLabel);}
     const workflow=root.closest('#g3-workflow-content');
     const rejectForm=workflow?.querySelector('form.g3-final-decision input[name="operation"][value="reject"]')?.closest('form');
     const rejectDisclosure=rejectForm?.closest('details');
@@ -178,7 +178,7 @@
       else if(loaded&&!failed)note.textContent='';
     }
     function go(row){
-      if(matching){const choose=row.querySelector('[data-candidate-choose]');if(choose&&!choose.hidden&&!choose.disabled){if(choose.getAttribute('aria-pressed')!=='true')choose.click();const form=[...root.querySelectorAll('[data-candidate-panel]')].find(x=>x.dataset.candidatePanel===choose.dataset.candidateChoose&&!x.hidden);(form||row).scrollIntoView({block:'center',behavior:'auto'});const field=form?.querySelector('input[type=checkbox],button[type=submit]');(field||choose).focus({preventScroll:true});return;}}
+      if(matching&&!root.closest('.v3510-detail')){const choose=row.querySelector('[data-candidate-choose]');if(choose&&!choose.hidden&&!choose.disabled){if(choose.getAttribute('aria-pressed')!=='true')choose.click();const form=[...root.querySelectorAll('[data-candidate-panel]')].find(x=>x.dataset.candidatePanel===choose.dataset.candidateChoose&&!x.hidden);(form||row).scrollIntoView({block:'center',behavior:'auto'});const field=form?.querySelector('input[type=checkbox],button[type=submit]');(field||choose).focus({preventScroll:true});return;}}
       row.scrollIntoView({block:'center',behavior:'auto'});const target=row.querySelector('a[href],button:not([disabled]):not([hidden])');if(target&&target.getClientRects().length)target.focus({preventScroll:true});else{row.tabIndex=-1;row.focus({preventScroll:true});}
     }
     function render(){
@@ -202,17 +202,15 @@
         const copy=make('div','v356-result-copy');const nameButton=button('v565-card-title',title,()=>focusRow(row));copy.append(nameButton,make('span','',meta));li.addEventListener('click',e=>{if(!e.target.closest('button,a'))focusRow(row);});
         if(matching){
           const kind=row.querySelector('.g3-match-name + .g3-small')?.textContent.trim();
-          const area=row.cells?.[2]?.querySelector('.g3-small')?.textContent.trim();
+          const area=row.querySelector('.v359-candidate-area')?.textContent.trim()||row.cells?.[2]?.querySelector('.g3-small')?.textContent.trim();
           const mode=row.querySelector('.g3-availability-mode')?.textContent.trim();
-          const slots=row.querySelector('.g3-availability-details summary span')?.textContent.trim()||row.querySelector('.g3-availability-slot')?.textContent.trim();
-          const load=row.cells?.[4]?.querySelector('span:not(.v352-mobile-label)')?.textContent.trim();
+          const slots=row.querySelector('[data-availability-summary]')?.dataset.availabilitySummary||row.querySelector('.g3-availability-details summary span')?.textContent.trim()||row.querySelector('.g3-availability-slot')?.textContent.trim();
           if(kind||area)copy.append(make('span','',[kind,area].filter(Boolean).join(' · ')));
           if(mode||slots)copy.append(make('span','v356-result-availability',[mode,slots].filter(Boolean).join(' · ')));
-          if(load&&load!=='—')copy.append(make('span','','Carico appuntamenti: '+load));
           if(recommended)copy.append(make('span','v356-recommended-label','Prima scelta'));
         }
-        const choice=row.querySelector('[data-candidate-choose]');const canChoose=matching&&choice&&!choice.hidden&&!choice.disabled;
-        li.append(icon,copy,button((canChoose?'primary-button':'secondary-button')+' v356-go',canChoose?'Scegli erogatore':'Mostra in elenco',()=>{focusRow(row,false);go(row);}));resultList.append(li);
+        const choice=row.querySelector('[data-candidate-choose]');const canChoose=matching&&!root.closest('.v3510-detail')&&choice&&!choice.hidden&&!choice.disabled;
+        li.append(icon,copy,button((canChoose?'primary-button':'secondary-button')+' v356-go',canChoose?'Scegli erogatore':matching?'Mostra candidato':'Mostra in elenco',()=>{focusRow(row,false);go(row);}));resultList.append(li);
       }
       setupMap();draw(counts);
     }

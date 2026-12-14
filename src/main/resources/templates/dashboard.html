@@ -5,64 +5,47 @@
   <div class="content dashboard-content shadcn-dashboard v35-dashboard v352-dashboard" th:classappend="${area == 'OPT'} ? 'g3-opt-page' : (${area == 'BANCO'} ? 'g3-banco-home' : '')">
     <section class="page-heading dashboard-heading"><div class="g3-heading-copy"><h1>Dashboard</h1><p>Richieste, appuntamenti e attività da gestire.</p></div><th:block th:if="${area == 'OPT'}"><div class="g3-opt-create"><a class="primary-button" data-opt-popup="new" th:href="@{/opt/requests/new}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuova richiesta</a></div></th:block></section>
     <div class="dashboard-notice" role="status" th:if="${integrationNotice != null}" th:text="${integrationNotice}"></div>
-<div class="v352-hub v352-banco" th:if="${area == 'BANCO'}">
- <section class="v352-panel v352-action-panel" aria-labelledby="banco-action-title">
-  <header class="v352-panel-header"><h2 id="banco-action-title">Da fare</h2><p>Attività che richiedono un tuo intervento.</p></header>
-  <div class="v352-action-list"><a class="v352-tile v352-action" th:classappend="${metrics[0].value != '0' and metrics[0].value != 'Non disponibile'} ? 'v352-pending' : ''" th:href="@{/banco/requests(g3Status='DA_VALUTARE')}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l2 10v6H2v-6L4 4Z M2 14h6l2 3h4l2-3h6"/></svg></span><span class="v352-copy"><span class="v352-label">Richieste da valutare</span><small>Apri le richieste</small></span>
-  <strong class="v352-value" th:classappend="${metrics[0].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${metrics[0].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a><a class="v352-tile v352-action" th:classappend="${metrics[4].value != '0' and metrics[4].value != 'Non disponibile'} ? 'v352-pending' : ''" th:href="@{/banco/appointments}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></span><span class="v352-copy"><span class="v352-label">Appuntamenti da pubblicare</span><small>Pubblica i dettagli alla OPT</small></span>
-  <strong class="v352-value" th:classappend="${metrics[4].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${metrics[4].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a></div>
- </section>
- <section class="v352-panel v352-summary-panel" aria-labelledby="banco-summary-title">
-  <header class="v352-panel-header"><h2 id="banco-summary-title">Monitoraggio</h2><p>Riepiloghi e attività in corso.</p></header>
-  <div class="v352-summary-grid"><a class="v352-tile v352-summary" th:href="@{/banco/requests(g3Status='IN_ELABORAZIONE')}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="v352-copy"><span class="v352-label">In elaborazione</span><small>Richieste in corso</small></span>
-  <strong class="v352-value" th:classappend="${metrics[1].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${metrics[1].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a><a class="v352-tile v352-summary" th:href="@{/banco/requests}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="v352-copy"><span class="v352-label">Proposte in attesa</span><small>Risposta dell’erogatore</small></span>
-  <strong class="v352-value" th:classappend="${metrics[2].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${metrics[2].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a><a class="v352-tile v352-summary" th:href="@{/banco/appointments}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span class="v352-copy"><span class="v352-label">Appuntamenti da confermare</span><small>Conferma dell’erogatore</small></span>
-  <strong class="v352-value" th:classappend="${metrics[3].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${metrics[3].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a><a class="v352-tile v352-summary" th:href="@{/banco/reports}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8M8 17h8"/></svg></span><span class="v352-copy"><span class="v352-label" th:text="${metrics[5].label}">Schede ricevute</span><small>Rendicontazione del trimestre</small></span>
-  <strong class="v352-value" th:classappend="${metrics[5].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${metrics[5].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a></div>
- </section>
+<th:block th:if="${area == 'BANCO'}">
+<link rel="stylesheet" th:href="@{/css/picus-dashboard-v3517.css}">
+<script defer th:src="@{/js/picus-dashboard-v3517.js}"></script>
+<div class="v3517-home" data-v3517-home>
+  <div class="v3517-top">
+    <section class="v3517-panel" aria-labelledby="banco-action-title">
+      <header class="v3517-head"><div><h2 id="banco-action-title">Da fare</h2><p>Richieste che richiedono un intervento del Banco.</p></div></header>
+      <div class="v3517-body" data-task-content aria-busy="true"><p class="v3517-message" role="status">Caricamento delle attività…</p></div>
+      <footer class="v3517-footer"><a data-requests-source th:href="@{/banco/requests}">Tutte le richieste <span aria-hidden="true">→</span></a></footer>
+    </section>
+    <section class="v3517-panel" aria-labelledby="banco-upcoming-title">
+      <header class="v3517-head"><div><h2 id="banco-upcoming-title">Prossimi appuntamenti</h2><p>Agenda da oggi in avanti, in ordine di data.</p></div></header>
+      <div class="v3517-body" data-upcoming-content aria-busy="true"><p class="v3517-message" role="status">Caricamento degli appuntamenti…</p></div>
+      <footer class="v3517-footer"><a data-appointments-source th:href="@{/banco/appointments(vista='list')}">Tutti gli appuntamenti <span aria-hidden="true">→</span></a></footer>
+    </section>
+  </div>
+  <section class="v3517-monitor" aria-labelledby="banco-summary-title">
+    <h2 id="banco-summary-title">Monitoraggio</h2>
+    <div class="v3517-metrics">
+      <a class="v3517-metric" th:href="@{/banco/requests(g3Status='IN_ELABORAZIONE')}"><strong data-metric="requests" th:attr="data-zero=${metrics[1].value == '0'}" th:text="${metrics[1].value}">0</strong><span>In elaborazione</span><small>Richieste in corso</small><span class="v3517-metric-arrow" aria-hidden="true">›</span></a>
+      <div class="v3517-metric"><strong th:attr="data-zero=${metrics[2].value == '0'}" th:text="${metrics[2].value}">0</strong><span>Proposte in attesa</span><small>Risposta dell’erogatore</small></div>
+      <a class="v3517-metric" th:href="@{/banco/appointments(vista='list',stato='PENDING_CONFIRMATION')}"><strong data-metric="confirm" th:attr="data-zero=${metrics[3].value == '0'}" th:text="${metrics[3].value}">0</strong><span>Appuntamenti da confermare</span><small>Conferma dell’erogatore</small><span class="v3517-metric-arrow" aria-hidden="true">›</span></a>
+      <a class="v3517-metric" th:href="@{/banco/reports(receiptState='RECEIVED')}"><strong th:attr="data-zero=${metrics[5].value == '0'}" th:text="${metrics[5].value}">0</strong><span th:text="${metrics[5].label}">Schede ricevute</span><small>Rendicontazione del trimestre</small><span class="v3517-metric-arrow" aria-hidden="true">›</span></a>
+    </div>
+  </section>
+  <section class="v3517-panel" aria-labelledby="banco-recent-title">
+    <header class="v3517-head"><div><h2 id="banco-recent-title">Richieste recenti</h2><p>Ultime richieste ricevute e relativo passo operativo.</p></div></header>
+    <div class="v3517-body" data-recent-content aria-busy="true"><p class="v3517-message" role="status">Caricamento delle richieste…</p></div>
+    <footer class="v3517-footer"><a th:href="@{/banco/requests}">Tutte le richieste <span aria-hidden="true">→</span></a></footer>
+  </section>
+  <noscript><p class="v3517-message">Attiva JavaScript per consultare le attività aggiornate in dashboard. Gli elenchi Richieste e Appuntamenti restano disponibili.</p></noscript>
 </div>
-<div class="v352-hub v352-opt" th:if="${area == 'OPT'}">
- <section class="v352-panel v352-action-panel" aria-labelledby="opt-action-title">
-  <header class="v352-panel-header"><h2 id="opt-action-title">Da fare</h2><p>Attività che richiedono un tuo intervento.</p></header>
-  <div class="v352-action-list"><a class="v352-tile v352-action" th:classappend="${metrics[2].value != '0' and metrics[2].value != 'Non disponibile'} ? 'v352-pending' : ''" th:href="@{/opt/proposals}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16l2 10v6H2v-6L4 4Z M2 14h6l2 3h4l2-3h6"/></svg></span><span class="v352-copy"><span class="v352-label">Proposte da gestire</span><small>Rispondi alle proposte ricevute</small></span>
-  <strong class="v352-value" th:classappend="${metrics[2].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${metrics[2].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a><a class="v352-tile v352-action" th:classappend="${metrics[4].value != '0' and metrics[4].value != 'Non disponibile'} ? 'v352-pending' : ''" th:href="@{/opt/appointments}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span class="v352-copy"><span class="v352-label">Appuntamenti da confermare</span><small>Verifica i dettagli ricevuti</small></span>
-  <strong class="v352-value" th:classappend="${metrics[4].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${metrics[4].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a></div>
- </section>
- <section class="v352-panel v352-summary-panel" aria-labelledby="opt-summary-title">
-  <header class="v352-panel-header"><h2 id="opt-summary-title">Monitoraggio</h2><p>Riepiloghi e attività in corso.</p></header>
-  <div class="v352-summary-grid"><a class="v352-tile v352-summary" th:href="@{/opt/requests}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="v352-copy"><span class="v352-label">Le mie richieste</span><small>Tutte le richieste</small></span>
-  <strong class="v352-value" th:classappend="${optOverview[0].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${optOverview[0].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a><a class="v352-tile v352-summary" th:href="@{/opt/requests(g3Status='programmazione')}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="v352-copy"><span class="v352-label">In programmazione</span><small>Richieste in corso</small></span>
-  <strong class="v352-value" th:classappend="${optOverview[1].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${optOverview[1].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a><a class="v352-tile v352-summary" th:href="@{/opt/requests(g3Status='COMPLETATA')}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="v352-copy"><span class="v352-label">Completate</span><small>Richieste concluse</small></span>
-  <strong class="v352-value" th:classappend="${optOverview[2].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${optOverview[2].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a><a class="v352-tile v352-summary" th:href="@{/opt/appointments}">
-  <span class="v352-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span class="v352-copy"><span class="v352-label">Appuntamenti attivi</span><small>Consulta l’agenda</small></span>
-  <strong class="v352-value" th:classappend="${optOverview[3].value == 'Non disponibile'} ? 'v352-unavailable' : ''" th:text="${optOverview[3].value}">0</strong><svg class="v352-arrow" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>
-</a></div>
- </section>
-</div>
-    <h2 class="v35-dashboard-section">Attività recenti</h2>
-    <div class="g3-dashboard-activity"><section class="dashboard-panel g3-dashboard-list-panel" aria-labelledby="recent-title"><h2 id="recent-title" th:text="${area == 'OPT' ? 'Richieste recenti' : recentTitle}">Richieste recenti</h2><p class="dashboard-empty" th:if="${#lists.isEmpty(recent)}">Nessun elemento da visualizzare.</p><ul class="dashboard-list" th:unless="${#lists.isEmpty(recent)}"><li th:each="row : ${recent}">
+</th:block>
+<th:block th:if="${area == 'OPT'}"><link rel="stylesheet" th:href="@{/css/picus-dashboard-v3517.css}"><div class="v3517-home" data-opt-home>
+<div class="v3517-top"><section class="v3517-panel"><header class="v3517-head"><span class="v3519b-role">Come erogatrice</span><h2>Da fare</h2><p>Attività che richiedono il tuo intervento.</p></header><ul class="v3517-rows"><li th:unless="${metrics[2].value == '0'}"><a class="v3517-row" th:attr="data-zero=${metrics[2].value == '0'}" th:href="@{/opt/proposals(filter='PENDING')}"><span class="v3517-copy"><strong class="v3517-action-label">Rispondi alle proposte</strong><small>Proposte da gestire</small></span><strong class="v3517-task-number" th:text="${metrics[2].value}">0</strong><span class="v3519c-task-arrow" aria-hidden="true">›</span></a></li><li th:unless="${metrics[4].value == '0'}"><a class="v3517-row" th:attr="data-zero=${metrics[4].value == '0'}" th:href="@{/opt/appointments(role='assigned',status='PENDING_CONFIRMATION')}"><span class="v3517-copy"><strong class="v3517-action-label">Conferma appuntamenti</strong><small>Dettagli da confermare</small></span><strong class="v3517-task-number" th:text="${metrics[4].value}">0</strong><span class="v3519c-task-arrow" aria-hidden="true">›</span></a></li></ul><p class="v3517-message" th:if="${metrics[2].value == '0' and metrics[4].value == '0'}">Nessuna attività da svolgere.</p></section>
+<section class="v3517-panel"><header class="v3517-head"><span class="v3519b-role">Come richiedente ed erogatrice</span><h2>Prossimi appuntamenti</h2><p>Da oggi in ordine di data.</p></header><div class="v3517-body" data-opt-upcoming aria-busy="true"><p class="v3517-message" role="status">Caricamento degli appuntamenti…</p></div><footer class="v3517-footer v3519b-agenda-footer"><span><strong th:text="${optOverview[3].value}">0</strong> appuntamenti attivi complessivi</span><a data-opt-appointments-source th:href="@{/opt/appointments}">Tutti gli appuntamenti <span aria-hidden="true">→</span></a></footer></section></div>
+<section class="v3517-monitor"><h2>Come richiedente</h2><div class="v3517-metrics"><a class="v3517-metric" th:href="@{/opt/requests}"><strong data-opt-monitor="all" th:text="${optOverview[0].value}">0</strong><span>Le mie richieste</span></a><a class="v3517-metric" th:href="@{/opt/requests(g3Status='programmazione')}"><strong data-opt-monitor="active" th:text="${optOverview[1].value}">0</strong><span>In corso</span><small>In valutazione o elaborazione</small></a><a class="v3517-metric" th:href="@{/opt/requests(g3Status='COMPLETATA')}"><strong data-opt-monitor="complete" th:text="${optOverview[2].value}">0</strong><span>Completate</span></a><a class="v3517-metric" th:href="@{/opt/requests(g3Status='closed')}"><strong data-opt-monitor="closed">—</strong><span>Chiuse senza prestazione</span><small>Annullate o rifiutate</small></a></div></section>
+<section class="v3517-panel"><header class="v3517-head"><h2>Richieste recenti</h2></header><div class="v3517-body" data-opt-recent aria-busy="true"><p class="v3517-message" role="status">Caricamento delle richieste…</p></div><footer class="v3517-footer"><a data-opt-requests-source th:href="@{/opt/requests}">Tutte le richieste <span aria-hidden="true">→</span></a></footer></section>
+<noscript><p class="v3517-message">Attiva JavaScript per consultare i prossimi appuntamenti e le richieste recenti. Gli elenchi restano disponibili.</p></noscript></div></th:block>
+    <h2 class="v35-dashboard-section" th:if="${area == 'OPERATORE'}">Attività recenti</h2>
+    <div class="g3-dashboard-activity" th:if="${area == 'OPERATORE'}"><section class="dashboard-panel g3-dashboard-list-panel" aria-labelledby="recent-title"><h2 id="recent-title" th:text="${area == 'OPT' ? 'Richieste recenti' : recentTitle}">Richieste recenti</h2><p class="dashboard-empty" th:if="${#lists.isEmpty(recent)}">Nessun elemento da visualizzare.</p><ul class="dashboard-list" th:unless="${#lists.isEmpty(recent)}"><li th:each="row : ${recent}">
       <a class="g3-recent-link" th:if="${area == 'OPT' and row.href != null}" th:href="@{${row.href}}" data-opt-popup="detail" th:attr="aria-label=|Apri dettaglio ${row.title}|">
         <div class="dashboard-row-text"><strong th:text="${row.title}">Titolo</strong><small th:text="${row.date}">Data</small></div>
         <span class="dashboard-status" th:attr="data-badge-label=${row.status}" th:text="${row.status}">Stato</span>

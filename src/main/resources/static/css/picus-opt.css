@@ -141,3 +141,7 @@ body.picus-app .main .content.g3-opt-inbox .g3-proposal-card > a.g3-proposal-lin
 .picus-app .g3-opt-new-form.g3-request-review .g3-opt-form-actions{flex-wrap:wrap;align-items:center;gap:8px}
 .picus-app .g3-request-review .g3-review-next:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:480px){.picus-app .g3-review-values>div{grid-template-columns:minmax(0,1fr);gap:4px}.picus-app .g3-request-review-steps li{padding:8px 4px;gap:5px;font-size:12px}.picus-app .g3-opt-new-form.g3-request-review .g3-opt-form-actions>*{min-height:44px;max-width:100%;white-space:normal}}
+
+/* Single-step creation: the sole editable field stays in the original form. */
+.picus-app .g3-opt-modal[data-kind=new] .g3-dialog-header h2,.picus-app .g3-opt-page .page-heading h1{color:#064e3b}
+.picus-app .g3-opt-new-form .g3-opt-fields label[hidden],.picus-app .g3-opt-new-form .g3-request-review-summary[hidden]{display:none!important}

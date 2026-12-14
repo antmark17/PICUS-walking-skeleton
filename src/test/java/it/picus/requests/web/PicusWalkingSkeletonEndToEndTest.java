@@ -80,31 +80,43 @@ class PicusWalkingSkeletonEndToEndTest {
         mvc.perform(get(OPT_DETAIL_PREFIX + id).session(optA))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Sostegno psicologico")))
-                .andExpect(content().string(containsString("In programmazione")));
+                .andExpect(content().string(containsString("In attesa del Banco")));
 
         // Banco: vede la richiesta e ne avvia davvero l'elaborazione.
         MockHttpSession banco = login("banco", "/banco/dashboard");
         mvc.perform(get("/banco/requests").session(banco))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(id.toString())));
-        // V13.1: verify the rendered metadata, badge and end of both dashboard pages.
+        // V35: the dashboards load the recent lists from the authorized SSR pages.
         String shortId = id.toString().substring(0, 8) + "…" + id.toString().substring(32);
         mvc.perform(get("/opt/dashboard").session(optA))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(shortId + " · OPT A · ")))
-                .andExpect(content().string(containsString("data-badge-label=\"In programmazione\"")))
+                .andExpect(content().string(containsString("Richieste recenti")))
+                .andExpect(content().string(containsString("data-opt-requests-source href=\"/opt/requests\"")))
+                .andExpect(content().string(containsString("data-opt-appointments-source href=\"/opt/appointments\"")))
                 .andExpect(content().string(containsString("Tutte le richieste")))
                 .andExpect(content().string(containsString("id=\"g3-opt-modal\"")));
-        // Both views use the same dialog and GET the same server-rendered workflow.
+        mvc.perform(get("/opt/requests").session(optA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-id=\"" + id + "\" data-status=\"DA_VALUTARE\"")))
+                .andExpect(content().string(containsString(shortId)))
+                .andExpect(content().string(containsString("data-opt-state=\"DA_VALUTARE\">In attesa del Banco")))
+                .andExpect(content().string(containsString("href=\"/opt/requests/" + id + "\"")));
+        // Banco dashboard uses the same operational approach.
         mvc.perform(get("/banco/dashboard").session(banco))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(shortId + " · OPT A · ")))
                 .andExpect(content().string(containsString("Richieste recenti")))
-                .andExpect(content().string(containsString("data-badge-label=\"Da valutare\"")))
+                .andExpect(content().string(containsString("Prossimi appuntamenti")))
+                .andExpect(content().string(containsString("data-task-content")))
+                .andExpect(content().string(containsString("data-requests-source")))
+                .andExpect(content().string(containsString("data-appointments-source")))
                 .andExpect(content().string(containsString("Tutte le richieste")))
-                .andExpect(content().string(containsString("href=\"/banco/catalog\"")))
-                .andExpect(content().string(containsString("id=\"g3-request-modal\"")))
-                .andExpect(content().string(containsString("data-workflow-url=\"/banco/requests/" + id + "/workflow\"")));
+                .andExpect(content().string(containsString("href=\"/banco/catalog\"")));
+        mvc.perform(get("/banco/requests").session(banco))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-actor=\"BANCO\"")))
+                .andExpect(content().string(containsString("Avvia elaborazione")))
+                .andExpect(content().string(containsString("href=\"/banco/requests/" + id + "/workflow\"")));
         mvc.perform(get("/banco/requests/{id}/workflow", id).session(banco))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-modal-title=")))
@@ -130,7 +142,12 @@ class PicusWalkingSkeletonEndToEndTest {
                 .andExpect(content().string(containsString("In elaborazione")));
         mvc.perform(get(OPT_DETAIL_PREFIX + id).session(optA))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("In programmazione")));
+                .andExpect(content().string(containsString("id=\"opt-history\"")))
+                .andExpect(content().string(containsString("Elaborazione avviata")));
+        mvc.perform(get("/opt/requests").session(optA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-id=\"" + id + "\" data-status=\"IN_ELABORAZIONE\"")))
+                .andExpect(content().string(containsString("data-opt-state=\"IN_ELABORAZIONE\">In elaborazione")));
 
         // QS-SEC-01: OPT B non deve vedere ne' aprire la richiesta di OPT A.
         MockHttpSession optB = login("opt_b", "/opt/dashboard");

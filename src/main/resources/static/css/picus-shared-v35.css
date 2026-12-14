@@ -191,3 +191,9 @@ body.picus-app :is(.dashboard-status, .status-pill) {
   body.picus-app .sidebar .nav-item,
   body.picus-app :is(.main, dialog) :is(.primary-button, .secondary-button, .action-detail, .reset-filter, .banco-inline-start, .g3-destructive-button) { transition: none; }
 }
+
+/* Shared operational semantic colors (V35.11). */
+.picus-app {--action:#b45309;--action-soft:#fff7ed;--action-text:#92400e;--action-border:#f3d9bd;--action-neutral:#52605b;--action-danger:#991b1b;}
+
+/* V35.20b title hierarchy: one PICUS title color for pages and dialogs. */
+.picus-app :is(dialog.g3-modal,dialog.g3-signal-dialog,dialog.v3510-action-dialog) > header h2{color:#064e3b}

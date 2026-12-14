@@ -136,8 +136,8 @@ body.picus-app .main .content.v352-dashboard.g3-banco-home {
  --home-green:#065f46;
  --home-green-deep:#064e3b;
  --home-green-soft:#ecfdf5;
- --home-orange:#9a3412;
- --home-orange-soft:#fff7ed;
+ --home-orange:var(--action-text,#92400e);
+ --home-orange-soft:var(--action-soft,#fff7ed);
  --home-ink:#142d26;
  --home-muted:#52635d;
  --home-line:#dce5df;
