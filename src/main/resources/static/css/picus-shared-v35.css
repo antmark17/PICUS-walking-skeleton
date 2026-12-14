@@ -1,0 +1,199 @@
+/* V35.8.3 — shared chrome and primitives on the V35.8.1b foundation.
+   Keep page composition, warm surfaces and all existing semantic colour maps.
+   No selectors for wizard steps, calendar events or map controls. */
+body.picus-app {
+  --shared-header-height: 64px;
+  --shared-control-height: 36px;
+  --shared-compact-height: 32px;
+  --shared-control-radius: 6px;
+  --shared-label-size: 13px;
+  --shared-divider: var(--sidebar-border);
+  --ui-control-radius: var(--shared-control-radius);
+}
+
+/* Logo, role context and navigation retain the established green selection. */
+body.picus-app .app-shell .sidebar-inner { gap: 12px; }
+body.picus-app .app-shell .sidebar .sidebar-brand {
+  box-sizing: border-box;
+  height: var(--shared-header-height);
+  min-height: var(--shared-header-height);
+  flex: 0 0 var(--shared-header-height);
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom-color: var(--shared-divider);
+}
+body.picus-app .sidebar .sidebar-brand .picus-mark-identity {
+  width: 42px;
+  height: 42px;
+}
+body.picus-app .sidebar .sidebar-brand .brand-copy strong {
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 650;
+  letter-spacing: -.025em;
+}
+body.picus-app .sidebar .sidebar-section {
+  margin: 0;
+  padding: 4px 10px 10px;
+  color: var(--brand-green-ink);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+body.picus-app .sidebar .sidebar-group {
+  margin: 0;
+  padding: 0 10px 5px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 550;
+  letter-spacing: .025em;
+}
+body.picus-app .sidebar .sidebar-group-separated {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--shared-divider);
+}
+body.picus-app .sidebar .sidebar-nav { gap: 4px; }
+body.picus-app .sidebar .nav-item {
+  position: relative;
+  min-height: 40px;
+  padding: 9px 10px;
+  gap: 10px;
+  border-radius: var(--shared-control-radius);
+  font-size: var(--shared-label-size);
+  line-height: 20px;
+  font-weight: 500;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+body.picus-app .sidebar .nav-item.active { font-weight: 600; }
+body.picus-app .sidebar .nav-item svg {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+body.picus-app .sidebar .nav-label { min-width: 0; }
+body.picus-app .sidebar .sidebar-footer {
+  border-top-color: var(--shared-divider);
+  padding-top: 12px;
+  gap: 8px;
+}
+body.picus-app .sidebar .sidebar-account { padding: 8px 10px; gap: 10px; }
+body.picus-app .sidebar-account .brand-copy strong {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+body.picus-app .sidebar-account .brand-copy small { font-size: 12px; line-height: 18px; }
+body.picus-app .nav-item .g3-opt-nav-count {
+  min-width: 22px;
+  padding: 1px 5px;
+  line-height: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Header aligns with the logo row and the existing 24px page gutter. */
+body.picus-app .app-shell .topbar {
+  height: var(--shared-header-height);
+  min-height: var(--shared-header-height);
+  padding: 8px 24px;
+  gap: 12px;
+}
+body.picus-app .topbar .icon-button {
+  width: var(--shared-control-height);
+  min-width: var(--shared-control-height);
+  height: var(--shared-control-height);
+  min-height: var(--shared-control-height);
+  border-radius: var(--shared-control-radius);
+}
+body.picus-app .topbar .header-divider { height: 20px; margin: 0; }
+body.picus-app .topbar .header-breadcrumb {
+  min-width: 0;
+  gap: 10px;
+  font-size: var(--shared-label-size);
+  line-height: 20px;
+}
+body.picus-app .header-breadcrumb a { flex-shrink: 0; text-underline-offset: 4px; }
+body.picus-app .header-breadcrumb svg { flex: 0 0 14px; width: 14px; height: 14px; }
+body.picus-app .header-breadcrumb [aria-current="page"] { min-width: 0; font-weight: 600; }
+
+/* One control family; existing colours and stateful/destructive variants win. */
+body.picus-app :is(.main, dialog) :is(.primary-button, .secondary-button, .action-detail, .reset-filter, .banco-inline-start, .g3-destructive-button) {
+  min-height: var(--shared-control-height);
+  height: auto;
+  padding: 7px 12px;
+  gap: 6px;
+  border-radius: var(--shared-control-radius);
+  font: 500 var(--shared-label-size)/20px var(--font);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+body.picus-app :is(.main, dialog) :is(.primary-button, .secondary-button, .action-detail, .banco-inline-start):is(.g3-small, .metric-link, .action-detail, .banco-inline-start) {
+  min-height: var(--shared-compact-height);
+  padding: 5px 10px;
+  line-height: 20px;
+}
+body.picus-app :is(.main, dialog) .g3-dialog-close {
+  width: var(--shared-compact-height);
+  height: var(--shared-compact-height);
+  min-height: var(--shared-compact-height);
+  border-radius: var(--shared-control-radius);
+}
+body.picus-app :is(.main, dialog) :is(.primary-button, .secondary-button, .action-detail, .reset-filter, .g3-dialog-close):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+body.picus-app :is(.main, dialog) :is(.primary-button, .secondary-button, .action-detail, .reset-filter):focus-visible:active { translate: none; }
+
+/* Geometry only: no replacement of data-badge / data-actor colour semantics. */
+body.picus-app :is(.dashboard-status, .status-pill) {
+  border-radius: 5px !important;
+  min-height: 24px !important;
+  padding: 3px 8px !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+  font-weight: 550 !important;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 768px) {
+  body.picus-app .app-shell.is-collapsed .sidebar { width: 64px; flex-basis: 64px; }
+  body.picus-app .app-shell.is-collapsed .sidebar .sidebar-brand { padding-inline: 8px; margin-inline: -8px; justify-content: center; }
+  body.picus-app .app-shell.is-collapsed .sidebar :is(.sidebar-section, .sidebar-group) { display: none; }
+  body.picus-app .app-shell.is-collapsed .sidebar .nav-item { width: 40px; min-height: 40px; padding: 10px; gap: 0; }
+  body.picus-app .app-shell.is-collapsed .sidebar .g3-opt-nav-count {
+    position: absolute;
+    top: 0;
+    right: -2px;
+    min-width: 16px;
+    padding: 0 3px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+  body.picus-app .app-shell.is-collapsed .sidebar .sidebar-account { padding-inline: 0; }
+}
+@media (max-width: 767px) {
+  body.picus-app { --shared-header-height: 56px; }
+  body.picus-app .app-shell .topbar { padding-inline: 12px; gap: 8px; }
+  body.picus-app .topbar .icon-button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+  body.picus-app .sidebar .nav-item { min-height: 44px; }
+  body.picus-app :is(.main, dialog) :is(.primary-button, .secondary-button, .action-detail, .reset-filter, .banco-inline-start, .g3-destructive-button) {
+    min-height: 44px;
+    height: auto;
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.picus-app .sidebar .nav-item,
+  body.picus-app :is(.main, dialog) :is(.primary-button, .secondary-button, .action-detail, .reset-filter, .banco-inline-start, .g3-destructive-button) { transition: none; }
+}
+
+/* Shared operational semantic colors (V35.11). */
+.picus-app {--action:#b45309;--action-soft:#fff7ed;--action-text:#92400e;--action-border:#f3d9bd;--action-neutral:#52605b;--action-danger:#991b1b;}
+
+/* V35.20b title hierarchy: one PICUS title color for pages and dialogs. */
+.picus-app :is(dialog.g3-modal,dialog.g3-signal-dialog,dialog.v3510-action-dialog) > header h2{color:#064e3b}

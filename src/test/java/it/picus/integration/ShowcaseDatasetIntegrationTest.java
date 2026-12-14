@@ -110,7 +110,7 @@ class ShowcaseDatasetIntegrationTest {
             var detail = mvc.perform(get("/banco/requests/{id}/workflow", row.id()).session(session))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("id=\"g3-workflow-content\"")))
-                    .andExpect(content().string(containsString("g3-operational-status")))
+                    .andExpect(content().string(containsString("v359-task-title")))
                     .andReturn();
             var detailModel = detail.getModelAndView();
             assertNotNull(detailModel);

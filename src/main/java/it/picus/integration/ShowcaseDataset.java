@@ -6,6 +6,7 @@ import it.picus.territory.api.TerritoryUseCases;
 import it.picus.territory.application.DemoTerritorySeed;
 import it.picus.matching.api.*;
 import it.picus.operators.api.DemoOperatorIds;
+import it.picus.organizations.api.DemoOrganizationIds;
 import it.picus.providers.api.*;
 import it.picus.requests.api.*;
 import it.picus.reporting.api.*;
@@ -29,14 +30,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("integrated-demo & showcase")
 @Order(Integer.MAX_VALUE)
 public class ShowcaseDataset implements ApplicationRunner {
-    private static final String DB = "jdbc:h2:file:./picus-showcase-v32;DB_CLOSE_ON_EXIT=FALSE";
+    private static final String DB = "jdbc:h2:file:./.local-data/v36/picus-demo;DB_CLOSE_ON_EXIT=FALSE";
     private static final String TEST_DB = "jdbc:h2:mem:picus-showcase-test;DB_CLOSE_DELAY=-1";
+    private static final String OPERATOR_TEST_DB = "jdbc:h2:mem:picus-showcase-operator-test;DB_CLOSE_DELAY=-1";
     private static final String A = DemoTerritorySeed.CENTRE, B = DemoTerritorySeed.NEIGHBOR;
     private static final UUID PSY = DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT;
     private static final UUID SCHOOL = DemoCatalogSeed.SCHOOL_SUPPORT;
     private static final UUID GUIDE = DemoCatalogSeed.SERVICE_GUIDANCE;
     private static final List<WeeklyAvailability> HOURS = Arrays.stream(DayOfWeek.values())
             .map(d -> new WeeklyAvailability(d, LocalTime.of(9, 0), LocalTime.of(17, 0))).toList();
+    // Explicit, one-shot opt-in for the dedicated local demo database. Default tests unchanged.
+    @Value("${picus.showcase.operator.scenarios:false}")
+    private boolean operatorScenarios;
     private final String url;
     private final UserDetailsService users;
     private final DemoCatalogSeed baseCatalog;
@@ -67,11 +72,12 @@ public class ShowcaseDataset implements ApplicationRunner {
 
     @Override @Transactional
     public void run(ApplicationArguments args) {
-        if (!DB.equals(url) && !TEST_DB.equals(url)) throw new IllegalStateException("Showcase: usare esclusivamente il database dedicato picus-showcase-v32");
+        if (!DB.equals(url) && !TEST_DB.equals(url) && !OPERATOR_TEST_DB.equals(url)) throw new IllegalStateException("Showcase: usare esclusivamente il database dedicato V36 .local-data/v36/picus-demo");
         var previous = SecurityContextHolder.getContext();
         try {
             as("banco");
             if (!requests.listForBanco().isEmpty()) {
+                if (operatorScenarios && (DB.equals(url) || OPERATOR_TEST_DB.equals(url))) enrichOperatorScenarios();
                 LoggerFactory.getLogger(getClass()).info("SHOWCASE: database gia popolato; nessun dato sovrascritto");
                 return;
             }
@@ -135,10 +141,110 @@ public class ShowcaseDataset implements ApplicationRunner {
             report("operator_external", today, GUIDE, "submitted");
             report("operator_internal", lastQuarter, PSY, "verified");
             report("operator_external", lastQuarter, GUIDE, "correction");
+            if (operatorScenarios && (DB.equals(url) || OPERATOR_TEST_DB.equals(url))) enrichOperatorScenarios();
             as("banco");
             LoggerFactory.getLogger(getClass()).info("SHOWCASE READY: {} requests, {} appointments, {} OPT offers, {} professional/remote offers",
                     requests.listForBanco().size(), appointments.listForBanco().size(), optOffers.listForBanco().size(), proOffers.listForBanco().size());
         } finally { SecurityContextHolder.setContext(previous); }
+    }
+    /** Adds missing synthetic cases through the real application contracts. No updates to existing records. */
+    private void enrichOperatorScenarios() {
+        as("banco");
+        var activeMeasures = catalog.listActiveMeasures().stream().map(MeasureView::id).toList();
+        var eligible = proOffers.listForBanco().stream().filter(ProfessionalOfferView::eligible)
+                .filter(o -> activeMeasures.contains(o.measureId())).toList();
+        String optA = territory.getForBanco(DemoOrganizationIds.OPT_A).map(v -> v.municipalityCode()).orElse("");
+        String optB = territory.getForBanco(DemoOrganizationIds.OPT_B).map(v -> v.municipalityCode()).orElse("");
+        int added = 0;
+        for (String user : List.of("operator_internal", "operator_external")) {
+            UUID operator = user.equals("operator_internal") ? DemoOperatorIds.INTERNAL : DemoOperatorIds.EXTERNAL;
+            var offers = eligible.stream().filter(o -> o.operatorId().equals(operator))
+                    .filter(o -> o.kind() == ProviderKind.PICUS_REMOTE || o.municipalityCode()
+                            .filter(town -> town.equals(optA) || town.equals(optB)).isPresent())
+                    .sorted(Comparator.comparing(o -> o.kind() == ProviderKind.PICUS_REMOTE ? 0 : 1)).toList();
+            if (offers.isEmpty()) {
+                LoggerFactory.getLogger(getClass()).warn("SHOWCASE OPERATORE: nessuna offerta demo approvata candidabile per {}", user);
+                continue;
+            }
+            as(user);
+            var existing = proposals.listIncoming();
+            long pending = existing.stream().filter(p -> p.status() == ProposalStatus.PENDING).count();
+            for (long i = pending; i < 2; i++) {
+                var offer = offers.get((int) i % offers.size());
+                createOperatorDemoProposal(offer, optA, optB, (int) i);
+                added++;
+            }
+            if (existing.stream().noneMatch(p -> p.status() == ProposalStatus.DECLINED)) {
+                var p = createOperatorDemoProposal(offers.getFirst(), optA, optB, 0);
+                as(user); proposals.decline(p.id(), p.version(), ProposalReason.SCHEDULE_NOT_COMPATIBLE);
+                added++;
+            }
+            if (existing.stream().noneMatch(p -> p.status() == ProposalStatus.WITHDRAWN)) {
+                var p = createOperatorDemoProposal(offers.getFirst(), optA, optB, 1);
+                as("banco"); proposals.withdraw(p.id(), p.version(), ProposalReason.BANCO_REASSESSMENT);
+                added++;
+            }
+            as(user);
+            var assigned = appointments.listAssigned();
+            if (assigned.stream().noneMatch(a -> a.status() == AppointmentStatus.PENDING_CONFIRMATION)) {
+                if (createOperatorDemoAppointment(user, offers, optA, optB, false)) added++;
+            }
+            if (assigned.stream().noneMatch(a -> a.status() == AppointmentStatus.CANCELLED)) {
+                if (createOperatorDemoAppointment(user, offers, optA, optB, true)) added++;
+            }
+            // Do not change any existing quarterly report; the original showcase already supplies report cases.
+        }
+        as("banco");
+        LoggerFactory.getLogger(getClass()).info("SHOWCASE OPERATORE: {} nuovi scenari; nessun record preesistente modificato", added);
+    }
+    private ProposalView createOperatorDemoProposal(ProfessionalOfferView offer, String optA, String optB, int variant) {
+        String requester = offer.kind() == ProviderKind.PICUS_REMOTE
+                ? (variant % 2 == 0 ? "opt_a" : "opt_b")
+                : (offer.municipalityCode().orElse("").equals(optA) ? "opt_a" : "opt_b");
+        UUID id = processing(requester, offer.measureId());
+        var result = matching.findCandidates(id);
+        var ordered = Stream.concat(result.candidates().stream(), result.remoteFallback().stream()).toList();
+        if (!result.complete()) throw new IllegalStateException("SHOWCASE OPERATORE: ricerca incompleta; aggiunta annullata");
+        var candidate = ordered.stream().filter(c -> c.offerId().equals(offer.id())).findFirst().orElseThrow(
+                () -> new IllegalStateException("SHOWCASE OPERATORE: offerta non candidabile; aggiunta annullata"));
+        return proposals.propose(id, new ProposeCommand(candidate.offerId(), candidate.offerVersion(), 0,
+                ordered.getFirst().offerId().equals(offer.id()) ? ProposalSelectionReason.FOLLOW_RECOMMENDATION
+                        : ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, false));
+    }
+    private boolean createOperatorDemoAppointment(String user, List<ProfessionalOfferView> offers,
+            String optA, String optB, boolean cancelled) {
+        as("banco");
+        var usedDays = appointments.listForBanco().stream().map(a -> a.details().date()).toList();
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Rome"));
+        for (var offer : offers) {
+            var availability = new DeclaredAvailability(offer.availability(), offer.unavailability());
+            for (int offset = 1; offset <= 60; offset++) {
+                LocalDate day = today.plusDays(offset);
+                if (usedDays.contains(day)) continue;
+                for (var weekly : offer.availability()) {
+                    if (weekly.day() != day.getDayOfWeek()) continue;
+                    LocalTime start = weekly.start();
+                    LocalTime end = start.plusMinutes(30);
+                    if (!end.isAfter(start) || end.isAfter(weekly.end()) || !availability.covers(day.atTime(start), day.atTime(end))) continue;
+                    DeliveryMode mode = offer.kind() == ProviderKind.PICUS_REMOTE || !offer.modes().contains(DeliveryMode.IN_PERSON)
+                            ? DeliveryMode.REMOTE : DeliveryMode.IN_PERSON;
+                    if (!offer.modes().contains(mode)) continue;
+                    var details = new AppointmentDetails(day, start, end, mode, offer.municipalityCode().orElse(null),
+                            offer.venue().orElse("Sede dimostrativa"), "Referente demo", "0000000000", "https://video.example.test/demo");
+                    var p = createOperatorDemoProposal(offer, optA, optB, 0);
+                    as(user); var assignment = proposals.accept(p.id(), p.version());
+                    as("banco"); var a = appointments.create(p.requestId(), new CreateAppointmentCommand(assignment.id(), details)).appointment();
+                    if (cancelled) {
+                        as(user); a = appointments.confirm(a.id(), a.version());
+                        as("banco"); a = appointments.publish(a.id(), a.version()).appointment();
+                        lifecycle.cancelRequest(p.requestId(), lifecycle.getForBanco(p.requestId()).expectation(), LifecycleReason.OPT_WITHDRAWAL);
+                    }
+                    return true;
+                }
+            }
+        }
+        LoggerFactory.getLogger(getClass()).warn("SHOWCASE OPERATORE: nessuna fascia demo libera per {}", user);
+        return false;
     }
     private void as(String name) {
         var user = users.loadUserByUsername(name);

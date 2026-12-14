@@ -4,27 +4,52 @@
 </head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-<div class="content g3-operator-page g3-operator-agenda">
-<div class="page-heading">
-<h1 th:text="${appointmentFocus == true ? 'Dettagli appuntamento' : 'Appuntamenti'}">Appuntamenti</h1><p>Programmazione, conferme e storico delle prestazioni assegnate.</p>
-</div>
+<link rel="stylesheet" th:href="@{/css/picus-appointments-v3515.css}">
+<link rel="stylesheet" th:href="@{/css/picus-opt-appointments-v3520.css}">
+<link rel="stylesheet" th:href="@{/css/picus-appointments-v3520b.css}">
+<script defer th:src="@{/js/picus-appointment-panel.js}"></script>
+<script defer th:src="@{/js/picus-opt-appointments-v3520.js}"></script>
+<div class="content g3-operator-page v3515-appointments v3520-opt v3521-agenda" data-v3520-opt data-operator-agenda>
+<div class="page-heading dashboard-heading"><div>
+<h1 th:text="${appointmentFocus == true ? 'Dettagli appuntamento' : 'Appuntamenti'}">Appuntamenti</h1>
+<p>Consulta gli appuntamenti assegnati e conferma i dettagli ricevuti.</p></div></div>
 <div class="g3-appointment-focus" th:if="${appointmentFocus == true}"><a class="secondary-button" th:href="@{/operator/proposals}">Torna alle proposte</a><a class="secondary-button" th:href="@{/operator/appointments}">Tutti gli appuntamenti</a></div>
 <p class="dashboard-notice g3-notice-success" role="status" th:if="${workflowSuccess != null}" th:text="${workflowSuccess}">
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
-
-<section class="dashboard-panel"><header class="g3-section-heading"><h2>Elenco appuntamenti</h2></header>
-<div class="g3-form" th:if="${unavailable != true}"><div class="g3-fields g3-period-fields"><label>Visualizza<select id="g3-operator-period"><option value="all">Tutti</option><option value="active">Attivi</option><option value="history">Storico</option></select></label><label>Stato<select id="g3-operator-status"><option value="all">Tutti gli stati</option><option value="PENDING_CONFIRMATION">Da confermare</option><option value="CONFIRMED">In attesa di pubblicazione</option><option value="PUBLISHED">Pubblicato</option><option value="PERFORMED">Prestazione verificata</option><option value="CANCELLED">Annullato</option><option value="SUPERSEDED">Riprogrammato</option></select></label></div></div>
-
-<p role="status" class="dashboard-notice" th:if="${unavailable == true}">Appuntamenti personali temporaneamente non disponibili.</p><p id="g3-operator-empty" class="g3-empty" th:if="${unavailable != true}" th:hidden="${!#lists.isEmpty(assigned)}">Nessun appuntamento assegnato.</p>
-<article class="g3-item g3-operator-item" th:each="a : ${assigned}" th:id="|appointment-${a.id()}|" th:attr="data-operator-appointment=${a.status().name()}">
+<section th:if="${unavailable != true}" class="dashboard-panel v3515-controls" data-opt-controls hidden aria-label="Vista e filtri appuntamenti">
+  <div class="v3515-toolbar-top"><div class="v3515-view" role="group" aria-label="Vista appuntamenti">
+    <button type="button" data-view="list" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista</button>
+    <button type="button" data-view="calendar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Calendario</button>
+  </div></div>
+  <div class="v3520-tabs" role="group" aria-label="Tipo di appuntamento"><button type="button" data-phase="active" aria-pressed="true">In corso <span data-count>0</span></button><button type="button" data-phase="history" aria-pressed="false">Storico <span data-count>0</span></button></div>
+  <div class="v3515-filters">
+    <label class="v3515-search"><span class="sr-only">Cerca misura, comune o codice richiesta</span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" data-search placeholder="Cerca misura, comune o codice richiesta…" autocomplete="off"></label>
+    <label class="v3515-period"><span>Stato</span><select data-native-select data-status><option value="all">Tutti gli stati</option><option value="PENDING_CONFIRMATION">Da confermare</option><option value="CONFIRMED">In attesa di pubblicazione</option><option value="PUBLISHED">Pubblicato</option><option value="PERFORMED">Prestazione verificata</option><option value="CANCELLED">Annullato</option><option value="SUPERSEDED">Riprogrammato</option></select></label>
+    <label class="v3515-period"><span>Periodo</span><select data-native-select data-period><option value="all">Tutti</option><option value="upcoming">Prossimi</option><option value="today">Oggi</option><option value="week">Questa settimana</option><option value="month">Questo mese</option><option value="past">Passati</option></select></label>
+    <button type="button" class="secondary-button" data-reset hidden>Azzera filtri</button>
+  </div>
+</section>
+<section class="v352-calendar dashboard-panel" data-v352-calendar hidden aria-label="Calendario appuntamenti"></section>
+<section class="dashboard-panel v3515-list" data-list-panel hidden aria-label="Elenco appuntamenti">
+  <div class="v3515-list-heading"><span class="v3515-muted" data-result-count aria-live="polite"></span></div>
+  <div class="v3515-table-wrap" tabindex="0" role="region" aria-label="Tabella appuntamenti, scorribile in orizzontale"><table class="v3515-table"><thead><tr><th scope="col">Data e ora</th><th scope="col">Misura</th><th scope="col">Modalità e luogo</th><th scope="col">Stato / azione</th><th scope="col"><span class="sr-only">Apri appuntamento</span></th></tr></thead><tbody data-opt-rows></tbody></table></div>
+  <p class="v3515-empty" data-empty role="status" hidden></p>
+  <div class="v3515-pagination" data-pagination hidden><span data-range></span><div><button type="button" class="secondary-button" data-prev aria-label="Pagina precedente">‹</button><span data-page aria-live="polite"></span><button type="button" class="secondary-button" data-next aria-label="Pagina successiva">›</button></div></div>
+</section>
+<th:block th:replace="~{fragments/appointment-panel :: panel}"/>
+<p role="status" class="dashboard-notice" th:if="${unavailable == true}">Appuntamenti personali temporaneamente non disponibili.</p>
+<section class="dashboard-panel" data-opt-appointment-group="assigned" th:if="${unavailable != true}">
+<h2>Appuntamenti assegnati</h2>
+<p id="g3-operator-empty" class="g3-empty" th:hidden="${!#lists.isEmpty(assigned)}">Nessun appuntamento assegnato.</p>
+<article class="g3-opt-appointment" th:each="a : ${assigned}" th:id="|appointment-${a.id()}|" th:attr="data-opt-appointment=${a.status().name()},data-operator-appointment=${a.status().name()},data-v352-date=${a.details().date()},data-v352-time=${a.details().startTime()},data-end=${a.details().endTime()},data-appointment-id=${a.id()},data-request-id=${a.requestId()},data-mode=${a.details().mode().name()},data-town=${picusUi.municipality(a.municipalityName().orElse(''))},data-venue=${a.details().mode().name() == 'IN_PERSON' ? a.details().venue() : null},data-contact=${a.details().mode().name() == 'IN_PERSON' ? a.details().contactName() : null},data-phone=${a.details().mode().name() == 'IN_PERSON' ? a.details().contactPhone() : null}">
 <div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
 </div>
-<p class="g3-muted g3-operator-kind" th:text="${a.provider().kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Incarico professionale'}"></p>
-<div class="g3-operator-agenda-actions"><form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/operator/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
+<div class="g3-muted v3521-appointment-kind"><span th:text="${a.provider().kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Incarico professionale'}"></span><span class="v354-appointment-progress" th:if="${a.status().name() == 'CONFIRMED'}">In attesa di pubblicazione Banco</span><span class="v354-appointment-progress" th:if="${a.status().name() == 'PUBLISHED'}">Dettagli pubblicati per la OPT richiedente</span></div>
+<div class="g3-opt-appointment-actions"><form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/operator/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
 </form>
-<details class="g3-operator-signal" th:if="${a.status().name() == 'PENDING_CONFIRMATION' or a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}"><summary>Segnala una modifica</summary>
+<details class="g3-opt-signal" th:if="${a.status().name() == 'PENDING_CONFIRMATION' or a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}"><summary>Segnala modifica</summary>
 <form method="post" class="g3-form" th:action="@{/operator/appointments/{id}/change-requests(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}">
 <label>Tipo<select name="type" required><option value="RESCHEDULE">Riprogrammazione</option><option value="CANCEL">Annullamento</option><option value="PROVIDER_UNAVAILABLE">Indisponibilità erogatore</option></select>
 </label>
@@ -32,7 +57,7 @@
 </label><button class="primary-button">Invia segnalazione al Banco</button>
 </form>
 </details></div>
-<div class="g3-operator-change" th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span>
+<div class="g3-opt-change-note" th:each="c : ${changes[a.id()]}"><span th:text="|${picusUi.label(c.type())} · ${picusUi.label(c.reason())} · ${picusUi.label(c.status())}|"></span>
 </div>
 </article>
 </section>

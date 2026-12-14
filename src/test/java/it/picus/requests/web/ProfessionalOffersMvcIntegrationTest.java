@@ -133,7 +133,7 @@ class ProfessionalOffersMvcIntegrationTest {
                 .andExpect(content().string(not(containsString("appointmentId="))));
         mvc.perform(get(workflow).session(banco)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Crea appuntamento")))
-                .andExpect(content().string(containsString("Disponibilità dell’erogatore")))
+                .andExpect(content().string(containsString("Disponibilità dichiarata")))
                 .andExpect(content().string(containsString("09:00–12:00")));
         var day = LocalDate.now(ZoneId.of("Europe/Rome")).with(TemporalAdjusters.next(DayOfWeek.MONDAY));
         // A malformed URL must not mask unrelated errors in the declared calendar.
@@ -190,10 +190,15 @@ class ProfessionalOffersMvcIntegrationTest {
                 "Expected exactly one change-request form for the published appointment");
         assertTrue(html.contains("<summary>Segnala modifica</summary>"));
         mvc.perform(get("/opt/dashboard").session(opt)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Appuntamenti recenti")))
-                .andExpect(content().string(containsString("10:00–11:00")));
+                .andExpect(content().string(containsString("Prossimi appuntamenti")))
+                .andExpect(content().string(containsString("data-opt-appointments-source href=\"/opt/appointments\"")));
+        mvc.perform(get("/opt/appointments").session(opt)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-appointment-id=\"" + confirmed.id() + "\"")))
+                .andExpect(content().string(containsString("data-opt-appointment=\"PUBLISHED\"")))
+                .andExpect(content().string(containsString("data-v352-time=\"10:00\"")))
+                .andExpect(content().string(containsString("data-end=\"11:00\"")));
         mvc.perform(get("/banco/dashboard").session(banco)).andExpect(status().isOk())
-                .andExpect(content().string(containsString("Appuntamenti recenti")));
+                .andExpect(content().string(containsString("Prossimi appuntamenti")));
     }
 
     private void approve(MockHttpSession banco, ProfessionalOfferView o) throws Exception {

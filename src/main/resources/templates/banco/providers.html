@@ -15,7 +15,7 @@
       <section class="dashboard-panel g3-provider-panel">
         <div class="dashboard-heading"><div><h2>Offerte dichiarate dalle OPT</h2></div></div>
         <input class="g3-input g3-offers-search" type="search" placeholder="Cerca offerta, erogatore o comune..." aria-label="Cerca offerte" data-filter-list="g3-offers-list"><div id="g3-offers-list" class="g3-offers-list"><p class="g3-empty g3-muted" data-filter-empty th:hidden="${not #lists.isEmpty(offers)}">Nessuna offerta trovata.</p>
-        <article class="g3-provider-card" data-filter-row th:each="o : ${offers}">
+        <article class="g3-provider-card" data-filter-row th:each="o : ${offers}" th:attr="data-map-code=${o.municipalityCode.orElse('')},data-map-remote=${o.modes.size() == 1 and o.modes.iterator().next().name() == 'REMOTE'}">
           <div class="g3-provider-head">
             <div class="g3-provider-name">
               <h3 th:text="${measureNames.get(o.measureId)}">Misura</h3>

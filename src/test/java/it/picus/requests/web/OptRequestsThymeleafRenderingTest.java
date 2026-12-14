@@ -61,7 +61,7 @@ class OptRequestsThymeleafRenderingTest {
                 .andExpect(view().name("opt/requests"))
                 .andExpect(content().string(containsString("Le mie richieste")))
                 .andExpect(content().string(containsString("Sostegno alimentare")))
-                .andExpect(content().string(containsString("In programmazione")))
+                .andExpect(content().string(containsString("data-opt-state=\"DA_VALUTARE\">In attesa del Banco")))
                 .andExpect(content().string(containsString(id.toString())))
                 .andExpect(content().string(not(containsString("th:each="))))
                 .andReturn();
@@ -90,7 +90,7 @@ class OptRequestsThymeleafRenderingTest {
 
         mockMvc.perform(get("/opt/requests").principal(() -> "opt-a"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("In programmazione")))
+                .andExpect(content().string(containsString("data-opt-state=\"IN_ELABORAZIONE\">In elaborazione")))
                 .andExpect(content().string(containsString("&lt;script&gt;")))
                 .andExpect(content().string(not(containsString(testoNonSicuro))));
     }

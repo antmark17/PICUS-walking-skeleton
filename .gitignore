@@ -4,6 +4,8 @@
 *.iml
 *.class
 /.local-data/
+/.integration-evidence/
+/.playwright-cli/
 *.db
 *.trace.db
 .DS_Store

@@ -1,0 +1,696 @@
+/* V35.9.1 — Banco requests. Local, task-first presentation; no domain changes. */
+.picus-app .main .content.g3-requests-v7:has(.banco-table) {gap:16px;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .g3-requests-panel {border-top:1px solid var(--border);}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v355-quick-filters {
+  gap:5px; padding-block-end:12px; border-bottom:1px solid var(--border);
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .toolbar-left {
+  display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px; width:100%; min-width:0;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .search-field {
+  flex:1 1 270px; width:auto; min-width:0; max-width:none;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .status-filter {
+  flex:1 1 180px; width:auto; min-width:0; max-width:100%;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .status-filter select {width:100%; min-width:0;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-extra-filters {flex:0 1 auto; min-width:0; max-width:100%; margin:0;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-extra-filters[open] {flex:1 1 100%;}
+.picus-app .g3-requests-v7 .v359-extra-filters > summary {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  min-height:38px; padding:6px 12px; border:1px solid var(--border); border-radius:6px;
+  background:var(--card); color:var(--foreground); font:500 13px/1.4 var(--font); cursor:pointer; list-style:none;
+}
+.picus-app .g3-requests-v7 .v359-extra-filters > summary::-webkit-details-marker {display:none;}
+.picus-app .g3-requests-v7 .v359-extra-filters > summary::after {content:'▾';color:var(--muted-foreground);}
+.picus-app .g3-requests-v7 .v359-extra-filters[open] > summary::after {content:'▴';}
+.picus-app .g3-requests-v7 .v359-extra-filters > summary:focus-visible {outline:2px solid var(--ring);outline-offset:2px;}
+.picus-app .g3-requests-v7 #bancoExtraFilterCount {padding:2px 6px;border-radius:4px;background:var(--muted);font-size:12px;}
+.picus-app .g3-requests-v7 .v359-extra-fields {display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 0;}
+.picus-app .g3-requests-v7 .v359-request-filters .reset-filter:disabled {opacity:.55;cursor:default;}
+.picus-app .g3-requests-v7 .v359-next-step {display:flex;flex-direction:column;align-items:flex-start;gap:1px;line-height:1.35;margin-top:5px;white-space:normal;overflow-wrap:anywhere;}
+.picus-app .g3-requests-v7 .v359-next-prefix {font-size:11px;color:var(--muted-foreground);}
+.picus-app .g3-requests-v7 .v359-next-step strong {font-size:12px;font-weight:600;color:var(--foreground);}
+.picus-app .g3-requests-v7 .v359-next-step[data-actor="BANCO"] strong {color:var(--brand-orange-ink,#92400e);}
+.picus-app .g3-requests-v7 .v359-official-state[data-badge="IN_ELABORAZIONE"] {
+  --g349-bg:#e9f2f8;--g349-ink:#235477;background:var(--g349-bg);color:var(--g349-ink);border-color:transparent;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(1) {width:10%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(2) {width:7%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(3) {width:23%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(4) {width:17%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(5) {width:13%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(6) {width:21%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(7) {width:9%;}
+.picus-app .g3-requests-v7 .mobile-card-top {align-items:flex-start;flex-wrap:wrap;}
+.picus-app .g3-requests-v7 .mobile-card-top .v359-next-step {order:3;flex:0 0 100%;margin-top:0;}
+.picus-app .g3-requests-v7 .request-row[data-actor="BANCO"] .action-detail,
+.picus-app .g3-requests-v7 .request-card[data-actor="BANCO"] .action-detail {color:var(--primary);font-weight:600;border-color:color-mix(in srgb,var(--primary) 36%,var(--border));}
+/* The actual next action, not the historical counters, leads the request detail. */
+.picus-app #g3-request-modal .g3-dialog-header #g3-request-modal-title {font:650 22px/1.3 var(--font);color:var(--brand-green-ink,#064e3b);}
+.picus-app #g3-workflow-content .v351-next-action {border-inline-start:4px solid var(--primary);background:var(--card);padding:12px 14px;}
+.picus-app #g3-workflow-content .v351-next-action:has([data-actor="BANCO"]) {background:var(--brand-green-soft,#edf5ef);}
+.picus-app #g3-workflow-content .v351-next-action .g3-operational-status {
+  background:transparent;color:var(--foreground);border:0;box-shadow:none;padding:0;min-height:0;font:650 19px/1.3 var(--font);
+}
+.picus-app #g3-workflow-content .v35-overview-grid {gap:0;border-bottom:1px solid var(--border);}
+.picus-app #g3-workflow-content .v35-overview-grid .v35-overview-cell {border:0;border-radius:0;background:transparent;padding:8px 12px;}
+.picus-app #g3-workflow-content .v35-overview-grid .v35-overview-cell + .v35-overview-cell {border-inline-start:1px solid var(--border);}
+.picus-app #g3-workflow-content .v35-overview-cell strong {font:600 14px/1.4 var(--font);}
+.picus-app #g3-workflow-content .g3-search-toolbar .v359-match-count {font-size:13px;color:var(--muted-foreground);margin:2px 0 0;}
+.picus-app #g3-workflow-content .g3-search-refresh > summary.g3-refresh-trigger,
+.picus-app #g3-workflow-content .g3-search-refresh[open] > summary.g3-refresh-trigger {background:var(--card);color:var(--foreground);border:1px solid var(--border);}
+.picus-app #g3-workflow-content .g3-search-refresh > summary.g3-refresh-trigger:hover {background:var(--muted);color:var(--foreground);}
+.picus-app #g3-workflow-content .g3-match-search input {width:100%;}
+.picus-app #g3-workflow-content .v356-side-title {font:600 16px/1.4 var(--font);}
+.picus-app #g3-workflow-content .v356-territory:not([open]) {background:var(--card);margin-block:4px 8px;}
+.picus-app #g3-workflow-content .v356-territory:not([open]) .v356-summary {color:var(--primary);}
+.picus-app #g3-workflow-content .v356-summary-count {margin:0;}
+.picus-app #g3-workflow-content .g3-candidate-choice:not([hidden]) {border-inline-start:3px solid var(--primary);}
+.picus-app #g3-workflow-content .g3-candidate-choice h3:focus-visible {outline:2px solid var(--ring);outline-offset:3px;}
+@media (max-width:767px) {
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .search-field {flex-basis:100%;}
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .status-filter {flex-basis:100%;}
+  .picus-app .g3-requests-v7 .v359-extra-filters > summary {min-height:44px;}
+  .picus-app #g3-request-modal .g3-dialog-header #g3-request-modal-title {font-size:18px;}
+  .picus-app #g3-workflow-content .v351-next-action .g3-operational-status {font-size:17px;}
+  .picus-app #g3-workflow-content .v35-overview-grid .v35-overview-state {grid-column:1/-1;}
+  .picus-app #g3-workflow-content .v35-overview-grid .v35-overview-state + .v35-overview-cell {border-inline-start:0;}
+}
+
+/* V35.9.2 — Work queue, explicit action, candidate comparison. */
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table {
+  table-layout:fixed;width:100%;min-width:880px;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(1){width:22%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(2){width:7%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(3){width:16%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(4){width:13%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(5){width:13%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(6){width:21%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(7){width:8%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table :is(th,td) {padding:10px 12px;vertical-align:middle;white-space:normal;overflow-wrap:break-word;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table .v359-request-identity strong {display:block;font:600 14px/1.35 var(--font);color:var(--foreground);}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table .v359-request-identity .id-code {display:inline-block;margin-top:3px;font:400 11px/1.35 var(--font);color:var(--muted-foreground);text-decoration:none;}
+.picus-app .g3-requests-v7 .v359-task {font:600 13px/1.4 var(--font);color:var(--foreground);}
+.picus-app .g3-requests-v7 .v359-task[data-actor="BANCO"] {color:var(--brand-orange-ink,#92400e);}
+.picus-app .g3-requests-v7 .v359-no-task {color:var(--muted-foreground);}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .request-row[data-actor="BANCO"] .action-detail {background:#047857;border-color:#047857;color:white;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .request-row[data-actor="BANCO"] .action-detail:hover {background:#065f46;color:#fff;border-color:#065f46;}
+.picus-app .g3-requests-v7 .mobile-card-top .v359-next-step {order:3;flex:0 0 100%;}
+
+/* Detail: real text, not a status chip enlarged by competing badge rules. */
+.picus-app #g3-workflow-content .v359-task-hero {display:flex;width:100%;min-width:0;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 18px;background:var(--card);border:1px solid var(--border);border-inline-start:4px solid var(--primary);border-radius:8px;}
+.picus-app #g3-workflow-content .v359-task-hero[data-actor="BANCO"] {background:color-mix(in srgb,var(--card) 91%,var(--primary));border-color:color-mix(in srgb,var(--border) 70%,var(--primary));border-inline-start-color:var(--primary);}
+.picus-app #g3-workflow-content .v359-task-copy {display:grid;gap:4px;min-width:0;flex:1 1 240px;}
+.picus-app #g3-workflow-content .v359-task-kicker {font:600 11px/1.4 var(--font);letter-spacing:.045em;text-transform:uppercase;color:var(--muted-foreground);}
+.picus-app #g3-workflow-content .v359-task-title {font:650 22px/1.3 var(--font);letter-spacing:-.02em;color:var(--foreground);overflow-wrap:anywhere;}
+.picus-app #g3-workflow-content .v359-task-copy p {font:400 13px/1.5 var(--font);color:var(--muted-foreground);}
+.picus-app #g3-workflow-content .v359-task-link {min-height:38px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;}
+.picus-app #g3-workflow-content .v359-overview-grid {grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:0;}
+.picus-app #g3-workflow-content .v359-overview-grid .v35-overview-cell {padding:8px 12px;align-content:start;}
+.picus-app #g3-workflow-content .v359-detail-state {justify-self:start;align-self:start;max-width:100%;}
+.picus-app #g3-workflow-content .v359-detail-state[data-badge="IN_ELABORAZIONE"] {--g349-bg:#e9f2f8;--g349-ink:#235477;}
+.picus-app #g3-workflow-content .v359-matching {scroll-margin-top:12px;}
+.picus-app #g3-workflow-content .v359-matching:focus-visible {outline:2px solid var(--ring);outline-offset:3px;}
+.picus-app #g3-workflow-content .v359-matching .g3-search-toolbar h2 {font:650 18px/1.35 var(--font);}
+.picus-app #g3-workflow-content .v359-matching .g3-match-search {max-width:440px;}
+
+/* Comparison cards contain the actual server-provided candidate fields and actions. */
+.picus-app #g3-workflow-content .v359-candidate-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;align-items:stretch;}
+.picus-app #g3-workflow-content .v359-candidate-card {display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px 14px;background:var(--card);border:1px solid var(--border);border-radius:9px;overflow-wrap:anywhere;}
+.picus-app #g3-workflow-content .v359-candidate-card.v359-recommended-card {border-color:color-mix(in srgb,var(--primary) 55%,var(--border));}
+.picus-app #g3-workflow-content .v359-candidate-card.g3-candidate-selected {border-color:var(--primary);background:color-mix(in srgb,var(--card) 94%,var(--primary));box-shadow:0 0 0 1px var(--primary);}
+.picus-app #g3-workflow-content .v359-candidate-card[hidden] {display:none;}
+.picus-app #g3-workflow-content .v359-candidate-head {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.picus-app #g3-workflow-content .v359-candidate-identity {flex:1 1 160px;min-width:0;}
+.picus-app #g3-workflow-content .v359-candidate-head .g3-match-name {font:650 16px/1.35 var(--font);margin:0 0 3px;color:var(--foreground);}
+.picus-app #g3-workflow-content .v359-candidate-head .g3-recommended {display:inline-flex;align-items:center;padding:4px 8px;border-radius:4px;background:#e6f4eb;color:#126447;font:600 11px/1.4 var(--font);}
+.picus-app #g3-workflow-content .v359-candidate-facts {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.8fr);gap:10px;margin:0;padding:8px 0;border-block:1px solid var(--border);}
+.picus-app #g3-workflow-content .v359-candidate-facts > div {min-width:0;display:grid;align-content:start;gap:4px;}
+.picus-app #g3-workflow-content .v359-candidate-facts dt,.picus-app #g3-workflow-content .v359-field-label {font:500 11px/1.4 var(--font);color:var(--muted-foreground);}
+.picus-app #g3-workflow-content .v359-candidate-facts dd {margin:0;font:600 14px/1.4 var(--font);color:var(--foreground);}
+.picus-app #g3-workflow-content .v359-candidate-facts dd small {display:block;font:400 11px/1.4 var(--font);margin-top:2px;}
+.picus-app #g3-workflow-content .v359-candidate-availability {display:grid;gap:4px;min-width:0;}
+.picus-app #g3-workflow-content .v359-candidate-card .g3-availability-details {max-width:100%;}
+.picus-app #g3-workflow-content .v359-candidate-card .g3-availability-details summary {cursor:pointer;}
+.picus-app #g3-workflow-content .v359-candidate-actions {display:flex;justify-content:flex-end;margin-top:auto;}
+.picus-app #g3-workflow-content .v359-candidate-actions .g3-choose {min-height:38px;padding:8px 16px;background:var(--card);color:var(--primary);border:1px solid var(--primary);border-radius:6px;font:600 13px/1.4 var(--font);}
+.picus-app #g3-workflow-content .v359-candidate-actions .g3-choose:is(:hover,[aria-pressed=true]),.picus-app #g3-workflow-content .v359-recommended-card .g3-choose {background:#047857;border-color:#047857;color:#fff;}
+.picus-app #g3-workflow-content .v359-candidate-actions .g3-choose:focus-visible {outline:2px solid var(--ring);outline-offset:2px;}
+.picus-app #g3-workflow-content .v359-candidate-list--dense {grid-template-columns:1fr;}
+.picus-app #g3-workflow-content .v359-candidate-list--dense .v359-candidate-card {padding:12px 14px;gap:8px;}
+.picus-app #g3-workflow-content .v359-candidate-choice:not([hidden]) {padding:16px;border:1px solid var(--border);border-inline-start:4px solid var(--primary);background:color-mix(in srgb,var(--card) 94%,var(--primary));}
+.picus-app #g3-workflow-content .v359-candidate-choice h3 {font:650 16px/1.4 var(--font);}
+@media (min-width:1024px) {
+  .picus-app #g3-workflow-content .v359-candidate-list--dense .v359-candidate-card {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) minmax(0,1fr) auto;align-items:center;}
+  .picus-app #g3-workflow-content .v359-candidate-list--dense .v359-candidate-card[hidden] {display:none;}
+  .picus-app #g3-workflow-content .v359-candidate-list--dense .v359-candidate-facts {padding:0 12px;border-block:0;border-inline-start:1px solid var(--border);}
+  .picus-app #g3-workflow-content .v359-candidate-list--dense .v359-candidate-actions {margin:0;}
+}
+@media (max-width:767px) {
+  .picus-app #g3-workflow-content .v359-task-hero {padding:12px;gap:10px;}
+  .picus-app #g3-workflow-content .v359-task-title {font-size:19px;}
+  .picus-app #g3-workflow-content .v359-overview-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .picus-app #g3-workflow-content .v359-overview-grid .v35-overview-state {grid-column:auto;}
+  .picus-app #g3-workflow-content .v359-candidate-list {grid-template-columns:1fr;}
+  .picus-app #g3-workflow-content .v359-candidate-facts {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .picus-app #g3-workflow-content .v359-territory-fact {grid-column:1/-1;}
+  .picus-app #g3-workflow-content .v359-candidate-actions .g3-choose {width:100%;min-height:44px;}
+}
+
+/* At typical desktop heights, keep the choice visible before scrolling. */
+.picus-app #g3-workflow-content .v359-matching .g3-search-toolbar {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:8px 12px;}
+.picus-app #g3-workflow-content .v359-matching .g3-search-toolbar > .g3-match-search {grid-column:2;grid-row:1;width:100%;margin:0;max-width:none;}
+.picus-app #g3-workflow-content .v359-matching .g3-search-toolbar > .g3-search-refresh {grid-column:3;grid-row:1;}
+.picus-app #g3-workflow-content .v359-matching .g3-search-toolbar:has(.g3-search-refresh[open]) > .g3-search-refresh {grid-column:1/-1;grid-row:2;justify-self:stretch;}
+.picus-app #g3-workflow-content .v359-matching .g3-search-toolbar:has(.g3-search-refresh[open]) > .g3-match-search {grid-column:2/-1;}
+.picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) .v359-candidate-card {display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;}
+.picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) .v359-candidate-card[hidden] {display:none;}
+.picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) :is(.v359-candidate-head,.v359-candidate-facts) {grid-column:1/-1;}
+.picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) .v359-candidate-actions {align-self:end;margin:0;}
+.picus-app #g3-workflow-content .v359-candidate-head p {margin:0;}
+.picus-app #g3-workflow-content .v359-candidate-facts > div {align-content:start;}
+.picus-app #g3-workflow-content .v359-candidate-card .g3-availability-details {margin:0;}
+@media (max-width:767px) {
+  .picus-app #g3-workflow-content .v359-matching .g3-search-toolbar {grid-template-columns:minmax(0,1fr) auto;}
+  .picus-app #g3-workflow-content .v359-matching .g3-search-toolbar > .g3-match-search {grid-column:1/-1;grid-row:2;}
+  .picus-app #g3-workflow-content .v359-matching .g3-search-toolbar > .g3-search-refresh {grid-column:2;grid-row:1;}
+  .picus-app #g3-workflow-content .v359-matching .g3-search-toolbar:has(.g3-search-refresh[open]) > .g3-search-refresh {grid-column:1/-1;grid-row:2;}
+  .picus-app #g3-workflow-content .v359-matching .g3-search-toolbar:has(.g3-search-refresh[open]) > .g3-match-search {grid-column:1/-1;grid-row:3;}
+  .picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) .v359-candidate-card {grid-template-columns:minmax(0,1fr);}
+  .picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) .v359-candidate-actions {grid-column:1/-1;}
+}
+
+/* V35.9.3 — quiet list actions, independent candidate disclosures and request workspace tabs. */
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .request-row[data-actor] .action-detail,
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .request-card[data-actor] .action-detail {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:4px 5px;
+  background:transparent;border:1px solid transparent;box-shadow:none;color:var(--primary);font-weight:600;white-space:nowrap;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .request-row[data-actor] .action-detail::after,
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .request-card[data-actor] .action-detail::after {
+  content:'→';font-size:15px;line-height:1;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) :is(.request-row,.request-card)[data-actor] .action-detail:hover {
+  background:transparent;color:var(--primary);border-color:transparent;text-decoration:underline;text-underline-offset:3px;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) :is(.request-row,.request-card)[data-actor] .action-detail:focus-visible {outline:2px solid var(--ring);outline-offset:2px;}
+.picus-app #g3-workflow-content .v359-overview-grid {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));}
+.picus-app #g3-workflow-content .v359-workflow-tabs {display:flex;flex-wrap:wrap;gap:0 12px;min-width:0;border-bottom:1px solid var(--border);margin-top:4px;}
+.picus-app #g3-workflow-content .v359-workflow-tabs [role=tab] {
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  padding:8px 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;
+  color:var(--muted-foreground);font:500 14px/1.4 var(--font);cursor:pointer;text-align:center;
+}
+.picus-app #g3-workflow-content .v359-workflow-tabs [role=tab][aria-selected=true] {border-bottom-color:var(--primary);color:var(--primary);font-weight:650;}
+.picus-app #g3-workflow-content .v359-workflow-tabs [role=tab]:hover {background:var(--muted);color:var(--foreground);}
+.picus-app #g3-workflow-content .v359-workflow-tabs [role=tab]:focus-visible,.picus-app #g3-workflow-content .v359-tab-panel:focus-visible {outline:2px solid var(--ring);outline-offset:-2px;}
+.picus-app #g3-workflow-content .v359-tab-count {display:inline-flex;align-items:center;justify-content:center;padding:1px 5px;min-width:20px;border-radius:4px;background:var(--muted);font:500 11px/1.4 var(--font);font-variant-numeric:tabular-nums;}
+.picus-app #g3-workflow-content .v359-tab-panel {display:grid;align-content:start;min-width:0;gap:0;}
+.picus-app #g3-workflow-content .v359-tab-panel[hidden] {display:none!important;}
+.picus-app #g3-workflow-content .v359-tab-panel > .dashboard-panel {min-width:0;margin:0;padding:16px 0;border:0;border-radius:0;box-shadow:none;background:transparent;gap:12px;}
+.picus-app #g3-workflow-content .v359-tab-panel > .dashboard-panel + .dashboard-panel {border-top:1px solid var(--border);}
+.picus-app #g3-workflow-content .v359-tab-panel > .dashboard-panel > h2 {margin:0;font:650 18px/1.4 var(--font);}
+.picus-app #g3-workflow-content .v359-tab-panel > .dashboard-notice {margin:12px 0;}
+.picus-app #g3-workflow-content .v359-candidate-list {align-items:start;}
+.picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) .v359-candidate-card {align-self:start;align-items:start;}
+.picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) .v359-candidate-card:only-child {width:100%;max-width:680px;}
+.picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) .v359-candidate-actions {align-self:start;}
+.picus-app #g3-workflow-content .v359-candidate-card .g3-availability-details > summary {color:var(--primary);font-weight:600;justify-content:flex-start;gap:5px;min-height:34px;}
+.picus-app #g3-workflow-content .v359-candidate-card .g3-availability-details > summary:hover {text-decoration:underline;text-underline-offset:3px;}
+.picus-app #g3-workflow-content .v359-candidate-card .v359-hours-hint::before {content:'· Mostra orari';font-weight:500;}
+.picus-app #g3-workflow-content .v359-candidate-card .g3-availability-details[open] .v359-hours-hint::before {content:'· Nascondi orari';}
+.picus-app #g3-workflow-content .v359-candidate-card .g3-availability-details[open] > .g3-availability-slots {padding:8px 0 0;margin-top:3px;border-top:1px solid var(--border);}
+@media (max-width:767px){
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .request-card[data-actor] .action-detail{min-height:44px;}
+  .picus-app #g3-workflow-content .v359-workflow-tabs {gap:0 2px;}
+  .picus-app #g3-workflow-content .v359-workflow-tabs [role=tab] {font-size:13px;padding:8px 7px;}
+  .picus-app #g3-workflow-content .v359-candidate-card .g3-availability-details > summary {min-height:44px;}
+}
+
+/* Reserve room for the text action at compact desktop table widths. */
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(6){width:19%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(7){width:10%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table td.banco-action-cell {padding-inline:7px;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .request-row[data-actor] .action-detail {gap:4px;padding-inline:2px;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) :is(.request-row,.request-card)[data-actor]:not([data-actor="BANCO"]) .action-detail:not(:hover) {color:var(--muted-foreground);}
+
+/* V35.9.4 — visible filters, restrained action buttons, stable request workspace. */
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .toolbar-left {
+  display:grid;grid-template-columns:minmax(180px,1.65fr) minmax(130px,1fr) minmax(100px,.8fr) minmax(180px,1.3fr) auto;align-items:center;gap:8px;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .search-field {grid-column:auto;min-width:0;width:100%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .status-filter {width:100%;min-width:0;max-width:none;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .status-filter[hidden] {display:none!important;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .status-filter select[data-native-select] {
+  appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356635b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:15px;padding-right:28px;cursor:pointer;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .reset-filter {grid-column:auto;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(6){width:18%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(7){width:11%;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) .banco-table :is(th.actions-heading,td.banco-action-cell):last-child{text-align:left;padding-inline:10px 18px;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) :is(.request-row,.request-card)[data-actor] .action-detail {
+  min-width:86px;min-height:34px;padding:6px 11px;border:1px solid #c8d0ca;border-radius:6px;background:#f4f5f3;color:#374151;text-decoration:none;box-shadow:none;font-weight:600;justify-content:center;gap:5px;
+}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) :is(.request-row,.request-card)[data-actor="BANCO"] .action-detail {background:#e7f2ec;border-color:#a9cbbb;color:#065f46;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) :is(.request-row,.request-card)[data-actor] .action-detail::after {content:none;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) :is(.request-row,.request-card)[data-actor] .action-detail svg {display:none;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) :is(.request-row,.request-card)[data-actor] .action-detail:hover {background:#e6e9e5;border-color:#87988d;color:#27372e;text-decoration:none;}
+.picus-app .main .content.g3-requests-v7:has(.banco-table) :is(.request-row,.request-card)[data-actor="BANCO"] .action-detail:hover {background:#d4e9dc;border-color:#6aab8f;color:#064e3b;}
+/* Make the context small, the next task prominent, and only the active panel scroll. */
+.picus-app dialog#g3-request-modal.g3-request-modal[open] {height:min(86dvh,900px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;}
+.picus-app #g3-request-modal .g3-dialog-body {flex:1 1 0;min-height:0;display:block;overflow:auto;scrollbar-gutter:stable;}
+.picus-app #g3-workflow-content .v359-overview-grid {display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;border:0;}
+.picus-app #g3-workflow-content .v359-overview-grid .v35-overview-cell {display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;padding:0;border:0;}
+.picus-app #g3-workflow-content .v359-overview-grid .v35-overview-cell + .v35-overview-cell {border:0;}
+.picus-app #g3-workflow-content .v359-task-hero {background:#f8faf8;border:1px solid var(--border);border-inline-start:4px solid var(--primary);padding:14px 18px;}
+.picus-app #g3-workflow-content .v359-task-hero[data-actor="BANCO"] {background:#eaf4ee;border-color:#c3dfcf;border-inline-start-color:#047857;}
+.picus-app #g3-workflow-content .v359-task-hero[data-actor="BANCO"] .v359-task-title {color:#064e3b;}
+.picus-app #g3-workflow-content .v359-task-kicker {color:#52665a;letter-spacing:0;text-transform:none;font-size:12px;}
+.picus-app #g3-workflow-content .v359-task-title {font-size:23px;}
+.picus-app #g3-workflow-content .v359-task-link {background:var(--card);border:1px solid #a9cbbb;color:#065f46;box-shadow:none;}
+.picus-app #g3-workflow-content .v359-task-link:hover {background:#dcece2;color:#064e3b;}
+.picus-app #g3-workflow-content .v359-candidate-list:not(.v359-candidate-list--dense) .v359-candidate-card:only-child {max-width:none;width:100%;}
+.picus-app #g3-workflow-content .v359-candidate-list {align-items:start;}
+.picus-app #g3-workflow-content .v359-hours-trigger {display:inline-flex;align-items:center;text-align:left;justify-content:flex-start;gap:5px;max-width:100%;min-height:34px;padding:5px 8px;border:1px solid var(--border);border-radius:5px;background:var(--card);color:var(--primary);font:600 12px/1.4 var(--font);cursor:pointer;white-space:normal;}
+.picus-app #g3-workflow-content .v359-hours-trigger::after {content:'▾';font-size:13px;}
+.picus-app #g3-workflow-content .v359-hours-trigger:hover,.picus-app #g3-workflow-content .v359-hours-trigger[aria-expanded=true] {background:#e7f2ec;border-color:#a9cbbb;}
+.picus-app #g3-workflow-content .v359-hours-popover {position:fixed;inset:auto;margin:0;width:min(330px,calc(100vw - 24px));max-height:min(350px,calc(100dvh - 24px));padding:14px;overflow:auto;overscroll-behavior:contain;border:1px solid #cbd9cf;border-radius:8px;background:var(--card);color:var(--foreground);box-shadow:0 6px 24px #17291e26;}
+.picus-app #g3-workflow-content .v359-hours-popover:popover-open {display:grid;gap:10px;}
+.picus-app #g3-workflow-content .v359-hours-header {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.picus-app #g3-workflow-content .v359-hours-header strong {font:650 14px/1.4 var(--font);}
+.picus-app #g3-workflow-content .v359-hours-header p {font:400 12px/1.4 var(--font);color:var(--muted-foreground);margin:3px 0 0;}
+.picus-app #g3-workflow-content .v359-hours-close {flex:none;width:30px;height:30px;border:1px solid var(--border);background:var(--card);color:var(--foreground);border-radius:5px;cursor:pointer;font:500 20px/1 var(--font);}
+.picus-app #g3-workflow-content :is(.v359-hours-trigger,.v359-hours-close):focus-visible {outline:2px solid var(--ring);outline-offset:2px;}
+@media (min-width:768px) and (min-height:650px) {
+  .picus-app #g3-request-modal .g3-dialog-body:has(#g3-workflow-content[data-tabbed]) {display:flex;flex-direction:column;overflow:hidden;scrollbar-gutter:auto;padding-bottom:0;}
+  .picus-app #g3-request-modal #g3-workflow-content[data-tabbed] {display:flex;flex:1 1 0;min-height:0;flex-direction:column;align-items:stretch;gap:0;}
+  .picus-app #g3-request-modal #g3-workflow-content[data-tabbed] > :not(.v359-tab-panel) {flex:0 0 auto;}
+  .picus-app #g3-request-modal #g3-workflow-content[data-tabbed] > .g3-workflow-intro {padding:12px 0;gap:10px;}
+  .picus-app #g3-request-modal #g3-workflow-content[data-tabbed] > .v359-tab-panel {flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-bottom:14px;}
+}
+@media (max-width:1279px) {
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .toolbar-left {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .search-field {grid-column:span 2;grid-row:1;}
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .reset-filter {grid-column:3;grid-row:1;}
+}
+@media (max-width:767px) {
+  .picus-app dialog#g3-request-modal.g3-request-modal[open] {height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);}
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .toolbar-left {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .search-field {grid-column:1/-1;}
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .v359-request-filters .reset-filter {grid-column:auto;grid-row:auto;}
+  .picus-app .main .content.g3-requests-v7:has(.banco-table) .request-card[data-actor] .action-detail,.picus-app #g3-workflow-content .v359-hours-trigger {min-height:44px;}
+  .picus-app #g3-workflow-content .v359-task-title {font-size:19px;}
+}
+
+/* V35.9.5 — contextual outcome colors and stable restart editor. */
+.picus-app #g3-workflow-content:is([data-request-status="ANNULLATA"],[data-request-status="RIFIUTATA"]) .v359-task-hero {
+  background:#fdf1f1;border-color:#e9b9b9;border-inline-start-color:#b42328;
+}
+.picus-app #g3-workflow-content:is([data-request-status="ANNULLATA"],[data-request-status="RIFIUTATA"]) .v359-task-hero :is(.v359-task-title,.v359-task-kicker) {color:#991b1b;}
+.picus-app #g3-workflow-content[data-request-status="COMPLETATA"] .v359-task-hero {background:#eaf4ee;border-color:#c3dfcf;border-inline-start-color:#047857;}
+.picus-app #g3-workflow-content[data-request-status="COMPLETATA"] .v359-task-hero :is(.v359-task-title,.v359-task-kicker) {color:#065f46;}
+.picus-app #g3-workflow-content .v359-matching .g3-search-toolbar > .v359-restart-trigger {
+  grid-column:3;grid-row:1;justify-self:end;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;min-height:36px;
+  background:var(--card);border:1px solid var(--border);color:var(--foreground);box-shadow:none;
+}
+.picus-app #g3-workflow-content .v359-restart-trigger svg {width:16px;height:16px;flex:none;}
+.picus-app #g3-workflow-content .v359-restart-trigger:is(:hover,[aria-expanded="true"]) {background:#e7f2ec;border-color:#a9cbbb;color:#065f46;}
+.picus-app #g3-workflow-content .v359-restart-editor[hidden] {display:none!important;}
+.picus-app #g3-workflow-content .v359-restart-editor {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px 10px;padding:14px 16px;margin:0 0 8px;border:1px solid var(--border);border-radius:8px;background:var(--card);min-width:0;}
+.picus-app #g3-workflow-content .v359-restart-editor > :is(h3,p) {grid-column:1/-1;margin:0;}
+.picus-app #g3-workflow-content .v359-restart-editor > h3 {font:600 15px/1.4 var(--font);}
+.picus-app #g3-workflow-content .v359-restart-editor > p {font:400 13px/1.4 var(--font);color:var(--muted-foreground);}
+.picus-app #g3-workflow-content .v359-restart-editor .g3-restart-form {position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;width:100%;max-width:none;min-width:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;}
+.picus-app #g3-workflow-content .v359-restart-editor .g3-restart-form > label {grid-column:1;grid-row:1;width:100%;min-width:0;max-width:none;}
+.picus-app #g3-workflow-content .v359-restart-editor .g3-restart-form > button[type="submit"] {grid-column:2;grid-row:1;justify-self:end;}
+.picus-app #g3-workflow-content .v359-restart-editor .g3-restart-form select {width:100%;min-width:0;}
+.picus-app #g3-workflow-content .v359-restart-editor :is(button[type="submit"],.v359-restart-cancel) {min-height:36px;margin:0;}
+/* The unenhanced disclosure remains usable without the JavaScript workspace. */
+.picus-app #g3-workflow-content .g3-search-refresh[open] .g3-restart-form {position:static;width:100%;max-width:none;box-shadow:none;}
+.picus-app #g3-workflow-content .v359-hours-popover {box-sizing:border-box;animation:none;transition:none;}
+@media (max-width:767px) {
+  .picus-app #g3-workflow-content .v359-matching .g3-search-toolbar > .v359-restart-trigger {grid-column:2;grid-row:1;}
+  .picus-app #g3-workflow-content .v359-restart-editor,.picus-app #g3-workflow-content .v359-restart-editor .g3-restart-form {grid-template-columns:minmax(0,1fr);}
+  .picus-app #g3-workflow-content .v359-restart-editor .g3-restart-form > button[type="submit"] {grid-column:1;grid-row:2;justify-self:stretch;}
+  .picus-app #g3-workflow-content .v359-restart-editor :is(button[type="submit"],.v359-restart-cancel) {min-height:44px;}
+}
+
+/* V35.10 — dedicated request workspace and operational table. */
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .table-wrap.v3510-table-scroll {display:block!important;max-width:100%;overflow:auto;max-height: min(65vh,680px);border:1px solid var(--border);border-radius:6px;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table {display:table!important;width:100%;min-width:850px;table-layout:fixed;border-collapse:separate;border-spacing:0;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(1){width:23%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(2){width:23%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(3){width:16%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(4){width:21%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(5){width:13%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table th:nth-child(6){width:4%;}
+
+/* V35.18 — compact, secondary request reference. */
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table {min-width:920px;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table th:nth-child(1) {width:19%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table th:nth-child(2) {width:13%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table th:nth-child(3) {width:20%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table th:nth-child(4) {width:14%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table th:nth-child(5) {width:18%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table th:nth-child(6) {width:12%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table th:nth-child(7) {width:4%;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table :is(th,td) {overflow-wrap:anywhere;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table :is(.v3518-ref-heading,.v3518-ref-cell) {padding-inline:8px;white-space:nowrap;overflow-wrap:normal;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table .v3518-ref {display:inline;font:400 12px/1.4 ui-monospace,Consolas,monospace;color:#52605b;background:none;padding:0;border:0;white-space:nowrap;user-select:text;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table .measure-cell {display:table-cell;vertical-align:middle;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table.v3518-reference-table .v3510-chevron {padding-inline:5px;}
+
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table :is(th,td) {text-align:left;padding:7px 12px;line-height:1.35;height:48px;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table thead th {position:sticky;top:0;z-index:2;background:#efefea;}
+.picus-app .v3510-requests .banco-table .request-row {cursor:pointer;}
+.picus-app .v3510-requests .banco-table .request-row:is(:hover,:focus-within) td {background:#e8f2ed;}
+.picus-app .v3510-requests .v3510-request-link {font-weight:650;color:#173b31;text-decoration:none;}
+.picus-app .v3510-requests .v3510-request-link:hover {text-decoration:underline;text-underline-offset:3px;}
+.picus-app .v3510-requests :is(.v3510-org,.v3510-age) {font-size:12px;color:#52605b;}
+.picus-app .v3510-requests .v3510-age {display:block;margin-top:3px;}
+.picus-app .v3510-requests .v3510-state {color:#273b33;font-weight:500;}
+.picus-app .v3510-requests .v3510-state[data-state="ANNULLATA"] {color:#58635f;}
+.picus-app .v3510-requests .v3510-state[data-state="RIFIUTATA"] {color:#a12027;}
+.picus-app .v3510-requests .v3510-task {display:flex;align-items:center;gap:7px;font-weight:600;color:#26382f;}
+.picus-app .v3510-requests .v3510-task-icon {font-size:16px;flex:none;width:18px;text-align:center;color:#356454;}
+.picus-app .v3510-requests .v3510-chevron {font-size:22px;color:#52605b;}
+.picus-app .v3510-requests .v3510-sort {display:inline-flex;gap:6px;align-items:center;background:transparent;border:0;color:inherit;font:inherit;font-weight:650;padding:4px;cursor:pointer;}
+.picus-app .v3510-requests :is(.v3510-sort,.v3510-request-link,.v3510-table-scroll):focus-visible {outline:2px solid #047857;outline-offset:2px;}
+.picus-app .v3510-requests #bancoResetFilters[hidden] {display:none!important;}
+.picus-app .v3510-requests .v3510-action-filters {flex-wrap:wrap;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .v359-request-filters .toolbar-left {display:grid;grid-template-columns:minmax(180px,1.4fr) repeat(4,minmax(110px,1fr)) auto;gap:8px;align-items:center;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .v359-request-filters .toolbar-left > * {min-width:0;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .v359-request-filters .status-filter select {font-size:13px;}
+.picus-app .v3510-requests .toolbar-divider {display:none;}
+.picus-app .v3510-detail .v3510-breadcrumb {display:flex;flex-wrap:wrap;gap:8px;color:#52605b;margin:0 0 8px;}
+.picus-app .v3510-detail #g3-workflow-content {display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;}
+.picus-app .v3510-detail #g3-workflow-content > .g3-workflow-intro {padding:16px 20px;gap:6px;align-items:stretch;}
+.picus-app .v3510-detail .v3510-title-row {display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.picus-app .v3510-detail .v3510-title-row h1 {font:700 26px/1.3 var(--font);color:#064e3b;margin:0;overflow-wrap:anywhere;}
+.picus-app .v3510-detail .v3510-header-state {color:#26382f;font:600 13px/1.4 var(--font);}
+.picus-app .v3510-detail .v3510-header-state[data-state="RIFIUTATA"] {color:#991b1b;}
+.picus-app .v3510-detail .v3510-header-state[data-state="ANNULLATA"] {color:#58635f;}
+.picus-app .v3510-detail .v3510-more {margin-inline-start:auto;min-width:40px;font-size:23px;line-height:1;}
+.picus-app .v3510-detail #g3-workflow-content .g3-workflow-intro > .v3510-meta {font-size:14px;color:#52605b;margin:0;}
+.picus-app .v3510-detail .v3510-code {display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#52605b;font-size:12px;}
+.picus-app .v3510-detail .v3510-code code {overflow-wrap:anywhere;}
+.picus-app .v3510-detail .v3510-copy {min-height:28px;padding:3px 8px;}
+.picus-app .v3510-detail #g3-workflow-content[data-tabbed] .v35-request-overview {display:none;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-hero {padding:10px 12px;border-inline-start-width:3px;margin-top:6px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy {display:flex;flex-wrap:wrap;align-items:baseline;gap:5px 9px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy :is(p,strong,span) {margin:0;font:500 13px/1.45 var(--font);}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy strong {font-weight:700;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy p::before {content:'· ';}
+.picus-app .v3510-detail #g3-workflow-content .v359-workflow-tabs {margin-top:14px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-tab-panel {padding:0 18px;min-height:260px;background:var(--card);border-radius:0 0 8px 8px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-matching .g3-search-toolbar:not(:has(.g3-match-search)) {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list {grid-template-columns:1fr;gap:8px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-card {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:13px 16px;align-items:start;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-head {grid-column:1;grid-row:1;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-facts {grid-column:1;grid-row:2;display:flex;flex-wrap:wrap;gap:6px 18px;border:0;padding:0;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-facts > div {display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-facts :is(dt,dd) {font-size:13px;color:#52605b;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-facts dd {font-weight:600;color:#273b33;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-facts dd small {display:inline;margin-left:4px;color:#52605b;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-availability {grid-column:1;grid-row:3;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-actions {grid-column:2;grid-row:1 / 4;align-self:start;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-availability > .v359-field-label {display:none;}
+.picus-app .v3510-detail #g3-workflow-content .v359-hours-trigger {display:inline-flex;width:fit-content;min-height:30px;border:0;background:transparent;padding:3px 0;color:#065f46;text-decoration:underline;text-underline-offset:3px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-hours-trigger:hover {background:transparent;color:#064e3b;}
+.picus-app .v3510-priority-info {cursor:help;color:#52605b;}
+.picus-app .v3510-detail dialog:is(.v3510-action-dialog,.v3510-confirm-dialog) {width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--foreground);margin:auto;box-shadow:0 16px 50px #19352926;}
+.picus-app .v3510-detail dialog:is(.v3510-action-dialog,.v3510-confirm-dialog)::backdrop {background:#17291f55;}
+.picus-app .v3510-detail dialog .v359-candidate-choice:not([hidden]) {border:0!important;padding:0!important;background:transparent!important;}
+.picus-app .v3510-detail dialog .v3510-confirm-cancel {margin-top:12px;}
+.picus-app .v3510-detail dialog .g3-decision-panel {padding:0;border:0;}
+.picus-app #g3-request-modal :is(.v3510-title-row,.v3510-meta,.v3510-code) {display:none!important;}
+@media(max-width:1200px){.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .v359-request-filters .toolbar-left {grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:767px){
+ .picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .v359-request-filters .toolbar-left {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .picus-app .v3510-detail #g3-workflow-content > .g3-workflow-intro {padding:14px;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-tab-panel {padding:0 10px;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-card {grid-template-columns:minmax(0,1fr);}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-actions {grid-column:1;grid-row:4;}
+}
+
+.picus-app .v3510-detail .v3510-more-menu {position:relative;margin-inline-start:auto;flex:none;}
+.picus-app .v3510-detail .v3510-more-menu summary {list-style:none;cursor:pointer;}
+.picus-app .v3510-detail .v3510-more-menu summary::-webkit-details-marker {display:none;}
+.picus-app .v3510-detail .v3510-more-choices {position:absolute;z-index:10;inset-inline-end:0;top:calc(100% + 6px);display:grid;min-width:220px;padding:5px;background:var(--card);border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 20px #17291e20;}
+.picus-app .v3510-detail .v3510-more-option {text-align:left;padding:9px 10px;background:transparent;border:0;border-radius:4px;color:var(--foreground);font:500 13px/1.4 var(--font);cursor:pointer;}
+.picus-app .v3510-detail .v3510-more-option:hover {background:#e8f2ed;}
+.picus-app .v3510-detail .v3510-danger-option {color:#991b1b;}
+.picus-app .v3510-detail :is(.v3510-more-option,.v3510-more,.v3510-priority-info):focus-visible {outline:2px solid #047857;outline-offset:2px;}
+.picus-app .v3510-detail .v3510-priority-info {position:relative;display:inline-block;}
+.picus-app .v3510-detail .v3510-priority-info:is(:hover,:focus-visible)::after {content:attr(aria-label);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;width:220px;max-width:65vw;padding:8px 10px;border:1px solid var(--border);border-radius:5px;background:var(--card);color:var(--foreground);font:400 12px/1.5 var(--font);box-shadow:0 4px 12px #17291e18;}
+.picus-app .v3510-requests .banco-table form[hidden] {display:none!important;}
+
+
+/* V35.11 — one visual vocabulary for operational actions, independent of status. */
+.picus-app .picus-ui-icon {width:16px;height:16px;flex:none;vertical-align:middle;}
+.picus-app .main > .content.v3510-requests > .page-heading {border-inline-start:0;padding-inline-start:0;}
+.picus-app .v3510-requests .page-heading::before {display:none;}
+.picus-app .v3510-requests .v3510-task {display:inline-flex;align-items:baseline;gap:8px;color:var(--action-neutral);font-weight:500;}
+.picus-app .v3510-requests .v3510-task[data-actor="BANCO"] {color:var(--action-text);font-weight:600;}
+
+.picus-app .v3510-requests .v3510-no-task {color:var(--action-neutral);}
+.picus-app .v3510-requests .v3510-state {font-weight:500;}
+.picus-app .v3510-requests .v3510-action-filters .v3511-zero:not([aria-pressed="true"]) {color:var(--action-neutral);background:transparent;border-style:dashed;}
+.picus-app .v3510-requests .v3510-chevron {color:#40554c;}
+.picus-app .v3510-requests .v3510-chevron > span {display:flex;align-items:center;justify-content:center;min-height:32px;}
+.picus-app .v3510-requests .v3510-chevron svg {width:20px;height:20px;}
+.picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .table-wrap.v3510-table-scroll {max-height:none;overflow-x:auto;overflow-y:visible;}
+.picus-app .v3510-requests .pagination {position:static;}
+.picus-app .header-breadcrumb [data-picus-icon] {display:inline-flex;flex:none;overflow:visible;}
+.picus-app .v3510-detail .v3510-copy {width:32px;min-width:32px;min-height:32px;padding:5px;}
+.picus-app .v3510-detail .v3510-more {width:36px;min-width:36px;padding:6px;}
+.picus-app .v3510-detail .v3510-more .picus-ui-icon {width:20px;height:20px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-hero {background:#f4f6f4;border:1px solid var(--border);padding:10px 14px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-hero[data-actor="BANCO"] {background:var(--action-soft);border-color:var(--action-border);}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-hero[data-actor="BANCO"] :is(.v359-task-title,.v359-task-kicker,.v359-task-copy p) {color:var(--action-text);}
+.picus-app .v3510-detail #g3-workflow-content:is([data-request-status="ANNULLATA"],[data-request-status="RIFIUTATA"]) .v359-task-hero {border-inline-start-width:1px;}
+.picus-app .v3510-detail #g3-workflow-content[data-request-status="ANNULLATA"] .v359-task-hero {background:#f1f3f2;border-color:#d7ded9;}
+.picus-app .v3510-detail #g3-workflow-content[data-request-status="ANNULLATA"] .v359-task-hero :is(.v359-task-title,.v359-task-kicker) {color:var(--action-neutral);}
+.picus-app .v3510-detail #g3-workflow-content[data-request-status="RIFIUTATA"] .v359-task-hero {background:#fdf1f1;border-color:#e9b9b9;}
+.picus-app .v3510-detail #g3-workflow-content[data-request-status="COMPLETATA"] .v359-task-hero {background:#eaf4ee;border:1px solid #c3dfcf;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-actions .g3-choose:not([hidden]) {background:#047857;border-color:#047857;color:#fff;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-actions .g3-choose:hover {background:#065f46;border-color:#065f46;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-card.g3-candidate-selected {border-color:#047857;background:#eaf4ee;box-shadow:0 0 0 1px #047857;}
+.picus-app .v3510-detail .v356-result-row.is-focused {border-color:#047857;box-shadow:inset 0 0 0 1px #047857;background:#eaf4ee;}
+.picus-app .v3510-detail .v356-result-copy .v356-recommended-label {color:#065f46;}
+.picus-app .v3510-detail .v356-territory .v356-result-row .v356-go {background:#fff;border:1px solid #b5c9bf;color:#065f46;}
+.picus-app .v3510-detail .v356-territory .v356-result-row .v356-go:hover {background:#eaf4ee;color:#064e3b;}
+.picus-app .v3510-detail :is(.v3510-copy,.v3510-more,.v3510-more-option):focus-visible {outline:2px solid #047857;outline-offset:2px;}
+
+/* Desktop uses the page scrollbar; narrower displays keep local horizontal scrolling. */
+@media (min-width:1280px) {
+  .picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .table-wrap.v3510-table-scroll {overflow:visible;}
+  .picus-app .main .content.v3510-requests.g3-requests-v7:has(.banco-table) .banco-table thead th {top:var(--shared-header-height,64px);}
+}
+.picus-app .v3510-detail .v565-pin.is-focused {outline-color:#047857;}
+.picus-app .v3510-detail .v3510-more-menu:not([open]) .v3510-more-choices {display:none;}
+
+/* V35.12 — calm operational labels and a compact matching summary. */
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy {gap:4px 12px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy .v359-task-kicker {font-weight:500;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy .v359-task-title {font-size:15px;font-weight:700;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy p {font-weight:400;}
+.picus-app #g3-workflow-content .v3512-ranking-note {margin:0 0 10px;font-size:13px;line-height:1.5;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-card:not(:has(.v359-candidate-facts)) .v359-candidate-availability {grid-row:2;}
+
+/* V35.13 — scoped operational hierarchy; no shell or status changes. */
+.picus-app .v3510-detail #g3-workflow-content > .g3-workflow-intro {padding:20px;gap:8px;}
+.picus-app .v3510-detail .v3510-title-row h1 {font-size:26px;line-height:1.3;font-weight:650;}
+.picus-app .v3510-detail .v3510-header-state {padding-inline-start:12px;border-inline-start:1px solid var(--border);font-weight:500;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy p::before {content:none;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy {gap:4px 12px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy p {flex-basis:auto;font-size:13px;line-height:1.5;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-hero {gap:16px;margin-top:4px;padding:12px 14px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-task-copy .v3513-start-help {max-width:76ch;}
+.picus-app .v3510-detail #g3-workflow-content [data-workflow-start] {flex:none;margin:0;align-self:center;}
+.picus-app .v3510-detail #g3-workflow-content .v35-request-overview {display:none;}
+.picus-app .v3510-detail #g3-workflow-content .v3513-evaluation-history {margin-top:16px;padding:16px 20px;min-height:0;}
+.picus-app .v3510-detail #g3-workflow-content .v3513-evaluation-history summary {min-height:32px;color:#40554c;font-size:14px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-tab-panel {padding:0 20px 20px;min-height:0;}
+.picus-app .v3510-detail #g3-workflow-content .v359-matching {gap:0;}
+.picus-app .v3510-detail #g3-workflow-content .v359-matching h2 {font:600 19px/1.4 var(--font);}
+.picus-app .v3510-detail #g3-workflow-content .v352-match-note {margin:0 0 4px;font-size:14px;line-height:1.5;}
+.picus-app .v3510-detail #g3-workflow-content .v3512-ranking-note {margin:0 0 16px;font-size:13px;line-height:1.5;}
+.picus-app .v3510-detail #g3-workflow-content .v352-group-title {margin:16px 0 8px;font:600 13px/1.4 var(--font);color:#40554c;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-card {grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-head {grid-column:1;grid-row:1;display:block;min-width:0;}
+.picus-app .v3510-detail #g3-workflow-content .v3513-provider-title {display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;}
+.picus-app .v3510-detail #g3-workflow-content .g3-match-name {font:600 16px/1.4 var(--font);overflow-wrap:anywhere;}
+.picus-app .v3510-detail #g3-workflow-content .g3-recommended {font:600 11px/1.5 var(--font);padding:2px 6px;white-space:nowrap;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-identity > p {margin:4px 0 0;font-size:12px;line-height:1.5;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-facts {grid-column:2;grid-row:1;margin:0;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-facts > div {display:block;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-facts dt {font-size:12px;line-height:1.5;font-weight:400;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-facts dd {margin:4px 0 0;font-size:14px;line-height:1.4;font-weight:500;overflow-wrap:anywhere;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-facts dd small {display:block;margin:3px 0 0;font-size:12px;line-height:1.5;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-availability {grid-column:3;grid-row:1;min-width:0;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-availability > .v359-field-label {display:block;margin-bottom:4px;font:400 12px/1.5 var(--font);color:#52605b;}
+.picus-app .v3510-detail #g3-workflow-content .g3-availability-block {gap:3px;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-actions {grid-column:4;grid-row:1;align-self:center;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-card:not(:has(.v359-candidate-facts)) {grid-template-columns:minmax(0,2.3fr) minmax(0,1fr) auto;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-card:not(:has(.v359-candidate-facts)) .v359-candidate-availability {grid-column:2;grid-row:1;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-card:not(:has(.v359-candidate-facts)) .v359-candidate-actions {grid-column:3;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-actions .g3-choose:not([hidden]) {min-height:40px;padding:8px 12px;font:600 13px/1.4 var(--font);background:var(--card);border:1px solid #aebfb7;color:#065f46;box-shadow:none;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-card[data-primary-choice="true"] .g3-choose:not([hidden]) {background:#047857;border-color:#047857;color:#fff;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-actions .g3-choose:hover {background:#eaf4ee;border-color:#047857;}
+.picus-app .v3510-detail #g3-workflow-content .v359-candidate-card[data-primary-choice="true"] .g3-choose:hover {background:#065f46;}
+.picus-app .v3510-detail :is(button,summary,a):focus-visible {outline:2px solid #047857;outline-offset:3px;}
+.picus-app .v3510-detail #g3-workflow-content .g3-match-empty {padding:20px;margin-top:16px;}
+.picus-app .v3510-detail #g3-workflow-content .g3-match-empty p {max-width:72ch;font-size:14px;line-height:1.6;}
+.picus-app .g3-direct-request .banco-feedback p {max-width:76ch;line-height:1.6;}
+.picus-app .g3-direct-request .banco-action .primary-button {display:inline-flex;align-items:center;min-height:40px;}
+@media (max-width:1100px) {
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-card {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-facts {grid-column:2;grid-row:1;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-availability {grid-column:1;grid-row:2;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-actions {grid-column:2;grid-row:2;justify-self:end;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-card:not(:has(.v359-candidate-facts)) .v359-candidate-availability {grid-column:1;grid-row:2;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-card:not(:has(.v359-candidate-facts)) .v359-candidate-actions {grid-column:2;grid-row:2;}
+}
+@media (max-width:767px) {
+ .picus-app .v3510-detail #g3-workflow-content > .g3-workflow-intro {padding:16px;}
+ .picus-app .v3510-detail .v3510-title-row h1 {font-size:23px;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-task-hero {flex-direction:column;align-items:stretch;}
+ .picus-app .v3510-detail #g3-workflow-content [data-workflow-start] {align-self:stretch;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-card {grid-template-columns:minmax(0,1fr);gap:12px;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-head {grid-column:1;grid-row:1;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-facts {grid-column:1;grid-row:2;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-availability {grid-column:1;grid-row:3;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-list .v359-candidate-actions {grid-column:1;grid-row:4;justify-self:stretch;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-card:not(:has(.v359-candidate-facts)) .v359-candidate-availability {grid-column:1;grid-row:2;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-candidate-card:not(:has(.v359-candidate-facts)) .v359-candidate-actions {grid-column:1;grid-row:3;}
+ .picus-app .v3510-detail #g3-workflow-content .g3-choose {width:100%;}
+ .picus-app .v3510-detail :is(.v3510-copy,.v3510-more,.v3510-more-option),.picus-app .v3510-detail #g3-workflow-content :is(.g3-choose,.v359-hours-trigger,.v359-restart-trigger,[data-workflow-start] button) {min-height:44px;}
+}
+.picus-app .v3510-detail #g3-workflow-content[data-request-status="DA_VALUTARE"] .v359-task-copy {display:grid;grid-template-columns:auto 1fr;gap:6px 12px;}
+.picus-app .v3510-detail #g3-workflow-content[data-request-status="DA_VALUTARE"] .v3513-start-help {grid-column:1/-1;}
+@media (max-width:767px) {
+ .picus-app .v3510-detail #g3-workflow-content .v359-task-copy {flex:1 1 auto;}
+ .picus-app .v3510-detail #g3-workflow-content .v359-task-copy p {flex-basis:100%;}
+}
+
+
+/* PICUS V35.14 — conferma invio proposta (solo dialog esistente). */
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog {
+  width: min(540px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--foreground);
+  box-sizing: border-box;
+  overflow: auto;
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .g3-candidate-choice:not([hidden]) {
+  display: block;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .v3514-proposal-title {
+  margin: 0 0 8px;
+  font: 650 20px/1.35 var(--font);
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .v3514-proposal-description {
+  margin: 0 0 20px;
+  font: 400 14px/1.55 var(--font);
+  color: #374b42;
+  overflow-wrap: anywhere;
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog form.g3-candidate-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: none;
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .v3514-proposal-instruction {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font: 500 13px/1.5 var(--font);
+  color: #374b42;
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .g3-candidate-checks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .g3-candidate-checks label.g3-check {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 0;
+  font: 400 14px/1.5 var(--font);
+  cursor: pointer;
+  min-width: 0;
+  color: var(--foreground);
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .g3-check input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 2px 0 0;
+  accent-color: var(--primary);
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .v3514-proposal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+  padding-top: 16px;
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .v3514-proposal-footer button {
+  margin: 0;
+  min-height: 40px;
+  width: auto;
+  padding: 8px 16px;
+  font: 550 14px/1.4 var(--font);
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .v3514-proposal-footer button[type="submit"]:disabled {
+  opacity: 1;
+  color: #52635b;
+  background: #e8ede9;
+  border-color: #d3ddd6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog :is(button,input):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog {padding: 20px 16px;}
+  .picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .g3-candidate-checks label.g3-check {min-height:44px;}
+  .picus-app .v3510-detail #g3-workflow-content dialog.v3514-proposal-dialog .v3514-proposal-footer button {flex:1 1 130px;min-height:44px;}
+}
+
+/* V35.19: destructive menu action, pointer and keyboard. */
+.picus-app .v3510-detail .v3510-danger-option:is(:hover,:focus-visible) {background:#fee2e2;color:#991b1b;}
+.picus-app .v3510-detail .v3510-danger-option:focus-visible {outline:2px solid #991b1b;outline-offset:2px;}
+
+/* V35.20b: a cancelled request is terminal, consistently red. */
+.picus-app .v3510-requests .v3510-state[data-state="ANNULLATA"],.picus-app .v3510-detail .v3510-header-state[data-state="ANNULLATA"] {color:#991b1b;}
+.picus-app .v3510-detail #g3-workflow-content[data-request-status="ANNULLATA"] .v359-task-hero {background:#fff1f1;border-color:#e7b9b9;}
+.picus-app .v3510-detail #g3-workflow-content[data-request-status="ANNULLATA"] .v359-task-hero :is(.v359-task-title,.v359-task-kicker) {color:#991b1b;}
