@@ -1,116 +1,68 @@
 <!doctype html>
-<html lang="it"
-      xmlns:th="http://www.thymeleaf.org"
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/app-layout :: layout(~{::main}, 'Anagrafica OPT', 'OPT', 'profile')}">
-
-<head>
-    <title>Anagrafica OPT</title>
-</head>
-
+<head><title>Anagrafica OPT</title></head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-
-    <div class="content dashboard-content g3-v6-page">
-
-        <div class="page-heading">
-
-            <h1>La mia organizzazione</h1>
-
-            <p>
-                Consulta l'anagrafica e completa
-                le informazioni mancanti.
-            </p>
-
-        </div>
-
-        <th:block th:replace="~{fragments/banco-forms :: feedback}">
-        </th:block>
-
-        <section class="dashboard-panel">
-
-            <h2 th:text="${organization.name()}">
-                Organizzazione OPT
-            </h2>
-
-            <form class="g3-form"
-                  method="post"
-                  th:action="@{/opt/profile/complete}">
-
-                <div class="g3-fields">
-
-                    <label>
-                        Denominazione
-                        <input th:value="${organization.name()}"
-                               readonly>
-                    </label>
-
-                    <label>
-                        Indirizzo
-                        <input name="address"
-                               maxlength="255"
-                               th:value="${organization.address()}"
-                               th:readonly="${organization.address() != null and !organization.address().isBlank()}">
-                    </label>
-
-                    <label>
-                        Codice fiscale
-                        <input name="taxCode"
-                               maxlength="255"
-                               th:value="${organization.taxCode()}"
-                               th:readonly="${organization.taxCode() != null and !organization.taxCode().isBlank()}">
-                    </label>
-
-                    <label>
-                        Città
-                        <input name="city"
-                               maxlength="255"
-                               th:value="${organization.city()}"
-                               th:readonly="${organization.city() != null and !organization.city().isBlank()}">
-                    </label>
-
-                    <label>
-                        Codice struttura
-                        <input name="facilityCode"
-                               maxlength="255"
-                               th:value="${organization.facilityCode()}"
-                               th:readonly="${organization.facilityCode() != null and !organization.facilityCode().isBlank()}">
-                    </label>
-
-                    <label>
-                        Numero assistiti
-                        <input type="number"
-                               name="assistedCount"
-                               min="0"
-                               max="2147483647"
-                               th:value="${organization.assistedCount()}"
-                               th:readonly="${organization.assistedCount() != null}">
-                    </label>
-
-                    <label>
-                        Tipo di attività
-                        <input name="activityType"
-                               maxlength="255"
-                               th:value="${organization.activityType()}"
-                               th:readonly="${organization.activityType() != null and !organization.activityType().isBlank()}">
-                    </label>
-
-                </div>
-
-                <p class="g3-muted">
-                    Per modificare informazioni già registrate,
-                    contatta il Banco Alimentare.
-                </p>
-
-                <button class="primary-button" type="submit">
-                    Completa anagrafica
-                </button>
-
-            </form>
-
-        </section>
-
+  <div class="content dashboard-content g3-v6-page v361-registry"
+       th:with="missing=${(#strings.isEmpty(organization.address()) ? 1 : 0) + (#strings.isEmpty(organization.taxCode()) ? 1 : 0) + (#strings.isEmpty(organization.city()) ? 1 : 0) + (#strings.isEmpty(organization.facilityCode()) ? 1 : 0) + (organization.assistedCount() == null ? 1 : 0) + (#strings.isEmpty(organization.activityType()) ? 1 : 0)}">
+    <div class="page-heading">
+      <h1>La mia organizzazione</h1>
+      <p>Controlla l'anagrafica registrata e completa i dati mancanti.</p>
     </div>
+    <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 
+    <section class="dashboard-panel v361-panel" aria-labelledby="profile-summary-title">
+      <div class="v361-panel-head">
+        <div class="v361-title">
+          <h2 id="profile-summary-title" th:text="${organization.name()}">Organizzazione OPT</h2>
+          <p class="v361-total" th:text="|${6 - missing} dati su 6 registrati|"></p>
+        </div>
+        <span class="dashboard-status" th:attr="data-tone=${missing == 0 ? 'ok' : 'warn'}"
+              th:text="${missing == 0 ? 'Anagrafica completa' : (missing == 1 ? '1 dato da completare' : missing + ' dati da completare')}"></span>
+      </div>
+      <progress class="v361-progress v361-progress-wide" max="6" th:value="${6 - missing}" aria-hidden="true"></progress>
+      <ul class="v361-missing" th:if="${missing > 0}" aria-label="Dati mancanti">
+        <li th:if="${#strings.isEmpty(organization.taxCode())}"><a href="#f-taxCode">Codice fiscale</a></li>
+        <li th:if="${#strings.isEmpty(organization.facilityCode())}"><a href="#f-facilityCode">Codice struttura</a></li>
+        <li th:if="${#strings.isEmpty(organization.address())}"><a href="#f-address">Indirizzo</a></li>
+        <li th:if="${#strings.isEmpty(organization.city())}"><a href="#f-city">Città</a></li>
+        <li th:if="${#strings.isEmpty(organization.activityType())}"><a href="#f-activityType">Tipo di attività</a></li>
+        <li th:if="${organization.assistedCount() == null}"><a href="#f-assistedCount">Numero assistiti</a></li>
+      </ul>
+    </section>
+
+    <div th:class="${missing > 0 and missing < 6 ? 'v361-detail v361-profile' : 'v361-profile'}">
+      <section class="dashboard-panel v361-panel" th:if="${missing > 0}">
+        <div class="v361-title"><h2>Dati da completare</h2><p class="v361-total">Controllali prima di salvare: dopo potrà modificarli solo il Banco Alimentare.</p></div>
+        <form class="g3-form" method="post" data-registry-form th:action="@{/opt/profile/complete}">
+          <div class="g3-fields">
+            <label th:if="${#strings.isEmpty(organization.taxCode())}">Codice fiscale<input id="f-taxCode" name="taxCode" maxlength="255" autocapitalize="characters" spellcheck="false"></label>
+            <label th:if="${#strings.isEmpty(organization.facilityCode())}">Codice struttura<input id="f-facilityCode" name="facilityCode" maxlength="255" spellcheck="false"></label>
+            <label th:if="${#strings.isEmpty(organization.address())}">Indirizzo<input id="f-address" name="address" maxlength="255" autocomplete="street-address"></label>
+            <label th:if="${#strings.isEmpty(organization.city())}">Città<input id="f-city" name="city" maxlength="255" autocomplete="address-level2"></label>
+            <label th:if="${#strings.isEmpty(organization.activityType())}">Tipo di attività<input id="f-activityType" name="activityType" maxlength="255"></label>
+            <label th:if="${organization.assistedCount() == null}">Numero assistiti<input id="f-assistedCount" type="number" name="assistedCount" min="0" max="2147483647" inputmode="numeric"></label>
+          </div>
+          <p class="v361-note">Puoi salvare anche solo una parte dei dati e completare gli altri in seguito.</p>
+          <div class="v361-actions v361-form-end"><button class="primary-button" type="submit">Salva dati mancanti</button></div>
+        </form>
+      </section>
+
+      <section class="dashboard-panel v361-panel" th:if="${missing < 6}">
+        <div class="v361-title"><h2>Dati registrati</h2><p class="v361-total">In sola lettura: per modificarli contatta il Banco Alimentare.</p></div>
+        <dl class="v361-facts v361-record-facts">
+          <div><dt>Denominazione</dt><dd th:text="${organization.name()}"></dd></div>
+          <div th:unless="${#strings.isEmpty(organization.taxCode())}"><dt>Codice fiscale</dt><dd th:text="${organization.taxCode()}"></dd></div>
+          <div th:unless="${#strings.isEmpty(organization.facilityCode())}"><dt>Codice struttura</dt><dd th:text="${organization.facilityCode()}"></dd></div>
+          <div th:unless="${#strings.isEmpty(organization.address())}"><dt>Indirizzo</dt><dd th:text="${organization.address()}"></dd></div>
+          <div th:unless="${#strings.isEmpty(organization.city())}"><dt>Città</dt><dd th:text="${organization.city()}"></dd></div>
+          <div th:unless="${#strings.isEmpty(organization.activityType())}"><dt>Tipo di attività</dt><dd th:text="${organization.activityType()}"></dd></div>
+          <div th:if="${organization.assistedCount() != null}"><dt>Numero assistiti</dt><dd th:text="${organization.assistedCount()}"></dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
 </main>
 </body>
 </html>

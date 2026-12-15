@@ -1,23 +1,88 @@
 <!doctype html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Registro operatori', 'BANCO', 'organizations')}">
-<head><title>Registro operatori</title></head><body>
-<main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
-  <div class="page-heading"><h1>Registro operatori</h1><p>Anagrafiche professionali e account personali.</p></div>
-  <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
-  <p><a th:href="@{/banco/organizations}">Torna ad anagrafiche e territorio</a></p>
-  <section class="dashboard-panel"><h2>Operatori registrati</h2>
-    <div class="table-wrap"><table class="requests-table"><thead><tr><th>Nome</th><th>Tipologia</th><th>Stato</th><th>Azioni</th></tr></thead>
-      <tbody><tr th:each="op : ${operators}"><td th:text="|${op.firstName()} ${op.lastName()}|"></td>
-        <td th:text="${op.type().name()}"></td><td th:text="${op.active() ? 'Attivo' : 'Inattivo'}"></td>
-        <td><a class="primary-button" th:href="@{/banco/operators/registry/{id}(id=${op.id()})}">Gestisci</a></td></tr></tbody>
-    </table></div><p th:if="${#lists.isEmpty(operators)}">Nessun operatore registrato.</p>
-  </section>
-  <section class="dashboard-panel"><h2>Registra operatore</h2>
-    <p>Registrare esclusivamente gli operatori professionali PICUS, non volontari o personale proprio delle OPT.</p>
-    <form class="g3-form" method="post" th:action="@{/banco/operators/registry/create}">
-      <th:block th:replace="~{banco/operator-registry/fields :: profileFields(${null})}"></th:block>
-      <th:block th:replace="~{banco/operator-registry/fields :: credentials}"></th:block>
-      <button class="primary-button" type="submit">Registra operatore</button>
-    </form>
-  </section>
-</div></main></body></html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Registro operatori', 'BANCO', 'organizations')}">
+<head><title>Registro operatori</title></head>
+<body>
+<main class="main" id="main-content" tabindex="-1">
+  <div class="content dashboard-content g3-v6-page v361-registry">
+    <th:block th:replace="~{fragments/registry :: heading}"></th:block>
+    <nav th:replace="~{fragments/registry :: tabs('operators')}"></nav>
+    <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+
+    <section class="dashboard-panel v361-panel" data-registry-list>
+      <div class="v361-panel-head">
+        <div class="v361-title"><h2>Registro operatori</h2><p class="v361-total" data-list-total data-noun="operatori" th:text="|${#lists.size(operators)} operatori|"></p></div>
+        <button class="primary-button" type="button" data-open-dialog="operator-create"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuovo operatore</button>
+      </div>
+      <th:block th:unless="${#lists.isEmpty(operators)}">
+        <div class="v361-chips" role="group" aria-label="Filtra per tipologia">
+          <button type="button" class="v361-chip" data-list-chip="type" data-value="" aria-pressed="true">Tutti <span data-chip-count></span></button>
+          <button type="button" class="v361-chip" data-list-chip="type" data-value="INTERNO_BANCO" aria-pressed="false">Interni <span data-chip-count></span></button>
+          <button type="button" class="v361-chip" data-list-chip="type" data-value="ESTERNO_BANCO" aria-pressed="false">Esterni Banco <span data-chip-count></span></button>
+          <button type="button" class="v361-chip" data-list-chip="type" data-value="ESTERNO_OPT" aria-pressed="false">Esterni OPT <span data-chip-count></span></button>
+        </div>
+        <div class="v361-filters">
+          <input class="g3-input" type="search" data-list-search placeholder="Cerca nome, contatto, OPT..." aria-label="Cerca operatore">
+          <select class="g3-input" data-list-filter="profile" aria-label="Stato del profilo">
+            <option value="">Profilo: tutti</option><option value="active">Profilo attivo</option><option value="inactive">Profilo inattivo</option>
+          </select>
+          <select class="g3-input" data-list-filter="account" aria-label="Stato dell'account">
+            <option value="">Account: tutti</option><option value="active">Account attivo</option><option value="revoked">Account revocato</option><option value="none">Account da creare</option><option value="na">Non previsto</option>
+          </select>
+          <button type="button" class="secondary-button" data-list-reset hidden>Azzera filtri</button>
+        </div>
+        <div class="table-wrap v361-table">
+          <table class="requests-table v361-stack">
+            <thead><tr><th scope="col">Operatore</th><th scope="col">Tipologia</th><th scope="col">Comune di riferimento</th><th scope="col">Profilo</th><th scope="col">Account</th><th scope="col"><span class="sr-only">Azioni</span></th></tr></thead>
+            <tbody>
+            <tr th:each="op : ${operators}"
+                th:with="eligible=${op.isPersonalAccountEligible()},
+                         account=${op.isPersonalAccountEligible() ? @operatorAccountManagementService.findAccount(op.id()).orElse(null) : null}"
+                data-list-row
+                th:attr="data-type=${op.type().name()},
+                         data-profile=${op.active() ? 'active' : 'inactive'},
+                         data-account=${!eligible ? 'na' : (account == null ? 'none' : (account.enabled() ? 'active' : 'revoked'))},
+                         data-search=|${op.firstName()} ${op.lastName()} ${op.email()} ${op.phone()} ${account == null ? '' : account.username()}|">
+              <td class="v361-primary">
+                <a class="v361-name" th:href="@{/banco/operators/registry/{id}(id=${op.id()})}" th:text="|${op.firstName()} ${op.lastName()}|"></a>
+                <span class="v361-sub" th:text="${op.email() != null ? op.email() : (op.phone() != null ? op.phone() : 'Contatti non indicati')}"></span>
+              </td>
+              <td data-label="Tipologia">
+                <span class="v361-type" th:attr="data-type=${op.type().name()}"><th:block th:replace="~{fragments/registry :: operatorType(${op.type()})}"></th:block></span>
+                <th:block th:each="o : ${organizations}" th:if="${op.organizationId() == o.id()}"><span class="v361-sub" data-search-extra th:text="${o.name()}"></span></th:block>
+              </td>
+              <td data-label="Comune">
+                <span class="v361-muted" th:if="${op.municipalityCode() == null}">Non indicato</span>
+                <th:block th:each="m : ${municipalities}" th:if="${op.municipalityCode() == m.code()}" th:text="${picusUi.municipality(m.name())}"></th:block>
+                <span class="v361-sub" th:text="${#sets.size(op.measureIds()) == 1 ? '1 misura dichiarata' : #sets.size(op.measureIds()) + ' misure dichiarate'}"></span>
+              </td>
+              <td data-label="Profilo"><span class="dashboard-status" th:attr="data-tone=${op.active() ? 'ok' : 'neutral'}" th:text="${op.active() ? 'Attivo' : 'Inattivo'}"></span></td>
+              <td data-label="Account">
+                <span class="v361-muted" th:if="${!eligible}">Non previsto</span>
+                <span class="dashboard-status" th:if="${eligible}" th:attr="data-tone=${account == null ? 'warn' : (account.enabled() ? 'ok' : 'off')}" th:text="${account == null ? 'Da creare' : (account.enabled() ? 'Attivo' : 'Revocato')}"></span>
+                <span class="v361-sub" th:if="${account != null}" th:text="${account.username()}"></span>
+              </td>
+              <td class="v361-action"><a class="secondary-button g3-small" th:href="@{/banco/operators/registry/{id}(id=${op.id()})}" th:attr="aria-label=|Gestisci ${op.firstName()} ${op.lastName()}|">Gestisci</a></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="g3-empty g3-muted" data-list-empty hidden>Nessun operatore corrisponde ai filtri.</p>
+      </th:block>
+      <p class="g3-empty g3-muted" th:if="${#lists.isEmpty(operators)}">Nessun operatore registrato. Usa «Nuovo operatore» per aggiungere il primo.</p>
+    </section>
+
+    <dialog class="g3-modal v361-wide" id="operator-create" aria-labelledby="operator-create-title">
+      <form class="g3-form" method="post" data-registry-form th:action="@{/banco/operators/registry/create}">
+        <header th:replace="~{fragments/registry :: dialogHeader('operator-create-title','Nuovo operatore','Solo operatori professionali PICUS, non volontari o personale proprio delle OPT.')}"></header>
+        <div class="g3-dialog-body">
+          <th:block th:replace="~{banco/operator-registry/fields :: profileFields(${null})}"></th:block>
+          <fieldset th:replace="~{banco/operator-registry/fields :: credentials('operator-create',false)}"></fieldset>
+        </div>
+        <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="primary-button">Registra operatore</button></footer>
+      </form>
+    </dialog>
+  </div>
+</main>
+</body>
+</html>

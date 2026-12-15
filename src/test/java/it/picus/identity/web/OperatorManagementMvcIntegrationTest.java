@@ -123,6 +123,48 @@ class OperatorManagementMvcIntegrationTest {
         assertTrue(operators.findById(op.id()).orElseThrow().active());
     }
 
+    @Test
+    void pagesUseReadableLabelsAndOfferOnlyAvailableAccountActions() throws Exception {
+        MockHttpSession banco = login("banco", PASSWORD);
+        mvc.perform(get(BASE).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("action=\"" + BASE + "/create\"")))
+                .andExpect(content().string(containsString(">Operatore esterno OPT</option>")))
+                .andExpect(content().string(not(containsString(">ESTERNO_OPT<"))))
+                .andExpect(content().string(containsString("/css/picus-registry-v361.css")))
+                .andExpect(content().string(containsString("/js/picus-registry-v361.js")));
+        mvc.perform(get("/banco/organizations").session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + BASE + "\"")))
+                .andExpect(content().string(containsString("href=\"/banco/organizations/registry\"")))
+                .andExpect(content().string(containsString("id=\"opt-" + DemoOrganizationIds.OPT_A + "\"")));
+        mvc.perform(get("/banco/catalog").session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("picus-registry-v361"))));
+
+        Operator op = createPaid();
+        String path = BASE + "/" + op.id();
+        mvc.perform(get(path).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"version\"")))
+                .andExpect(content().string(containsString("data-account-fields")))
+                .andExpect(content().string(containsString(path + "/account/create")));
+
+        accounts.create(op.id(), username(), PASSWORD);
+        mvc.perform(get(path).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString(path + "/account/reset-password")))
+                .andExpect(content().string(containsString(path + "/account/disable")))
+                .andExpect(content().string(not(containsString(path + "/account/restore"))))
+                .andExpect(content().string(not(containsString("data-account-fields"))));
+
+        accounts.disable(op.id());
+        mvc.perform(get(path).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString(path + "/account/restore")))
+                .andExpect(content().string(not(containsString(path + "/account/disable"))));
+
+        Operator external = operators.create(new Operator(UUID.randomUUID(), "Esterno", "Test",
+                OperatorType.ESTERNO_OPT, null, null, true, DemoOrganizationIds.OPT_A));
+        mvc.perform(get(BASE + "/" + external.id()).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("non hanno un account personale")))
+                .andExpect(content().string(not(containsString("/account/"))));
+    }
+
     private Operator createPaid() {
         return operators.create(new Operator(UUID.randomUUID(), "Operatore", "Test", OperatorType.INTERNO_BANCO, null, null, true, null));
     }

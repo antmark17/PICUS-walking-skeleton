@@ -1,168 +1,93 @@
 <!doctype html>
-<html lang="it"
-      xmlns:th="http://www.thymeleaf.org"
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/app-layout :: layout(~{::main}, 'Registro OPT', 'BANCO', 'organizations')}">
-
-<head>
-    <title>Registro OPT</title>
-</head>
-
+<head><title>Registro OPT</title></head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
+  <div class="content dashboard-content g3-v6-page v361-registry">
+    <th:block th:replace="~{fragments/registry :: heading}"></th:block>
+    <nav th:replace="~{fragments/registry :: tabs('opt')}"></nav>
+    <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 
-    <div class="content dashboard-content g3-v6-page">
-
-        <div class="page-heading">
-            <h1>Registro OPT</h1>
-            <p>Gestione delle organizzazioni e degli account.</p>
+    <section class="dashboard-panel v361-panel" data-registry-list th:with="municipalities=${@territoryService.listMunicipalities()}">
+      <div class="v361-panel-head">
+        <div class="v361-title"><h2>Registro OPT</h2><p class="v361-total" data-list-total data-noun="organizzazioni" th:text="|${#lists.size(organizations)} organizzazioni|"></p></div>
+        <button class="primary-button" type="button" data-open-dialog="opt-create"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuova OPT</button>
+      </div>
+      <th:block th:unless="${#lists.isEmpty(organizations)}">
+        <div class="v361-chips" role="group" aria-label="Filtra per accesso">
+          <button type="button" class="v361-chip" data-list-chip="account" data-value="" aria-pressed="true">Tutte <span data-chip-count></span></button>
+          <button type="button" class="v361-chip" data-list-chip="account" data-value="active" aria-pressed="false">Account attivo <span data-chip-count></span></button>
+          <button type="button" class="v361-chip" data-list-chip="account" data-value="none" aria-pressed="false">Senza account <span data-chip-count></span></button>
+          <button type="button" class="v361-chip" data-list-chip="account" data-value="disabled" aria-pressed="false">Disabilitato <span data-chip-count></span></button>
         </div>
+        <div class="v361-filters">
+          <input class="g3-input" type="search" data-list-search placeholder="Cerca nome, username, città..." aria-label="Cerca organizzazione">
+          <select class="g3-input" data-list-filter="profile" aria-label="Completezza anagrafica">
+            <option value="">Anagrafica: tutte</option><option value="incomplete">Da completare</option><option value="complete">Completa</option>
+          </select>
+          <select class="g3-input" data-list-filter="municipality" aria-label="Comune operativo">
+            <option value="">Comune operativo: tutti</option><option value="-">Non assegnato</option>
+            <option th:each="m : ${municipalities}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
+          </select>
+          <button type="button" class="secondary-button" data-list-reset hidden>Azzera filtri</button>
+        </div>
+        <div class="table-wrap v361-table">
+          <table class="requests-table v361-stack">
+            <thead><tr><th scope="col">Organizzazione</th><th scope="col">Comune operativo</th><th scope="col" class="v361-num">Assistiti</th><th scope="col">Anagrafica</th><th scope="col">Account</th><th scope="col"><span class="sr-only">Azioni</span></th></tr></thead>
+            <tbody>
+            <tr th:each="summary : ${organizations}"
+                th:with="organization=${@organizationManagementService.findById(summary.id())},
+                         account=${@optAccountManagementService.findAccount(organization.id()).orElse(null)},
+                         territory=${@territoryService.getForBanco(organization.id()).orElse(null)},
+                         missing=${(#strings.isEmpty(organization.address()) ? 1 : 0) + (#strings.isEmpty(organization.taxCode()) ? 1 : 0) + (#strings.isEmpty(organization.city()) ? 1 : 0) + (#strings.isEmpty(organization.facilityCode()) ? 1 : 0) + (organization.assistedCount() == null ? 1 : 0) + (#strings.isEmpty(organization.activityType()) ? 1 : 0)}"
+                data-list-row
+                th:attr="data-account=${account == null ? 'none' : (account.enabled() ? 'active' : 'disabled')},
+                         data-profile=${missing == 0 ? 'complete' : 'incomplete'},
+                         data-municipality=${territory == null ? '-' : territory.municipalityCode()},
+                         data-search=|${organization.name()} ${organization.id()} ${organization.city()} ${organization.activityType()} ${organization.taxCode()} ${organization.facilityCode()} ${account == null ? '' : account.username()}|">
+              <td class="v361-primary">
+                <a class="v361-name" th:href="@{/banco/organizations/registry/{id}(id=${organization.id()})}" th:text="${organization.name()}"></a>
+                <span class="v361-sub" th:text="${(#strings.isEmpty(organization.activityType()) ? 'Attività non indicata' : organization.activityType()) + (#strings.isEmpty(organization.city()) ? '' : ' · ' + organization.city())}"></span>
+              </td>
+              <td data-label="Comune operativo">
+                <th:block th:if="${territory != null}"><th:block th:each="m : ${municipalities}" th:if="${m.code == territory.municipalityCode()}" th:text="${picusUi.municipality(m.name)}"></th:block></th:block>
+                <a class="v361-todo" th:if="${territory == null}" th:href="@{|/banco/organizations#opt-${organization.id()}|}">Da assegnare</a>
+              </td>
+              <td data-label="Assistiti" class="v361-num" th:text="${organization.assistedCount() == null ? '—' : organization.assistedCount()}"></td>
+              <td data-label="Anagrafica">
+                <span class="dashboard-status" th:attr="data-tone=${missing == 0 ? 'ok' : 'warn'}" th:text="${missing == 0 ? 'Completa' : (missing == 1 ? '1 dato mancante' : missing + ' dati mancanti')}"></span>
+                <progress class="v361-progress" max="6" th:value="${6 - missing}" th:attr="aria-label=|${6 - missing} dati su 6 registrati|"></progress>
+              </td>
+              <td data-label="Account">
+                <span class="dashboard-status" th:attr="data-tone=${account == null ? 'neutral' : (account.enabled() ? 'ok' : 'off')}" th:text="${account == null ? 'Nessun account' : (account.enabled() ? 'Attivo' : 'Disabilitato')}"></span>
+                <span class="v361-sub" th:if="${account != null}" th:text="${account.username()}"></span>
+              </td>
+              <td class="v361-action"><a class="secondary-button g3-small" th:href="@{/banco/organizations/registry/{id}(id=${organization.id()})}" th:attr="aria-label=|Gestisci ${organization.name()}|">Gestisci</a></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="g3-empty g3-muted" data-list-empty hidden>Nessuna organizzazione corrisponde ai filtri.</p>
+      </th:block>
+      <p class="g3-empty g3-muted" th:if="${#lists.isEmpty(organizations)}">Nessuna organizzazione registrata. Usa «Nuova OPT» per aggiungere la prima.</p>
+    </section>
 
-        <th:block th:replace="~{fragments/banco-forms :: feedback}">
-        </th:block>
-
-        <p>
-            <a th:href="@{/banco/organizations}">
-                Torna ad anagrafiche e territorio
-            </a>
-        </p>
-
-        <section class="dashboard-panel">
-
-            <h2>Organizzazioni registrate</h2>
-
-            <div class="table-wrap">
-                <table class="requests-table">
-
-                    <thead>
-                    <tr>
-                        <th>Denominazione</th>
-                        <th>Identificativo</th>
-                        <th>Azioni</th>
-                    </tr>
-                    </thead>
-
-                    <tbody>
-
-                    <tr th:each="organization : ${organizations}">
-
-                        <td th:text="${organization.name()}"></td>
-
-                        <td th:text="${organization.id()}"></td>
-
-                        <td>
-                            <a class="primary-button"
-                               th:href="@{/banco/organizations/registry/{id}(id=${organization.id()})}">
-                                Gestisci
-                            </a>
-                        </td>
-
-                    </tr>
-
-                    </tbody>
-                </table>
-            </div>
-
-            <p th:if="${#lists.isEmpty(organizations)}">
-                Nessuna organizzazione registrata.
-            </p>
-
-        </section>
-
-        <section class="dashboard-panel">
-
-            <h2>Registra una nuova OPT</h2>
-
-            <form class="g3-form"
-                  method="post"
-                  th:action="@{/banco/organizations/registry/create}">
-
-                <h3>Anagrafica</h3>
-
-                <div class="g3-fields">
-
-                    <label>
-                        Denominazione
-                        <input name="name"
-                               required
-                               maxlength="255">
-                    </label>
-
-                    <label>
-                        Indirizzo
-                        <input name="address" maxlength="255">
-                    </label>
-
-                    <label>
-                        Codice fiscale
-                        <input name="taxCode" maxlength="255">
-                    </label>
-
-                    <label>
-                        Città
-                        <input name="city" maxlength="255">
-                    </label>
-
-                    <label>
-                        Codice struttura
-                        <input name="facilityCode" maxlength="255">
-                    </label>
-
-                    <label>
-                        Numero assistiti
-                        <input type="number"
-                               name="assistedCount"
-                               min="0"
-                               max="2147483647">
-                    </label>
-
-                    <label>
-                        Tipo di attività
-                        <input name="activityType" maxlength="255">
-                    </label>
-
-                </div>
-
-                <h3>Credenziali organizzative</h3>
-
-                <div class="g3-fields">
-
-                    <label>
-                        Username
-                        <input name="username"
-                               required
-                               maxlength="64"
-                               pattern="opt_[a-z0-9_]{1,60}"
-                               autocomplete="off"
-                               placeholder="opt_nome">
-                    </label>
-
-                    <label>
-                        Password
-                        <input type="password"
-                               name="password"
-                               required
-                               minlength="12"
-                               maxlength="72"
-                               autocomplete="new-password">
-                    </label>
-
-                </div>
-
-                <p class="g3-muted">
-                    La password deve contenere almeno 12 caratteri
-                    e non superare 72 byte.
-                </p>
-
-                <button class="primary-button" type="submit">
-                    Registra OPT e account
-                </button>
-
-            </form>
-
-        </section>
-
-    </div>
-
+    <dialog class="g3-modal v361-wide" id="opt-create" aria-labelledby="opt-create-title">
+      <form class="g3-form" method="post" data-registry-form th:action="@{/banco/organizations/registry/create}">
+        <header th:replace="~{fragments/registry :: dialogHeader('opt-create-title','Nuova OPT',null)}"></header>
+        <div class="g3-dialog-body">
+          <p class="g3-muted">Solo la denominazione è obbligatoria: gli altri dati può completarli l'organizzazione dal proprio profilo.</p>
+          <th:block th:replace="~{fragments/registry :: optFields(null)}"></th:block>
+          <fieldset class="v361-group">
+            <legend>Credenziali di accesso</legend>
+            <div th:replace="~{fragments/registry :: optCredentials('opt-create')}"></div>
+          </fieldset>
+        </div>
+        <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="primary-button">Registra OPT</button></footer>
+      </form>
+    </dialog>
+  </div>
 </main>
 </body>
 </html>

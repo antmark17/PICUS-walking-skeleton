@@ -8,155 +8,125 @@
 
 <body>
     <main class="main" id="main-content" tabindex="-1">
-        <div class="content dashboard-content g3-v6-page g3-directory-v34101">
-            <div class="page-heading">
-                <h1>Anagrafiche e territorio</h1>
-                <p>Consulta erogatori, territori delle OPT e comuni registrati.</p>
-            </div>
+        <div class="content dashboard-content g3-v6-page v361-registry">
+            <th:block th:replace="~{fragments/registry :: heading}"></th:block>
+            <nav th:replace="~{fragments/registry :: tabs('territory')}"></nav>
             <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
-<p><a class="primary-button" th:href="@{/banco/operators/registry}">Gestisci operatori e account personali</a></p>
-            <p>
-                <a class="primary-button" th:href="@{/banco/organizations/registry}">
-                    Gestisci anagrafiche e account OPT
-                </a>
-            </p>
-            <section class="dashboard-panel g3-directory-section">
-                <div class="g3-directory-heading">
-                    <h2>Erogatori e organizzazioni</h2>
-                </div>
-                <input class="g3-input" type="search" placeholder="Cerca nome, comune o tipologia..."
-                    aria-label="Cerca erogatore" data-filter-list="g3-directory">
-                <div class="table-wrap g3-directory-table" id="g3-directory">
-                    <table class="requests-table">
-                        <thead>
-                            <tr>
-                                <th>Nome</th>
-                                <th>Codice</th>
-                                <th>Tipologia</th>
-                                <th>Comune</th>
-                                <th>Stato</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr data-filter-row th:each="o : ${organizations}">
-                                <td th:text="${o.name}"></td>
-                                <td><abbr class="id-code" th:title="${o.id}"
-                                        th:text="|${#strings.substring(o.id.toString(),0,8)}…${#strings.substring(o.id.toString(),32,36)}|"></abbr>
-                                </td>
-                                <td>Organizzazione OPT</td>
-                                <td th:text="${picusUi.municipality(o.municipality)}"></td>
-                                <td><span class="dashboard-status">Registrata</span></td>
-                            </tr>
-                            <tr data-filter-row th:each="o : ${operators}">
-                                <td th:text="|${o.firstName} ${o.lastName}|"></td>
-                                <td><abbr class="id-code" th:title="${o.id}"
-                                        th:text="|${#strings.substring(o.id.toString(),0,8)}…${#strings.substring(o.id.toString(),32,36)}|"></abbr>
-                                </td>
-                                <td th:switch="${o.type.name()}"><span th:case="'INTERNO_BANCO'">Operatore
-                                        interno</span><span th:case="'ESTERNO_BANCO'">Operatore esterno
-                                        Banco</span><span th:case="*">Operatore esterno OPT</span></td>
-                                <td>—</td>
-                                <td><span class="dashboard-status badge-success">Attivo</span></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                    <p class="g3-empty g3-muted" data-filter-empty
-                        th:hidden="${not (#lists.isEmpty(organizations) and #lists.isEmpty(operators))}">Nessun
-                        erogatore trovato.</p>
-                </div>
-            </section>
-            <section class="dashboard-panel g3-directory-section">
-                <div class="g3-directory-heading">
-                    <h2>Territorio delle OPT</h2>
-                </div>
-                <div class="g3-org-territory-list">
-                    <article class="g3-org-territory-row" th:each="o : ${organizations}">
-                        <h3 th:text="${o.name}"></h3>
-                        <form class="g3-form g3-org-territory-form" method="post"
-                            th:action="@{/banco/organizations/{id}/territory(id=${o.id})}">
-                            <input type="hidden" name="version" th:value="${o.version}">
-                            <div class="g3-fields g3-org-territory-fields"><label>Comune<select name="municipalityCode"
-                                        required>
-                                        <option value="">Seleziona comune</option>
-                                        <option th:each="m : ${municipalities}" th:value="${m.code}"
-                                            th:text="${picusUi.municipality(m.name)}"
-                                            th:selected="${m.code == o.municipalityCode}"></option>
-                                    </select></label></div>
-                            <div class="g3-inline g3-org-inline-actions"><button type="submit" class="primary-button"
-                                    th:disabled="${#lists.isEmpty(municipalities)}">Salva comune</button></div>
-                        </form>
-                    </article>
-                </div>
-                <p class="g3-empty" th:if="${#lists.isEmpty(organizations)}">Nessuna OPT disponibile.</p>
-            </section>
-            <div class="g3-territory-pair">
-                <section class="dashboard-panel g3-territory-card">
-                    <div class="g3-org-section-head">
-                        <h2>Comuni registrati</h2><span class="g3-muted g3-territory-count"
-                            th:text="${#lists.size(municipalities)}">0</span>
-                    </div>
-                    <div class="g3-org-section-body">
-                        <div class="g3-org-list g3-org-municipality-list">
-                            <article class="g3-list-row" th:each="m : ${municipalities}"><strong
-                                    th:text="${picusUi.municipality(m.name)}"></strong><span
-                                    class="g3-muted g3-org-code"
-                                    th:text="${picusUi.municipalityCodeLabel(m.code)}"></span></article>
-                            <p class="g3-empty" th:if="${#lists.isEmpty(municipalities)}">Nessun comune registrato.</p>
-                        </div>
-                        <form class="g3-form g3-org-form g3-org-register-form" method="post"
-                            th:action="@{/banco/organizations/municipalities}">
-                            <h3>Registra comune</h3>
-                            <div class="g3-fields"><label>Codice identificativo<input name="code" required
-                                        maxlength="32" placeholder="Es. codice ISTAT"></label><label>Nome del
-                                    comune<input name="name" required maxlength="120"
-                                        placeholder="Es. Vico Equense"></label></div>
-                            <div class="g3-inline g3-org-inline-actions"><button type="submit"
-                                    class="primary-button">Aggiungi comune</button></div>
-                        </form>
-                    </div>
-                </section>
-                <section class="dashboard-panel g3-territory-card">
-                    <div class="g3-org-section-head">
-                        <h2>Comuni confinanti</h2><span class="g3-muted g3-territory-count"
-                            th:text="${#lists.size(borders)}">0</span>
-                    </div>
-                    <div class="g3-org-section-body">
-                        <div class="g3-org-list">
-                            <article class="g3-list-row" th:each="b : ${borders}">
-                                <div class="g3-row-copy"><strong
-                                        th:text="|${picusUi.municipality(b.firstName)} — ${picusUi.municipality(b.secondName)}|"></strong>
-                                </div>
-                            </article>
-                            <p class="g3-empty" th:if="${#lists.isEmpty(borders)}">Nessun confine configurato.</p>
-                        </div>
-                        <form class="g3-form g3-org-form g3-org-border-form" method="post"
-                            th:action="@{/banco/organizations/borders}">
-                            <h3>Gestisci confini</h3>
-                            <div class="g3-fields">
-                                <label>Primo comune<select name="firstCode" required>
-                                        <option value="">Seleziona</option>
-                                        <option th:each="m : ${municipalities}" th:value="${m.code}"
-                                            th:text="${picusUi.municipality(m.name)}"></option>
-                                    </select></label>
-                                <label>Secondo comune<select name="secondCode" required>
-                                        <option value="">Seleziona</option>
-                                        <option th:each="m : ${municipalities}" th:value="${m.code}"
-                                            th:text="${picusUi.municipality(m.name)}"></option>
-                                    </select></label>
-                                <label>Operazione<select name="adjoining" required>
-                                        <option value="true">Aggiungi confine</option>
-                                        <option value="false">Rimuovi confine</option>
-                                    </select></label>
-                                <label class="g3-check g3-border-confirm"><input type="checkbox" name="confirmed"
-                                        value="true" required> Confermo la modifica del confine.</label>
-                            </div>
-                            <div class="g3-inline g3-org-inline-actions"><button type="submit" class="primary-button"
-                                    th:disabled="${#lists.size(municipalities) &lt; 2}">Salva confine</button></div>
-                        </form>
-                    </div>
-                </section>
 
-            </div>
+            <section class="dashboard-panel v361-panel" data-registry-list>
+                <div class="v361-panel-head">
+                    <div class="v361-title">
+                        <h2>Comune operativo delle OPT</h2>
+                        <p class="v361-total">È il comune usato per cercare gli erogatori di ogni organizzazione.</p>
+                    </div>
+                    <p class="v361-total" data-list-total th:text="|${#lists.size(organizations)} organizzazioni|"></p>
+                </div>
+                <th:block th:unless="${#lists.isEmpty(organizations)}">
+                    <div class="v361-chips" role="group" aria-label="Filtra per assegnazione">
+                        <button type="button" class="v361-chip" data-list-chip="assigned" data-value="" aria-pressed="true">Tutte <span data-chip-count></span></button>
+                        <button type="button" class="v361-chip" data-list-chip="assigned" data-value="no" aria-pressed="false">Da assegnare <span data-chip-count></span></button>
+                        <button type="button" class="v361-chip" data-list-chip="assigned" data-value="yes" aria-pressed="false">Assegnato <span data-chip-count></span></button>
+                    </div>
+                    <div class="v361-filters">
+                        <input class="g3-input" type="search" data-list-search placeholder="Cerca organizzazione o comune..." aria-label="Cerca organizzazione o comune">
+                        <button type="button" class="secondary-button" data-list-reset hidden>Azzera filtri</button>
+                    </div>
+                    <p class="v361-note" th:if="${#lists.isEmpty(municipalities)}">Registra almeno un comune per poterlo assegnare.</p>
+                    <ul class="v361-rows">
+                        <li class="v361-territory-row g3-org-territory-row" th:each="o : ${organizations}" th:id="${'opt-' + o.id}" data-list-row
+                            th:attr="data-assigned=${o.municipalityCode == '' ? 'no' : 'yes'},data-search=|${o.name} ${o.municipality}|">
+                            <div class="v361-territory-name">
+                                <a class="v361-name" th:href="@{/banco/organizations/registry/{id}(id=${o.id})}" th:text="${o.name}"></a>
+                                <span class="dashboard-status" th:attr="data-tone=${o.municipalityCode == '' ? 'warn' : 'ok'}" th:text="${o.municipalityCode == '' ? 'Da assegnare' : 'Assegnato'}"></span>
+                            </div>
+                            <form class="g3-form v361-inline-form" method="post" data-registry-form th:action="@{/banco/organizations/{id}/territory(id=${o.id})}">
+                                <input type="hidden" name="version" th:value="${o.version}">
+                                <label><span class="sr-only" th:text="|Comune operativo di ${o.name}|"></span><select name="municipalityCode" required>
+                                        <option value="">Seleziona comune</option>
+                                        <option th:each="m : ${municipalities}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}" th:selected="${m.code == o.municipalityCode}"></option>
+                                    </select></label>
+                                <button type="submit" class="secondary-button" th:disabled="${#lists.isEmpty(municipalities)}">Salva</button>
+                            </form>
+                        </li>
+                    </ul>
+                    <p class="g3-empty g3-muted" data-list-empty hidden>Nessuna organizzazione corrisponde ai filtri.</p>
+                </th:block>
+                <p class="g3-empty g3-muted" th:if="${#lists.isEmpty(organizations)}">Nessuna OPT disponibile.</p>
+            </section>
+
+            <section class="dashboard-panel v361-panel" data-registry-list>
+                <div class="v361-panel-head">
+                    <div class="v361-title">
+                        <h2>Comuni e confini</h2>
+                        <p class="v361-total" th:text="|${#lists.size(municipalities) == 1 ? '1 comune registrato' : #lists.size(municipalities) + ' comuni registrati'} · ${#lists.size(borders) == 1 ? '1 confine' : #lists.size(borders) + ' confini'}|"></p>
+                    </div>
+                    <div class="v361-actions">
+                        <button class="secondary-button" type="button" data-open-dialog="border-edit" th:disabled="${#lists.size(municipalities) &lt; 2}">Gestisci confine</button>
+                        <button class="primary-button" type="button" data-open-dialog="municipality-create"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Registra comune</button>
+                    </div>
+                </div>
+                <th:block th:unless="${#lists.isEmpty(municipalities)}">
+                    <div class="v361-filters">
+                        <input class="g3-input" type="search" data-list-search placeholder="Cerca comune o codice..." aria-label="Cerca comune">
+                        <button type="button" class="secondary-button" data-list-reset hidden>Azzera filtri</button>
+                    </div>
+                    <div class="table-wrap v361-table v361-scroll">
+                        <table class="requests-table v361-stack">
+                            <thead><tr><th scope="col">Comune</th><th scope="col">Confina con</th><th scope="col">OPT assegnate</th></tr></thead>
+                            <tbody>
+                                <tr th:each="m : ${municipalities}" data-list-row th:attr="data-search=|${m.name} ${m.code}|">
+                                    <td class="v361-primary"><span class="v361-name" th:text="${picusUi.municipality(m.name)}"></span><span class="v361-sub" th:text="${picusUi.municipalityCodeLabel(m.code)}"></span></td>
+                                    <td data-label="Confina con">
+                                        <span class="v361-tags">
+                                            <th:block th:each="b : ${borders}"><span class="v361-tag" th:if="${b.firstCode == m.code}" th:text="${picusUi.municipality(b.secondName)}"></span><span class="v361-tag" th:if="${b.secondCode == m.code}" th:text="${picusUi.municipality(b.firstName)}"></span></th:block>
+                                        </span>
+                                        <span class="v361-muted v361-no-tags">Nessun confine</span>
+                                    </td>
+                                    <td data-label="OPT assegnate">
+                                        <span class="v361-tags"><th:block th:each="o : ${organizations}"><a class="v361-tag" th:if="${o.municipalityCode == m.code}" th:href="${'#opt-' + o.id}" th:text="${o.name}"></a></th:block></span>
+                                        <span class="v361-muted v361-no-tags">Nessuna</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="g3-empty g3-muted" data-list-empty hidden>Nessun comune corrisponde alla ricerca.</p>
+                </th:block>
+                <p class="g3-empty g3-muted" th:if="${#lists.isEmpty(municipalities)}">Nessun comune registrato. Usa «Registra comune» per iniziare.</p>
+            </section>
+
+            <dialog class="g3-modal" id="municipality-create" aria-labelledby="municipality-create-title">
+                <form class="g3-form" method="post" data-registry-form th:action="@{/banco/organizations/municipalities}">
+                    <header th:replace="~{fragments/registry :: dialogHeader('municipality-create-title','Registra comune',null)}"></header>
+                    <div class="g3-dialog-body">
+                        <label>Codice identificativo<input name="code" required maxlength="32" placeholder="Es. codice ISTAT"></label>
+                        <label>Nome del comune<input name="name" required maxlength="120" placeholder="Es. Vico Equense"></label>
+                    </div>
+                    <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="primary-button">Aggiungi comune</button></footer>
+                </form>
+            </dialog>
+
+            <dialog class="g3-modal" id="border-edit" aria-labelledby="border-edit-title">
+                <form class="g3-form" method="post" data-registry-form th:action="@{/banco/organizations/borders}">
+                    <header th:replace="~{fragments/registry :: dialogHeader('border-edit-title','Gestisci confine','Il confine vale in entrambe le direzioni.')}"></header>
+                    <div class="g3-dialog-body">
+                        <label>Operazione<select name="adjoining" required>
+                                <option value="true">Aggiungi confine</option>
+                                <option value="false">Rimuovi confine</option>
+                            </select></label>
+                        <label>Primo comune<select name="firstCode" required>
+                                <option value="">Seleziona</option>
+                                <option th:each="m : ${municipalities}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
+                            </select></label>
+                        <label>Secondo comune<select name="secondCode" required>
+                                <option value="">Seleziona</option>
+                                <option th:each="m : ${municipalities}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
+                            </select></label>
+                        <label class="g3-check"><input type="checkbox" name="confirmed" value="true" required> Confermo la modifica del confine.</label>
+                    </div>
+                    <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="primary-button">Salva confine</button></footer>
+                </form>
+            </dialog>
         </div>
     </main>
 </body>

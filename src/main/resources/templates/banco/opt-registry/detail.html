@@ -1,242 +1,98 @@
 <!doctype html>
-<html lang="it"
-      xmlns:th="http://www.thymeleaf.org"
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{fragments/app-layout :: layout(~{::main}, 'Gestione OPT', 'BANCO', 'organizations')}">
-
-<head>
-    <title>Gestione OPT</title>
-</head>
-
+<head><title>Gestione OPT</title></head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
+  <div class="content dashboard-content g3-v6-page v361-registry">
+    <th:block th:replace="~{fragments/registry :: heading}"></th:block>
+    <nav th:replace="~{fragments/registry :: tabs('opt')}"></nav>
+    <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 
-    <div class="content dashboard-content g3-v6-page">
+    <header class="v361-record" th:with="missing=${(#strings.isEmpty(organization.address()) ? 1 : 0) + (#strings.isEmpty(organization.taxCode()) ? 1 : 0) + (#strings.isEmpty(organization.city()) ? 1 : 0) + (#strings.isEmpty(organization.facilityCode()) ? 1 : 0) + (organization.assistedCount() == null ? 1 : 0) + (#strings.isEmpty(organization.activityType()) ? 1 : 0)}">
+      <a class="v361-back" th:href="@{/banco/organizations/registry}">← Torna al registro OPT</a>
+      <div class="v361-record-title">
+        <h2 th:text="${organization.name()}">Organizzazione OPT</h2>
+        <span class="dashboard-status" th:attr="data-tone=${missing == 0 ? 'ok' : 'warn'}" th:text="${missing == 0 ? 'Anagrafica completa' : (missing == 1 ? '1 dato mancante' : missing + ' dati mancanti')}"></span>
+      </div>
+      <p class="v361-sub">Codice <abbr class="id-code" th:title="${organization.id()}" th:text="|${#strings.substring(organization.id().toString(),0,8)}…${#strings.substring(organization.id().toString(),32,36)}|"></abbr></p>
+    </header>
 
-        <div class="page-heading">
+    <div class="v361-detail">
+      <section class="dashboard-panel v361-panel">
+        <div class="v361-title"><h2>Dati organizzativi</h2><p class="v361-total">Modificabili dal Banco. L'OPT può solo completare i campi vuoti.</p></div>
+        <form class="g3-form" method="post" data-registry-form
+              th:action="@{/banco/organizations/registry/{id}/update(id=${organization.id()})}">
+          <input type="hidden" name="version" th:value="${organizationVersion}">
+          <th:block th:replace="~{fragments/registry :: optFields(${organization})}"></th:block>
+          <div class="v361-actions v361-form-end"><button class="primary-button" type="submit">Salva anagrafica</button></div>
+        </form>
+      </section>
 
-            <h1 th:text="${organization.name()}">
-                Organizzazione OPT
-            </h1>
+      <aside class="v361-aside">
+        <section class="dashboard-panel v361-panel" aria-labelledby="opt-access-title">
+          <div class="v361-panel-head">
+            <h2 id="opt-access-title">Credenziali di accesso</h2>
+            <span class="dashboard-status" th:attr="data-tone=${account == null ? 'neutral' : (account.enabled() ? 'ok' : 'off')}" th:text="${account == null ? 'Nessun account' : (account.enabled() ? 'Attivo' : 'Disabilitato')}"></span>
+          </div>
 
-            <p>Gestione anagrafica e credenziali organizzative.</p>
-
-        </div>
-
-        <th:block th:replace="~{fragments/banco-forms :: feedback}">
-        </th:block>
-
-        <p>
-            <a th:href="@{/banco/organizations/registry}">
-                Torna al registro OPT
-            </a>
-        </p>
-
-        <section class="dashboard-panel">
-
-            <h2>Anagrafica</h2>
-
-            <p>
-                Identificativo:
-                <span th:text="${organization.id()}"></span>
-            </p>
-
-            <form class="g3-form"
-                  method="post"
-                  th:action="@{/banco/organizations/registry/{id}/update(id=${organization.id()})}">
-
-                <input type="hidden" name="version" th:value="${organizationVersion}">
-
-                <div class="g3-fields">
-
-                    <label>
-                        Denominazione
-                        <input name="name"
-                               required
-                               maxlength="255"
-                               th:value="${organization.name()}">
-                    </label>
-
-                    <label>
-                        Indirizzo
-                        <input name="address"
-                               maxlength="255"
-                               th:value="${organization.address()}">
-                    </label>
-
-                    <label>
-                        Codice fiscale
-                        <input name="taxCode"
-                               maxlength="255"
-                               th:value="${organization.taxCode()}">
-                    </label>
-
-                    <label>
-                        Città
-                        <input name="city"
-                               maxlength="255"
-                               th:value="${organization.city()}">
-                    </label>
-
-                    <label>
-                        Codice struttura
-                        <input name="facilityCode"
-                               maxlength="255"
-                               th:value="${organization.facilityCode()}">
-                    </label>
-
-                    <label>
-                        Numero assistiti
-                        <input type="number"
-                               name="assistedCount"
-                               min="0"
-                               max="2147483647"
-                               th:value="${organization.assistedCount()}">
-                    </label>
-
-                    <label>
-                        Tipo di attività
-                        <input name="activityType"
-                               maxlength="255"
-                               th:value="${organization.activityType()}">
-                    </label>
-
-                </div>
-
-                <button class="primary-button" type="submit">
-                    Salva anagrafica
-                </button>
-
+          <th:block th:if="${account == null}">
+            <p class="g3-muted">Nessun account associato all'organizzazione. Senza account l'OPT non può accedere a PICUS.</p>
+            <form class="g3-form" method="post" data-registry-form
+                  th:action="@{/banco/organizations/registry/{id}/account/create(id=${organization.id()})}">
+              <div th:replace="~{fragments/registry :: optCredentials('opt-account')}"></div>
+              <div class="v361-actions v361-stacked"><button class="primary-button" type="submit">Crea account</button></div>
             </form>
+          </th:block>
 
+          <th:block th:if="${account != null}">
+            <dl class="v361-facts"><div><dt>Username</dt><dd th:text="${account.username()}"></dd></div></dl>
+            <p class="g3-muted" th:unless="${account.enabled()}">L'accesso è revocato. Reimpostare la password non riattiva l'account.</p>
+            <div class="v361-actions v361-stacked">
+              <button class="secondary-button" type="button" data-open-dialog="opt-reset">Reimposta password</button>
+              <button class="g3-destructive-button" type="button" data-open-dialog="opt-disable" th:if="${account.enabled()}">Revoca accesso</button>
+            </div>
+          </th:block>
         </section>
 
-        <section class="dashboard-panel">
-
-            <h2>Account organizzativo</h2>
-
-            <div th:if="${account == null}">
-
-                <p>Nessun account associato all'organizzazione.</p>
-
-                <form class="g3-form"
-                      method="post"
-                      th:action="@{/banco/organizations/registry/{id}/account/create(id=${organization.id()})}">
-
-                    <div class="g3-fields">
-
-                        <label>
-                            Username
-                            <input name="username"
-                                   required
-                                   maxlength="64"
-                                   pattern="opt_[a-z0-9_]{1,60}"
-                                   autocomplete="off">
-                        </label>
-
-                        <label>
-                            Password
-                            <input type="password"
-                                   name="password"
-                                   required
-                                   minlength="12"
-                                   maxlength="72"
-                                   autocomplete="new-password">
-                        </label>
-
-                    </div>
-
-                    <button class="primary-button" type="submit">
-                        Crea account
-                    </button>
-
-                </form>
-
-            </div>
-
-            <div th:if="${account != null}">
-
-                <dl class="dashboard-profile">
-
-                    <div>
-                        <dt>Username</dt>
-                        <dd th:text="${account.username()}"></dd>
-                    </div>
-
-                    <div>
-                        <dt>Stato</dt>
-                        <dd th:text="${account.enabled() ? 'Attivo' : 'Disabilitato'}">
-                        </dd>
-                    </div>
-
-                </dl>
-
-                <h3>Ripristino password</h3>
-
-                <form class="g3-form"
-                      method="post"
-                      th:action="@{/banco/organizations/registry/{id}/account/reset-password(id=${organization.id()})}">
-
-                    <label>
-                        Nuova password
-                        <input type="password"
-                               name="newPassword"
-                               required
-                               minlength="12"
-                               maxlength="72"
-                               autocomplete="new-password">
-                    </label>
-
-                    <p class="g3-muted">
-                        Le sessioni precedenti verranno invalidate
-                        alla richiesta successiva.
-                        Un account disabilitato resterà disabilitato.
-                    </p>
-
-                    <button class="primary-button" type="submit">
-                        Ripristina password
-                    </button>
-
-                </form>
-
-                <div th:if="${account.enabled()}">
-
-                    <h3>Revoca accesso</h3>
-
-                    <form class="g3-form"
-                          method="post"
-                          th:action="@{/banco/organizations/registry/{id}/account/disable(id=${organization.id()})}">
-
-                        <p>
-                            La revoca impedisce l'accesso
-                            senza cancellare l'organizzazione
-                            o lo storico delle attività.
-                        </p>
-
-                        <label class="g3-check">
-
-                            <input type="checkbox"
-                                   name="confirmed"
-                                   value="true"
-                                   required>
-
-                            Confermo la revoca dell'accesso.
-
-                        </label>
-
-                        <button class="primary-button" type="submit">
-                            Disabilita account
-                        </button>
-
-                    </form>
-
-                </div>
-
-            </div>
-
+        <section class="dashboard-panel v361-panel" th:with="territory=${@territoryService.getForBanco(organization.id()).orElse(null)}">
+          <h2>Comune operativo</h2>
+          <p class="v361-value" th:if="${territory != null}"><th:block th:each="m : ${@territoryService.listMunicipalities()}" th:if="${m.code == territory.municipalityCode()}" th:text="${picusUi.municipality(m.name)}"></th:block></p>
+          <p th:if="${territory == null}"><span class="dashboard-status" data-tone="warn">Da assegnare</span></p>
+          <p class="v361-note">È il comune usato per cercare gli erogatori. La città in anagrafica non lo sostituisce.</p>
+          <div class="v361-actions v361-stacked"><a class="secondary-button" th:href="@{|/banco/organizations#opt-${organization.id()}|}" th:text="${territory == null ? 'Assegna comune' : 'Modifica comune'}">Assegna comune</a></div>
         </section>
-
+      </aside>
     </div>
 
+    <th:block th:if="${account != null}">
+      <dialog class="g3-modal" id="opt-reset" aria-labelledby="opt-reset-title">
+        <form class="g3-form" method="post" data-registry-form
+              th:action="@{/banco/organizations/registry/{id}/account/reset-password(id=${organization.id()})}">
+          <header th:replace="~{fragments/registry :: dialogHeader('opt-reset-title','Reimposta password',${account.username()})}"></header>
+          <div class="g3-dialog-body">
+            <label th:replace="~{fragments/registry :: newPassword('opt-reset')}"></label>
+            <p class="g3-muted">Le sessioni aperte verranno chiuse alla richiesta successiva.</p>
+            <p class="g3-muted" th:unless="${account.enabled()}">L'account resterà disabilitato.</p>
+          </div>
+          <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="primary-button">Reimposta password</button></footer>
+        </form>
+      </dialog>
+
+      <dialog class="g3-modal" id="opt-disable" aria-labelledby="opt-disable-title" th:if="${account.enabled()}">
+        <form class="g3-form" method="post" data-registry-form
+              th:action="@{/banco/organizations/registry/{id}/account/disable(id=${organization.id()})}">
+          <header th:replace="~{fragments/registry :: dialogHeader('opt-disable-title','Revoca accesso',${account.username()})}"></header>
+          <div class="g3-dialog-body">
+            <p>L'organizzazione non potrà più accedere. Anagrafica e storico delle attività restano conservati.</p>
+            <p><strong>Da questa pagina non è possibile riattivare l'account.</strong></p>
+            <label class="g3-check"><input type="checkbox" name="confirmed" value="true" required> Confermo la revoca dell'accesso.</label>
+          </div>
+          <footer class="g3-dialog-footer"><button type="button" class="secondary-button" data-close-dialog>Annulla</button><button type="submit" class="g3-destructive-button">Revoca accesso</button></footer>
+        </form>
+      </dialog>
+    </th:block>
+  </div>
 </main>
 </body>
 </html>

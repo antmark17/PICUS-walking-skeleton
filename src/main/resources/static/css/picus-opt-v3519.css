@@ -159,13 +159,13 @@ body.picus-app .main .content.v3519c-proposals .g3-proposal-filters {margin-bott
 body.picus-app .main .content.v3519c-proposals .g3-proposal-filters button {display:inline-flex;align-items:center;gap:7px;min-height:36px;font-size:13px;}
 body.picus-app .main .content.v3519c-proposals .g3-proposal-filters button[aria-pressed=true] {border-color:#047857;background:#e7f2ec;color:#065f46;}
 body.picus-app .main .content.v3519c-proposals .g3-proposal-filters button[data-zero=true] .v3519-filter-count {background:#f4f5f3;color:#52605b;}
-body.picus-app .main .content.v3519c-proposals .g3-proposal-card {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center;padding:12px 16px;min-height:0;border:1px solid #dfe4df;border-radius:0;background:#fff;box-shadow:none;}
-body.picus-app .main .content.v3519c-proposals .g3-proposal-card[data-proposal-status=PENDING] {display:grid;grid-template-columns:minmax(0,1fr);padding:16px 20px;border:1px solid #dce4dd;border-radius:8px;margin-bottom:12px;}
+body.picus-app .main .content.v3519c-proposals .g3-proposal-card {display:grid;grid-template-columns:minmax(0,1fr);gap:10px 20px;align-items:center;padding:12px 16px;min-height:0;border:1px solid #dfe4df;border-radius:0;background:#fff;box-shadow:none;}
+body.picus-app .main .content.v3519c-proposals .g3-proposal-card[data-proposal-status=PENDING] {display:grid;grid-template-columns:minmax(0,1fr);padding:16px 16px;border:1px solid #dce4dd;border-radius:8px;margin-bottom:12px;}
 body.picus-app .main .content.v3519c-proposals .g3-proposal-card:not([data-proposal-status=PENDING]) + .g3-proposal-card:not([data-proposal-status=PENDING]) {border-top:0;}
 body.picus-app .main .content.v3519c-proposals .v3519c-proposal-main {display:grid;gap:6px;min-width:0;}
 body.picus-app .main .content.v3519c-proposals .g3-item-heading {display:flex;align-items:baseline;gap:12px;justify-content:space-between;}
-body.picus-app .main .content.v3519c-proposals .g3-item-heading h3 {font-size:16px;color:#18372c;font-weight:600;}
-body.picus-app .main .content.v3519c-proposals .v3519c-proposal-state {font:500 13px/1.5 var(--font);color:#52605b;text-align:right;}
+body.picus-app .main .content.v3519c-proposals .g3-item-heading h3 {font-size:16px;color:#18372c;font-weight:600;min-width:0;overflow-wrap:anywhere;}
+body.picus-app .main .content.v3519c-proposals .v3519c-proposal-state {font:500 13px/1.5 var(--font);color:#52605b;text-align:right;flex:0 0 auto;max-width:100%;margin-inline-start:auto;overflow-wrap:anywhere;}
 body.picus-app .main .content.v3519c-proposals .v3519c-proposal-state[data-tone=action] {color:#92400e;font-weight:650;}
 body.picus-app .main .content.v3519c-proposals .v3519c-proposal-state[data-tone=negative] {color:#991b1b;}
 body.picus-app .main .content.v3519c-proposals .v3519c-proposal-state[data-tone=positive] {color:#065f46;}
@@ -174,7 +174,15 @@ body.picus-app .main .content.v3519c-proposals .g3-proposal-progress {font-size:
 body.picus-app .main .content.v3519c-proposals .g3-proposal-actionbar {grid-column:1/-1;grid-row:auto;border-top:1px solid #e1e6e1;margin:0;padding:12px 0 0;background:none;justify-content:flex-end;}
 body.picus-app .main .content.v3519c-proposals .g3-proposal-actionbar .v3519c-decline {background:#fff;border:1px solid #d9b8b8;color:#991b1b;}
 body.picus-app .main .content.v3519c-proposals .g3-proposal-actionbar .v3519c-decline:is(:hover,:focus-visible) {background:#fee2e2;border-color:#991b1b;color:#991b1b;}
-body.picus-app .main .content.v3519c-proposals .g3-proposal-card > a.g3-proposal-link {grid-column:2;grid-row:1;align-self:center;}
+/* Keep the heading/status across the whole card; put the appointment link beside the progress only. */
+body.picus-app .main .content.v3519c-proposals .g3-proposal-card > a.g3-proposal-link {grid-column:1;grid-row:auto;align-self:center;justify-self:start;}
+@media(min-width:851px){
+  body.picus-app .main .content.v3519c-proposals .g3-proposal-card:has(>a.g3-proposal-link){grid-template-columns:minmax(0,1fr) auto;}
+  body.picus-app .main .content.v3519c-proposals .g3-proposal-card:has(>a.g3-proposal-link) > .v3519c-proposal-main{display:contents;}
+  body.picus-app .main .content.v3519c-proposals .g3-proposal-card:has(>a.g3-proposal-link) .v3519c-proposal-main > :is(.g3-item-heading,.g3-proposal-meta,.g3-proposal-reason-note){grid-column:1/-1;grid-row:auto;min-width:0;}
+  body.picus-app .main .content.v3519c-proposals .g3-proposal-card:has(>a.g3-proposal-link) .v3519c-proposal-main > .g3-proposal-progress{grid-column:1;grid-row:auto;}
+  body.picus-app .main .content.v3519c-proposals .g3-proposal-card:has(>a.g3-proposal-link) > a.g3-proposal-link{grid-column:2;grid-row:auto;justify-self:end;}
+}
 body.picus-app .main .content.v3519c-proposals .g3-opt-decline-dialog .g3-dialog-footer .g3-destructive-button {background:#991b1b;border-color:#991b1b;color:#fff;}
 body.picus-app .main .content.v3519c-proposals :is(button,a,select):focus-visible {outline:2px solid #047857;outline-offset:3px;}
 body.picus-app .main .content.v3519c-proposals .v3519c-decline:focus-visible {outline-color:#991b1b;}
@@ -188,4 +196,4 @@ body.picus-app .main .content.v3519c-proposals .v3519c-decline:focus-visible {ou
 .picus-app [data-opt-home] .v3517-state[data-tone=positive] {color:#065f46;}
 .picus-app [data-opt-home] .v3517-metrics {grid-template-columns:repeat(4,minmax(0,1fr));}
 @media(max-width:1100px){.picus-app [data-opt-home] .v3517-metrics {grid-template-columns:repeat(2,minmax(0,1fr));}.picus-app [data-opt-home] .v3517-metric:nth-child(3){border-inline-start:0;border-top:1px solid #e0e5df;}}
-@media(max-width:700px){body.picus-app .main .content.v3519c-proposals .g3-proposal-card {grid-template-columns:minmax(0,1fr);padding:12px;gap:10px;}body.picus-app .main .content.v3519c-proposals .g3-proposal-card > a.g3-proposal-link {grid-column:1;grid-row:auto;justify-self:start;}body.picus-app .main .content.v3519c-proposals .g3-proposal-actionbar {justify-content:flex-end;}body.picus-app .main .content.v3519c-proposals :is(button,select,a.secondary-button){min-height:44px;}body.picus-app .main .content.v3519c-proposals .g3-item-heading {flex-wrap:wrap;}}
+@media(max-width:700px){body.picus-app .main .content.v3519c-proposals .g3-proposal-card {grid-template-columns:minmax(0,1fr);padding:12px;gap:10px;}body.picus-app .main .content.v3519c-proposals .g3-proposal-card[data-proposal-status=PENDING]{padding:12px;}body.picus-app .main .content.v3519c-proposals .g3-proposal-card > a.g3-proposal-link {grid-column:1;grid-row:auto;justify-self:start;}body.picus-app .main .content.v3519c-proposals .g3-proposal-actionbar {justify-content:flex-end;}body.picus-app .main .content.v3519c-proposals :is(button,select,a.secondary-button){min-height:44px;}body.picus-app .main .content.v3519c-proposals .g3-item-heading {flex-wrap:wrap;}}

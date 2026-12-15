@@ -537,6 +537,48 @@ class OptManagementMvcIntegrationTest {
                 .andExpect(content().string(containsString("OPT senza account")));
     }
 
+    @Test
+    void detailOffersOnlyAccountActionsSupportedByTheServer() throws Exception {
+        MockHttpSession banco = login("banco", PASSWORD);
+        String path = BASE + "/" + organizationId;
+
+        mvc.perform(get(path).session(banco))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(path + "/account/reset-password")))
+                .andExpect(content().string(containsString(path + "/account/disable")))
+                .andExpect(content().string(containsString("name=\"confirmed\"")))
+                .andExpect(content().string(containsString("/banco/organizations#opt-" + organizationId)));
+
+        accounts.disable(organizationId);
+        mvc.perform(get(path).session(banco))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Disabilitato")))
+                .andExpect(content().string(containsString(path + "/account/reset-password")))
+                .andExpect(content().string(not(containsString(path + "/account/disable"))))
+                .andExpect(content().string(not(containsString("/account/restore"))));
+    }
+
+    @Test
+    void profileCountsMissingFieldsAndHidesActionWhenComplete() throws Exception {
+        MockHttpSession opt = login(username, PASSWORD);
+
+        mvc.perform(get("/opt/profile").session(opt))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("6 dati da completare")))
+                .andExpect(content().string(containsString("Salva dati mancanti")));
+
+        mvc.perform(post("/opt/profile/complete").session(opt).with(csrf())
+                        .param("address", "Via Sintetica 1").param("taxCode", "TEST")
+                        .param("city", "Napoli").param("facilityCode", "S1")
+                        .param("assistedCount", "0").param("activityType", "Ascolto"))
+                .andExpect(flash().attributeExists("workflowSuccess"));
+
+        mvc.perform(get("/opt/profile").session(opt))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Anagrafica completa")))
+                .andExpect(content().string(not(containsString("Salva dati mancanti"))));
+    }
+
     private String uniqueUsername() {
 
         return "opt_" + UUID.randomUUID()

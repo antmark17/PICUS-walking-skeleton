@@ -6,6 +6,7 @@ import it.picus.matching.api.ProviderKind;
 import it.picus.operators.api.DemoOperatorIds;
 import it.picus.providers.api.ProfessionalOfferView;
 import it.picus.providers.api.ProviderOfferStatus;
+import it.picus.providers.api.ProviderOfferView;
 import it.picus.requests.api.BancoRequestDetailView;
 import it.picus.territory.application.DemoTerritorySeed;
 import java.time.*;
@@ -199,6 +200,37 @@ class ProfessionalOffersMvcIntegrationTest {
                 .andExpect(content().string(containsString("data-end=\"11:00\"")));
         mvc.perform(get("/banco/dashboard").session(banco)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Prossimi appuntamenti")));
+    }
+
+    @Test void withdrawnOffersShowTheirReasonInHistoryForOperatorAndOpt() throws Exception {
+        String measure = DemoCatalogSeed.SERVICE_GUIDANCE.toString();
+        var operator = login("operator_internal");
+        mvc.perform(post(OWN + "/new").session(operator).with(csrf())
+                .param("measureId", measure).param("municipalityCode", DemoTerritorySeed.CENTRE)
+                .param("inPerson", "true").param("venue", "Studio sintetico")
+                .param("day", "MONDAY").param("start", "09:00").param("end", "12:00"))
+                .andExpect(redirectedUrl(OWN));
+        var personal = offers(OWN, operator).stream().filter(o -> o.measureId().toString().equals(measure)).findFirst().orElseThrow();
+        mvc.perform(post(OWN + "/" + personal.id() + "/decision").session(operator).with(csrf())
+                .param("version", "" + personal.version()).param("operation", "suspend").param("confirmed", "true"))
+                .andExpect(redirectedUrl(OWN)).andExpect(flash().attributeExists("workflowSuccess"));
+        mvc.perform(get(OWN + "/" + personal.id()).session(operator)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ritiro dell’offerta")));
+
+        var opt = login("opt_a");
+        String optOffers = "/opt/measures?tab=offers";
+        mvc.perform(post("/opt/measures/new").session(opt).with(csrf())
+                .param("measureId", measure).param("inPerson", "true").param("venue", "Sede sintetica")
+                .param("day", "MONDAY").param("start", "09:00").param("end", "12:00"))
+                .andExpect(redirectedUrl(optOffers));
+        var own = ((List<?>) model(mvc.perform(get(optOffers).session(opt)).andExpect(status().isOk()).andReturn(), "offers"))
+                .stream().map(ProviderOfferView.class::cast)
+                .filter(o -> o.measureId().toString().equals(measure)).findFirst().orElseThrow();
+        mvc.perform(post("/opt/measures/" + own.id() + "/suspend").session(opt).with(csrf())
+                .param("version", "" + own.version()).param("confirmed", "true"))
+                .andExpect(redirectedUrl(optOffers)).andExpect(flash().attributeExists("workflowSuccess"));
+        mvc.perform(get("/opt/measures/" + own.id()).session(opt)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ritiro dell’offerta")));
     }
 
     private void approve(MockHttpSession banco, ProfessionalOfferView o) throws Exception {
