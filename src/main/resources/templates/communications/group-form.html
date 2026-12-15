@@ -2,7 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Gestione gruppo', 'BANCO', 'communications')}">
 <head><title>Gestione gruppo</title></head>
 <body><main class="main" id="main-content" tabindex="-1"><div class="content comm-page">
-<a class="comm-back" th:href="@{/banco/communications/groups}"><svg th:replace="~{communications/ui :: icon('back')}"></svg>Torna ai gruppi</a><header class="page-heading"><h1 th:text="${group == null ? 'Crea gruppo' : group.name()}"></h1><p th:text="${role.name() == 'OPT' ? 'Gruppo di organizzazioni partner territoriali' : 'Gruppo di operatori del Banco'}"></p></header>
+<a class="comm-back picus-back-link" th:href="@{/banco/communications/groups}">Torna ai gruppi</a><header class="page-heading"><h1 th:text="${group == null ? 'Crea gruppo' : group.name()}"></h1><p th:text="${role.name() == 'OPT' ? 'Gruppo di organizzazioni partner territoriali' : 'Gruppo di operatori del Banco'}"></p></header>
 <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 <section class="comm-panel comm-group-editor"><form class="g3-form" method="post" data-group-form th:action="@{${formAction}}">
 <input type="hidden" name="role" th:value="${role}"><input th:if="${group != null}" type="hidden" name="version" th:value="${group.version()}">
@@ -12,5 +12,5 @@
 <p th:if="${candidates.isEmpty()}" class="comm-empty">Nessun account disponibile in questa categoria.</p>
 <p class="comm-error" data-members-error role="alert" hidden>Seleziona almeno un membro prima di salvare il gruppo.</p><div class="comm-member-list"><label class="comm-member" th:each="r : ${candidates}" th:attr="data-member-search=|${r.displayName()} ${r.username()}|"><input type="checkbox" name="members" th:value="${r.id()}" th:checked="${selected.contains(r.id())}"><span><strong th:text="${r.displayName()}"></strong><span class="comm-muted" th:text="${r.username()}"></span></span></label></div><p class="comm-empty" data-members-empty hidden>Nessun account corrisponde alla ricerca.</p></fieldset>
 <fieldset class="comm-member-fieldset" th:unless="${unavailable.isEmpty()}"><legend>Membri non disponibili</legend><p class="comm-notice">Questi membri precedentemente selezionati non riceveranno nuovi invii finché non autorizzati. Deselezionali per rimuoverli.</p><label class="comm-member" th:each="id : ${unavailable}"><input type="checkbox" name="members" th:value="${id}" checked><span th:text="${id}"></span></label></fieldset>
-<footer class="comm-actions"><a class="secondary-button" th:href="@{/banco/communications/groups}">Torna ai gruppi</a><button class="primary-button" type="submit">Salva gruppo</button></footer>
+<footer class="comm-actions"><a class="secondary-button picus-back-link" th:href="@{/banco/communications/groups}">Torna ai gruppi</a><button class="primary-button" type="submit">Salva gruppo</button></footer>
 </form></section></div></main></body></html>

@@ -59,10 +59,7 @@
     </section>
     <div class="detail-actions">
       <a th:if="${request.avviabile}" class="secondary-button" th:href="@{/banco/requests/{id}/workflow(id=${request.id})}">Apri gestione richiesta</a>
-      <a class="secondary-button" th:href="@{/banco/requests}">
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M9 12h12"/></svg>
-        Torna alle richieste ricevute
-      </a>
+      <a class="secondary-button picus-back-link" th:href="@{/banco/requests}">Torna alle richieste ricevute</a>
     </div>
   </div>
   <dialog class="confirmation-dialog" id="bancoConfirmDialog" aria-labelledby="bancoConfirmTitle" aria-describedby="bancoConfirmDescription">

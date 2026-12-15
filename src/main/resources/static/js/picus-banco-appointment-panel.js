@@ -6,6 +6,22 @@
     const rows=[...root.querySelectorAll('tr[data-appointment-id]')],map=new Map(rows.map(r=>[r.dataset.appointmentId,r]));let pending=null;
     const panel=window.PicusAppointmentPanel(root,dialog,{onClose:()=>{pending?.abort();pending=null;}});
     const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+    panel.actions.classList.add('v363-banco-actions');
+    // Organize the actual server-authorized controls, without duplicating any form.
+    function organizeActions(){
+      const footer=panel.actions;
+      const secondary=[...footer.children].filter(n=>n.matches('button.v3520c-action-trigger,a.secondary-button'));
+      if(!secondary.length)return;
+      const disclosure=el('details','v363-more-actions');
+      const summary=el('summary','','Altre azioni');
+      const items=el('div','v363-more-items');
+      disclosure.append(summary,items);
+      const request=footer.querySelector(':scope > .v3520c-request-link');
+      footer.insertBefore(disclosure,request||null);
+      secondary.forEach(n=>items.append(n));
+      // Native confirmation dialogs stay outside the disclosure, inside the inspector.
+    }
+
     const validId=s=>/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s||'');
     function fullLink(url,label){const a=el('a','secondary-button',label);a.href=url.href;return a;}
     function address(row){const u=new URL(location.href);u.searchParams.set('appointment',row.dataset.appointmentId);return u;}
@@ -51,10 +67,10 @@
           if(op==='edit-appointment'){edit=true;continue;}if(op==='revise-change'){revise=true;continue;}if(!simple.has(op)||form.querySelector('input[name=appointmentId]')?.value!==row.dataset.appointmentId)continue;
           const clone=document.importNode(form,true);clone.action=action.href;clone.querySelectorAll('script,iframe,object,embed').forEach(n=>n.remove());clone.querySelectorAll('select').forEach(s=>s.setAttribute('data-native-select',''));
           const submit=clone.querySelector('button[type=submit]');if(submit&&['publish','complete'].includes(op))submit.textContent=labels[op];
-          if(['publish','complete'].includes(op))panel.actions.append(clone);else{const d=el('details','v3520b-action');d.append(el('summary','',labels[op]),clone);panel.actions.append(d);}
+          if(['publish','complete'].includes(op)){clone.classList.add('v363-primary-action');panel.actions.append(clone);}else{const d=el('details','v3520b-action');d.append(el('summary','',labels[op]),clone);panel.actions.append(d);}
         }
         for(const c of card.querySelectorAll(':scope > section.g3-item')){const t=c.querySelector('p')?.textContent.trim();if(t)panel.body.append(el('h3','','Segnalazione'),el('p','v3515-muted',t));}
-        const target=new URL(url);target.searchParams.set('focusAppointment',row.dataset.appointmentId);if(edit)panel.actions.append(fullLink(target,'Modifica appuntamento nella richiesta'));if(revise)panel.actions.append(fullLink(target,'Riprogramma nella richiesta'));panel.actions.append(fullLink(target,'Vai alla richiesta'));panel.prepareActions();panel.actions.hidden=false;
+        const target=new URL(url);target.searchParams.set('focusAppointment',row.dataset.appointmentId);if(edit)panel.actions.append(fullLink(target,'Modifica appuntamento nella richiesta'));if(revise)panel.actions.append(fullLink(target,'Riprogramma nella richiesta'));panel.actions.append(fullLink(target,'Vai alla richiesta'));panel.prepareActions();organizeActions();panel.actions.hidden=false;
       }catch(_){if(pending===controller&&dialog.open)panel.body.replaceChildren(el('p','','Impossibile caricare il dettaglio. Apri la richiesta per continuare.'));}
       finally{clearTimeout(timer);if(pending===controller)panel.body.removeAttribute('aria-busy');}
     }

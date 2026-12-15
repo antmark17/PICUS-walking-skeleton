@@ -1,24 +1,24 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Documenti trimestrali', 'OPERATORE', 'reports')}">
-<head><title>Documenti trimestrali</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content g3-report-page">
+<head><title>Documenti trimestrali</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content v364-report">
 
-<div class="page-heading"><h1>Documenti trimestrali</h1><p>Trasmetti la scheda ufficiale compilata. Non occorre collegarla a una richiesta PICUS.</p></div>
+<div class="page-heading"><h1>Documenti trimestrali</h1><p>Trasmetti il modello ufficiale compilato.</p></div>
 <p class="dashboard-notice g3-notice-success" role="status" th:if="${reportSuccess != null}" th:text="${reportSuccess}"></p>
 <p class="dashboard-notice" role="alert" th:if="${reportError != null}" th:text="${reportError}"></p>
 
-<p><a th:href="@{/operator/reports}">Torna alle schede guidate V34</a></p>
+<p><a th:href="@{/operator/reports}" class="picus-back-link">Torna alle schede guidate</a></p>
 <section class="dashboard-panel"><h2>Trasmetti documento</h2>
-<p>Utilizza il modello del committente: dati anagrafici e amministrativi dell'operatore, trimestre, conteggi aggregati e firma secondo le indicazioni ricevute. Non inserire identificativi delle persone assistite.</p>
+<p>Usa il modello ufficiale del committente, senza dati identificativi degli assistiti.</p>
 <form class="g3-form" method="post" enctype="multipart/form-data" th:action="@{/operator/reports/documents}">
 <div class="g3-fields">
 <label>Anno<input name="year" type="number" min="1" max="9999" th:value="${currentYear}" required></label>
-<label>Trimestre<select name="quarter" required><option th:each="q : ${#numbers.sequence(1,4)}" th:value="${q}" th:selected="${q == currentQuarter}" th:text="|T${q}|"></option></select></label>
+<label>Trimestre<select data-native-select name="quarter" required><option th:each="q : ${#numbers.sequence(1,4)}" th:value="${q}" th:selected="${q == currentQuarter}" th:text="|T${q}|"></option></select></label>
 <label>Documento (PDF o XLSX, max 5 MiB)<input type="file" name="document" accept=".pdf,.xlsx" required></label>
 </div><label><input type="checkbox" name="confirmed" value="true" required> Confermo il trimestre, la completezza del documento e l'assenza di dati identificativi degli assistiti.</label>
-<p class="g3-muted">La conferma non costituisce firma digitale. Il sistema registra il documento originale e non ne certifica i contenuti. Per correzioni successive contatta il Banco.</p>
+<p class="g3-muted">La conferma non è una firma digitale né certifica i contenuti. Per correzioni contatta il Banco.</p>
 <button class="primary-button" type="submit">Trasmetti scheda</button></form></section>
 <section class="dashboard-panel"><h2>Documenti ricevuti dal sistema</h2><p th:if="${#lists.isEmpty(rows)}">Nessun documento trasmesso.</p>
-<div class="table-wrap"><table class="requests-table"><thead><tr><th>Periodo</th><th>Documento</th><th>Ricezione</th><th>Azioni</th></tr></thead><tbody>
+<div class="table-wrap" th:unless="${#lists.isEmpty(rows)}"><table class="requests-table"><thead><tr><th>Periodo</th><th>Documento</th><th>Ricezione</th><th>Azioni</th></tr></thead><tbody>
 <tr th:each="r : ${rows}"><td th:text="|T${r.quarter()} ${r.year()}|"></td><td th:text="${r.filename()}"></td><td th:text="${picusUi.dateTime(r.receivedAt())}"></td><td><a th:href="@{/operator/reports/documents/{id}(id=${r.id()})}">Ricevuta e download</a></td></tr>
 </tbody></table></div></section>
 </div></main></body></html>

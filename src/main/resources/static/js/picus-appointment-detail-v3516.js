@@ -12,7 +12,7 @@
       if(card){card.tabIndex=-1;requestAnimationFrame(()=>{card.scrollIntoView({block:'start'});card.focus({preventScroll:true});});}
       const intro=root.querySelector('.g3-workflow-intro');
       if(intro&&!root.querySelector('[data-v3516-back]')){
-        const back=document.createElement('a');back.className='v3516-back';back.dataset.v3516Back='';back.textContent='Torna agli appuntamenti';
+        const back=document.createElement('a');back.className='v3516-back picus-back-link';back.dataset.v3516Back='';back.textContent='Torna agli appuntamenti';
         const url=new URL('/banco/appointments',location.href);
         try{const saved=sessionStorage.getItem('picus:banco:appointments:query');if(saved?.startsWith('?'))url.search=saved;}catch(_){}
         back.href=url.href;intro.before(back);

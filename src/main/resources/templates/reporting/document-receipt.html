@@ -1,10 +1,10 @@
 <!doctype html><html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Ricevuta documento', ${area}, 'reports')}">
-<head><title>Ricevuta documento</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content g3-report-page">
+<head><title>Ricevuta documento</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content v364-report g3-report-page">
 <div class="page-heading"><h1>Ricevuta documento trimestrale</h1><p>Documento ricevuto e conservato nel sistema.</p></div>
 <p class="dashboard-notice g3-notice-success" role="status" th:if="${reportSuccess != null}" th:text="${reportSuccess}"></p>
 <p class="dashboard-notice" role="alert" th:if="${reportError != null}" th:text="${reportError}"></p>
 
-<p><a th:href="@{${base}}">Torna all'archivio documenti</a></p>
+<p><a th:href="@{${base}}" class="picus-back-link">Torna all'archivio documenti</a></p>
 <section class="dashboard-panel"><dl class="dashboard-profile">
 <div><dt>Identificativo ricevuta</dt><dd th:text="${receipt.id()}"></dd></div>
 <div><dt>Operatore all'invio</dt><dd th:text="${receipt.operatorName()}"></dd></div>

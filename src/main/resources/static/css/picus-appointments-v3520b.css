@@ -106,3 +106,46 @@ body.picus-app .v3520c-action-modal .v3520c-modal-actions{display:flex;justify-c
 @media(min-width:1180px){body.picus-app .main .v3515-appointments .v3520b-workspace[data-panel-open=true] .v3520b-panel[open]{height:auto;max-height:min(740px,var(--v3520b-panel-height,calc(100dvh - 96px)));grid-template-rows:auto minmax(0,1fr) auto;}}
 @media(max-width:600px){body.picus-app .main .v3515-appointments .v3520b-panel[open]{width:100%;height:100dvh;}}
 @media(prefers-reduced-motion:no-preference){.picus-app .v3520b-panel[open]{animation:picus-appointment-enter 140ms ease-out;}@keyframes picus-appointment-enter{from{opacity:0;}to{opacity:1;}}}
+
+
+/* Banco appointment inspector: one primary task and a compact secondary disclosure. */
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions{
+ display:grid!important;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:start;gap:10px;
+ max-height:46dvh;overflow:auto;overscroll-behavior:contain;padding:14px 18px;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions[hidden]{display:none!important}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions>.v363-primary-action{
+ display:grid!important;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:start;gap:10px;width:100%;min-width:0;margin:0;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-primary-action>.g3-appointment-action-label{
+ display:block;width:auto;min-width:0;text-align:left;white-space:normal;line-height:1.45;margin:0;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-primary-action>.g3-check{
+ display:grid!important;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;justify-content:start;
+ width:auto;min-width:0;white-space:normal;line-height:1.45;text-align:left;margin:0;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-primary-action>.g3-check>input[type=checkbox]{width:16px;height:16px;min-width:16px;min-height:16px;margin:2px 0 0;align-self:start;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-primary-action>.primary-button{
+ width:100%;min-height:40px;justify-content:center;white-space:normal;text-align:center;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions{margin:0;padding:0;border:1px solid #dfe4df;border-radius:6px;min-width:0;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions>summary{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding:10px 12px;min-height:40px;cursor:pointer;color:#34443c;font-size:13px;font-weight:600;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions>summary::-webkit-details-marker{display:none}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions>summary::after{content:'';width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:3px;flex:none;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions[open]>summary::after{transform:rotate(225deg)}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-items{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 8px 8px;border-top:1px solid #e6e9e4;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-more-items>:is(a,button){
+ display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:38px;min-width:0;text-align:left;white-space:normal;padding:8px;border:0;border-radius:4px;background:transparent;color:#34443c;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-more-items>:is(a,button):hover{background:#f1f3f0;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-more-items>.v3520c-danger{color:#991b1b;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions>.v3520c-request-link{justify-self:start;margin:0;min-height:28px;display:inline-flex;align-items:center;}
+@media(max-width:600px){
+ body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions{padding:12px 14px;}
+ body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions>summary,
+ body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-more-items>:is(a,button),
+ body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-primary-action>.primary-button,
+ body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions>.v3520c-request-link{min-height:44px;}
+}

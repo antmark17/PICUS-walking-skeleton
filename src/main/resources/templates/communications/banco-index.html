@@ -4,16 +4,16 @@
 <body><main class="main" id="main-content" tabindex="-1"><div class="content comm-page" th:with="composing=${param.compose != null}">
 <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 <th:block th:unless="${composing}">
- <header class="page-heading comm-heading"><div><h1>Comunicazioni</h1><p>Consulta gli invii del Banco e prepara un nuovo messaggio.</p></div><a class="primary-button" th:href="@{/banco/communications(compose=1)}"><svg th:replace="~{communications/ui :: icon('plus')}"></svg>Nuova comunicazione</a></header>
- <nav class="comm-nav" aria-label="Comunicazioni"><a aria-current="page" th:href="@{/banco/communications}">Storico invii <span th:text="${rows.size()}"></span></a><a th:href="@{/banco/communications/groups}">Gruppi destinatari</a></nav>
+ <header class="page-heading comm-heading"><div><h1>Comunicazioni</h1><p>Invii del Banco e gruppi destinatari.</p></div></header>
+ <nav class="comm-nav" aria-label="Comunicazioni"><a aria-current="page" th:href="@{/banco/communications}">Storico invii</a><a th:href="@{/banco/communications/groups}">Gruppi destinatari</a></nav>
  <p class="comm-notice" data-draft-notice hidden role="status">Hai un testo conservato in questa scheda. <a th:href="@{/banco/communications(compose=1)}">Riprendi la composizione</a> e verifica nuovamente i destinatari.</p>
- <section class="comm-panel" data-comm-list aria-labelledby="sent-title"><div class="comm-section-heading"><h2 id="sent-title">Comunicazioni inviate</h2><p class="comm-muted" data-result-count aria-live="polite" th:text="|${rows.size()} comunicazioni|"></p></div>
+ <section class="comm-panel" data-comm-list aria-labelledby="sent-title"><div class="comm-section-heading"><div class="v364c-comm-list-title"><h2 id="sent-title">Comunicazioni inviate</h2><p class="comm-muted" data-result-count aria-live="polite" th:text="|${rows.size()} comunicazioni|"></p></div><a class="primary-button" th:href="@{/banco/communications(compose=1)}"><svg th:replace="~{communications/ui :: icon('plus')}"></svg>Nuova comunicazione</a></div>
  <div th:replace="~{communications/ui :: filters}"></div><div th:replace="~{communications/ui :: messages(${rows}, '/banco/communications', true)}"></div>
  <div class="comm-empty" th:if="${rows.isEmpty()}"><svg th:replace="~{communications/ui :: icon('send')}"></svg><h3>Nessuna comunicazione inviata</h3><p>Prepara il primo messaggio per le OPT o gli operatori.</p><a th:href="@{/banco/communications(compose=1)}">Crea una comunicazione</a></div><div th:replace="~{communications/ui :: noResults}"></div></section>
  <noscript><p>Per un nuovo invio, apri Nuova comunicazione e scegli «Anteprima destinatari».</p></noscript>
 </th:block>
 <th:block th:if="${composing}">
- <a class="comm-back" th:href="@{/banco/communications}"><svg th:replace="~{communications/ui :: icon('back')}"></svg>Torna allo storico</a>
+ <a class="comm-back picus-back-link" th:href="@{/banco/communications}">Torna allo storico</a>
  <header class="page-heading"><h1>Nuova comunicazione</h1><p>Scegli a chi scrivere. Nel passaggio successivo puoi comporre e verificare il messaggio.</p></header>
  <ol class="comm-steps" aria-label="Fasi della composizione"><li aria-current="step">Destinatari</li><li>Messaggio</li><li>Anteprima e invio</li></ol>
  <p class="comm-notice" data-draft-notice hidden role="status">Il testo è conservato in questa scheda. Scegli nuovamente i destinatari per riprenderlo; gli allegati vanno riselezionati.</p>

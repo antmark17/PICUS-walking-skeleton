@@ -2,7 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Dettaglio comunicazione', ${area}, 'communications')}">
 <head><title>Dettaglio comunicazione</title></head>
 <body><main class="main" id="main-content" tabindex="-1"><div class="content comm-page" th:attr="data-message-sent=${isBanco and workflowSuccess != null}">
-<a class="comm-back" th:href="@{${base}}"><svg th:replace="~{communications/ui :: icon('back')}"></svg>Torna alle comunicazioni</a><th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+<a class="comm-back picus-back-link" th:href="@{${base}}">Torna alle comunicazioni</a><th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 <header class="page-heading"><h1 th:text="${detail.summary().subject()}"></h1><p>Comunicazione del Banco Alimentare</p></header>
 <div class="comm-compose-layout" th:classappend="${!isBanco} ? 'comm-reader' : ''">
 <article class="comm-panel comm-message" aria-label="Messaggio"><dl class="comm-metadata"><div><dt>Mittente</dt><dd th:text="${detail.summary().sender()}"></dd></div><div><dt>Inviata il</dt><dd th:text="${picusUi.dateTime(detail.summary().sentAt())}"></dd></div></dl>

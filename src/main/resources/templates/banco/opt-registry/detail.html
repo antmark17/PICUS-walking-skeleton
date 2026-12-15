@@ -10,7 +10,7 @@
     <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 
     <header class="v361-record" th:with="missing=${(#strings.isEmpty(organization.address()) ? 1 : 0) + (#strings.isEmpty(organization.taxCode()) ? 1 : 0) + (#strings.isEmpty(organization.city()) ? 1 : 0) + (#strings.isEmpty(organization.facilityCode()) ? 1 : 0) + (organization.assistedCount() == null ? 1 : 0) + (#strings.isEmpty(organization.activityType()) ? 1 : 0)}">
-      <a class="v361-back" th:href="@{/banco/organizations/registry}">← Torna al registro OPT</a>
+      <a class="v361-back picus-back-link" th:href="@{/banco/organizations/registry}">Torna al registro OPT</a>
       <div class="v361-record-title">
         <h2 th:text="${organization.name()}">Organizzazione OPT</h2>
         <span class="dashboard-status" th:attr="data-tone=${missing == 0 ? 'ok' : 'warn'}" th:text="${missing == 0 ? 'Anagrafica completa' : (missing == 1 ? '1 dato mancante' : missing + ' dati mancanti')}"></span>

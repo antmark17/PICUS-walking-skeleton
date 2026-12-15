@@ -10,7 +10,7 @@
     <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 
     <header class="v361-record">
-      <a class="v361-back" th:href="@{/banco/operators/registry}">← Torna al registro operatori</a>
+      <a class="v361-back picus-back-link" th:href="@{/banco/operators/registry}">Torna al registro operatori</a>
       <div class="v361-record-title">
         <h2 th:text="|${operator.firstName()} ${operator.lastName()}|">Operatore</h2>
         <span class="dashboard-status" th:attr="data-tone=${operator.active() ? 'ok' : 'neutral'}" th:text="${operator.active() ? 'Profilo attivo' : 'Profilo inattivo'}"></span>

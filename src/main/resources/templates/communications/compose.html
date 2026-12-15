@@ -2,7 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Nuova comunicazione', 'BANCO', 'communications')}">
 <head><title>Nuova comunicazione</title></head>
 <body><main class="main" id="main-content" tabindex="-1"><div class="content comm-page" data-composer>
-<a class="comm-back" th:href="@{/banco/communications}"><svg th:replace="~{communications/ui :: icon('back')}"></svg>Torna allo storico</a>
+<a class="comm-back picus-back-link" th:href="@{/banco/communications}">Torna allo storico</a>
 <header class="page-heading"><h1>Nuova comunicazione</h1><p>Scrivi il messaggio e controlla l’anteprima prima di inviarlo.</p></header>
 <ol class="comm-steps" aria-label="Fasi della composizione"><li>Destinatari selezionati</li><li aria-current="step" data-write-step>Messaggio</li><li data-review-step>Anteprima e invio</li></ol>
 <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block><p class="comm-notice" data-draft-feedback role="status" hidden></p>
@@ -19,7 +19,7 @@
    <p id="file-error" class="comm-error" role="alert" hidden></p><ul class="comm-files" data-files></ul>
   </div>
   <p class="comm-notice">Non inserire dati identificativi degli assistiti, nemmeno negli allegati.</p>
-  <footer class="comm-actions"><a class="secondary-button" th:href="@{/banco/communications}">Torna allo storico</a><button type="button" class="primary-button" data-open-review hidden>Anteprima messaggio<svg th:replace="~{communications/ui :: icon('next')}"></svg></button><noscript><button class="primary-button" type="submit">Conferma e invia</button></noscript></footer>
+  <footer class="comm-actions"><a class="secondary-button picus-back-link" th:href="@{/banco/communications}">Torna allo storico</a><button type="button" class="primary-button" data-open-review hidden>Anteprima messaggio<svg th:replace="~{communications/ui :: icon('next')}"></svg></button><noscript><button class="primary-button" type="submit">Conferma e invia</button></noscript></footer>
  </div>
  <section data-message-review hidden aria-labelledby="review-title"><h2 id="review-title" tabindex="-1">Anteprima del messaggio</h2><p class="comm-muted">Controlla contenuto, destinatari e allegati. L’invio sarà registrato dopo la conferma.</p><h3 class="comm-review-subject" data-review-subject></h3><div class="communication-body" data-review-body></div><h3>Allegati</h3><ul class="comm-files" data-review-files></ul><footer class="comm-actions"><button class="secondary-button" type="button" data-edit-message>Modifica messaggio</button><button type="submit" class="primary-button" data-send><svg th:replace="~{communications/ui :: icon('send')}"></svg>Conferma e invia</button></footer></section>
  </form>
