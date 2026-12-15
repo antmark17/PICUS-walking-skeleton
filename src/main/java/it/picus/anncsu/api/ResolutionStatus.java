@@ -5,6 +5,8 @@ public enum ResolutionStatus {
     RESOLVED,
     /** Address identified in ANNCSU but without reliable coordinates: a fallback geocoder is needed. */
     RESOLVED_NO_COORDINATES,
+    /** Street identified uniquely; the point is a representative position computed from its geolocated civics (approximate). */
+    RESOLVED_STREET_LEVEL,
     AMBIGUOUS_MUNICIPALITY,
     AMBIGUOUS_STREET,
     AMBIGUOUS_CIVIC,

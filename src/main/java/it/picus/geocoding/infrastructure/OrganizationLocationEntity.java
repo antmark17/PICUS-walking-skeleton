@@ -25,6 +25,7 @@ public class OrganizationLocationEntity {
     @Column(name = "anncsu_status", length = 32) String anncsuStatus;
     @Column(name = "geocoded_at") Instant geocodedAt;
     @Column(name = "updated_at", nullable = false) Instant updatedAt;
+    @Column(length = 320) String reason;
 
     protected OrganizationLocationEntity() {}
 }

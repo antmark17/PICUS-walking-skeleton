@@ -25,7 +25,7 @@ public class JpaOrganizationLocationStore implements OrganizationLocationStore {
                 e.latitude == null ? null : new Coordinates(e.latitude, e.longitude),
                 e.level == null ? null : GeocodeLevel.valueOf(e.level),
                 e.reliability == null ? null : Reliability.valueOf(e.reliability),
-                e.exact, e.confidence, e.provinceCode, e.anncsuStatus, e.geocodedAt, e.updatedAt));
+                e.exact, e.confidence, e.provinceCode, e.anncsuStatus, e.geocodedAt, e.updatedAt, e.reason));
     }
 
     @Override
@@ -33,6 +33,7 @@ public class JpaOrganizationLocationStore implements OrganizationLocationStore {
         OrganizationLocationEntity e = repository.findById(l.organizationId()).orElseGet(OrganizationLocationEntity::new);
         e.organizationId = l.organizationId();
         e.fingerprint = l.fingerprint();
+        e.reason = l.reason() == null ? null : (l.reason().length() > 320 ? l.reason().substring(0, 320) : l.reason());
         e.status = l.status().name();
         e.source = l.source().name();
         e.latitude = l.coordinates() == null ? null : l.coordinates().latitude();

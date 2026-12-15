@@ -35,6 +35,7 @@ public class GeocodeCacheEntity {
     @Column(length = 300) String message;
     @Column(name = "geocoded_at", nullable = false) Instant geocodedAt;
     @Column(name = "expires_at", nullable = false) Instant expiresAt;
+    @Column(name = "algo_version") Integer algoVersion;
 
     protected GeocodeCacheEntity() {}
 }

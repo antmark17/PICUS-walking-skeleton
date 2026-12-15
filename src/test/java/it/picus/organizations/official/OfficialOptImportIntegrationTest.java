@@ -83,6 +83,7 @@ class OfficialOptImportIntegrationTest {
         geoapify = () -> new GeoapifyTransport.Response(200, "{\"results\":[]}");
         jdbc.update("delete from organization_locations");
         jdbc.update("delete from organization_origins");
+        jdbc.update("delete from organizations where name like 'OPT %' and name not in ('OPT A', 'OPT B')");
         jdbc.update("delete from geocode_cache");
         jdbc.update("delete from geocode_budget");
     }
@@ -102,7 +103,7 @@ class OfficialOptImportIntegrationTest {
         assertThat(origins.count()).isZero();
         assertThat(organizations.findById(OfficialOptKeys.id(data.records().get(0)))).isEmpty();
         var preview = importer.previewGeolocation(data);
-        assertThat(preview.byStatus()).containsEntry("ANNCSU", 1).containsEntry("SERVE_PROVIDER_VIA", 1);
+        assertThat(preview.byStatus()).containsEntry("ANNCSU", 1).containsEntry("ANNCSU_VIA", 1);
         assertThat(CALLS).hasValue(0);
     }
 
@@ -140,8 +141,8 @@ class OfficialOptImportIntegrationTest {
         geoapify = () -> new GeoapifyTransport.Response(503, "");           // provider down: nothing definitive may be stored
 
         var down = importer.geolocate(false);
-        assertThat(down.anncsuLocated()).isEqualTo(1);
-        assertThat(down.pendingRetry()).isEqualTo(3);
+        assertThat(down.anncsuLocated()).isEqualTo(2);       // the exact one and the street-level one
+        assertThat(down.pendingRetry()).isEqualTo(2);
         assertThat(down.rows().stream().filter(r -> r.name().equals("OPT Esatta")).findFirst().orElseThrow().source()).isEqualTo("ANNCSU");
 
         // provider back: only the pending ones are processed, the located one is not touched
@@ -149,9 +150,9 @@ class OfficialOptImportIntegrationTest {
                 .add(hit().street("Via Toledo").housenumber("7")).build());
         int before = CALLS.get();
         var resumed = importer.geolocate(false);
-        assertThat(resumed.alreadyDone()).isEqualTo(1);
-        assertThat(resumed.processed()).isEqualTo(3);
-        assertThat(CALLS.get() - before).isLessThanOrEqualTo(3);
+        assertThat(resumed.alreadyDone()).isEqualTo(2);
+        assertThat(resumed.processed()).isEqualTo(2);
+        assertThat(CALLS.get() - before).isLessThanOrEqualTo(4);
 
         // third run: everything is conclusive, no provider call at all
         int calls = CALLS.get();
@@ -171,9 +172,9 @@ class OfficialOptImportIntegrationTest {
 
     @Test
     void streetOnlyAddressIsNeverPresentedAsExact() {
-        geoapify = () -> new GeoapifyTransport.Response(200, response().add(hit().street("Via Toledo").type("street")
+        geoapify = () -> new GeoapifyTransport.Response(200, response().add(hit().street("Via Inesistente").type("street")
                 .confidence(0.95, 0.95, 0.0)).build());
-        var data = dataset(rec("OPT Via", "Via Toledo"));
+        var data = dataset(rec("OPT Via", "Via Inesistente"));
         importer.importOrganizations(data, false);
         importer.geolocate(false);
         OrganizationLocation l = locations.find(OfficialOptKeys.id(data.records().get(0))).orElseThrow();
@@ -195,5 +196,47 @@ class OfficialOptImportIntegrationTest {
         importer.importOrganizations(data, false);
         importer.geolocate(false);
         assertThat(CALLS).hasValue(0);
+    }
+
+    @Test
+    void reevaluationRetriesOnlyNegativesNeverDowngradesAndStaleNegativeCacheIsAskedAgain() {
+        var data = dataset(rec("OPT Esatta", "Via Toledo, 1"), rec("OPT Sconosciuta", "Via Inesistente 3"));
+        importer.importOrganizations(data, false);
+        importer.geolocate(false);                                           // provider answers "nothing": negative, v2 cache
+        UUID exactId = OfficialOptKeys.id(data.records().get(0)), unknownId = OfficialOptKeys.id(data.records().get(1));
+        var before = locations.find(exactId).orElseThrow();
+        assertThat(locations.find(unknownId).orElseThrow().hasPosition()).isFalse();
+        assertThat(locations.find(unknownId).orElseThrow().reason()).contains("GEOAPIFY:NOT_FOUND");
+
+        // plain geolocate treats the negative as conclusive; reevaluate looks at it again but the cache answers: no provider call
+        assertThat(importer.geolocate(false).processed()).isZero();
+        int calls = CALLS.get();
+        var again = importer.geolocate(false, true);
+        assertThat(again.processed()).isEqualTo(1);
+        assertThat(CALLS).hasValue(calls);
+
+        // a negative made by the older algorithm (no version) is asked again, and now the provider knows the street
+        jdbc.update("update geocode_cache set algo_version = null");
+        geoapify = () -> new GeoapifyTransport.Response(200, response().add(hit().street("Via Inesistente").housenumber("3")).build());
+        var fixed = importer.geolocate(false, true);
+        assertThat(fixed.processed()).isEqualTo(1);
+        assertThat(CALLS.get()).isGreaterThan(calls);
+        assertThat(locations.find(unknownId).orElseThrow().hasPosition()).isTrue();
+        assertThat(locations.find(exactId).orElseThrow().updatedAt()).isEqualTo(before.updatedAt());   // positive untouched
+
+        // idempotent
+        int done = CALLS.get();
+        assertThat(importer.geolocate(false, true).processed()).isZero();
+        assertThat(CALLS).hasValue(done);
+    }
+
+    @Test
+    void reportReasonsAreNeverEmptyAndAreWrittenInPlainItalian() {
+        var data = dataset(rec("OPT Sconosciuta", "Via Inesistente 3"), rec("OPT Incompleta", ""));
+        importer.importOrganizations(data, false);
+        var report = importer.geolocate(false);
+        assertThat(report.rows()).allSatisfy(r -> assertThat(r.reason()).isNotBlank());
+        assertThat(report.rows().stream().filter(r -> r.name().equals("OPT Sconosciuta")).findFirst().orElseThrow().reason())
+                .contains("indirizzo non trovato");
     }
 }

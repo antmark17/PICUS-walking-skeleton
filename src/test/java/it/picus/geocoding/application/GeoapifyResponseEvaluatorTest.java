@@ -97,8 +97,41 @@ class GeoapifyResponseEvaluatorTest {
         assertThat(weak.reliability()).isEqualTo(Reliability.LOW);
 
         GeocodingResult city = ev.evaluate(response().add(hit().type("city").street("").housenumber(null).confidence(0.95, 0.0, 0.0)).build(), noNumber, NOW);
-        assertThat(city.level()).isEqualTo(GeocodeLevel.MUNICIPALITY);
-        assertThat(city.reliability()).isEqualTo(Reliability.LOW);
+        // the centre of a municipality is never accepted as the seat of an organisation, however confident the provider is
+        assertThat(city.status()).isEqualTo(GeocodingStatus.LOW_CONFIDENCE);
+        assertThat(city.found()).isFalse();
+        assertThat(city.message()).contains("centro del comune");
+    }
+
+    @Test
+    void segmentsOfTheSameStreetGiveARepresentativeApproximatePointOnlyWhenClose() {
+        GeocodingRequest r = new GeocodingRequest("Napoli", "NA", "Napoli", "Via Toledo", null);
+        String close = response().add(hit().type("street").housenumber(null).at(40.8400, 14.2500).confidence(1.0, 1.0, 0.0))
+                .add(hit().type("street").housenumber(null).at(40.8420, 14.2510).confidence(1.0, 1.0, 0.0)).build();
+        GeocodingResult found = ev.evaluate(close, r, NOW);
+        assertThat(found.status()).isEqualTo(GeocodingStatus.FOUND);
+        assertThat(found.level()).isEqualTo(GeocodeLevel.STREET);
+        assertThat(found.message()).contains("rappresentativa");
+        String far = response().add(hit().type("street").housenumber(null).at(40.8400, 14.2500).confidence(1.0, 1.0, 0.0))
+                .add(hit().type("street").housenumber(null).at(40.9400, 14.3500).confidence(1.0, 1.0, 0.0)).build();
+        assertThat(ev.evaluate(far, r, NOW).status()).isEqualTo(GeocodingStatus.AMBIGUOUS);
+    }
+
+    @Test
+    void rejectionsSayWhichFactsDisagreed() {
+        GeocodingRequest r = new GeocodingRequest("Napoli", "NA", "Napoli", "Via Toledo", "12");
+        GeocodingResult g = ev.evaluate(response().add(hit().street("Via Altra").housenumber("12")).build(), r, NOW);
+        assertThat(g.status()).isEqualTo(GeocodingStatus.REJECTED);
+        assertThat(g.message()).contains("strada diversa (1)");
+        assertThat(ev.evaluate(response().add(hit().city("Salerno")).build(), r, NOW).message()).contains("comune diverso");
+    }
+
+    @Test
+    void initialsAndTyposInTheRequestedStreetStillMatchTheProviderName() {
+        GeocodingRequest r = new GeocodingRequest("San Marco Evangelista", "CE", "Caserta", "VIA G. DI VITTORIO", "50");
+        GeocodingResult g = ev.evaluate(response().add(hit().city("San Marco Evangelista").county("CE", "Caserta")
+                .street("Via Giuseppe Di Vittorio").housenumber("50")).build(), r, NOW);
+        assertThat(g.status()).isEqualTo(GeocodingStatus.FOUND);
     }
 
     @Test
@@ -128,5 +161,14 @@ class GeoapifyResponseEvaluatorTest {
     void requestWithoutNumberNeverYieldsBuilding() {
         GeocodingRequest noNumber = new GeocodingRequest("Napoli", "NA", "Napoli", "Via Toledo", null);
         assertThat(ev.evaluate(response().add(hit()).build(), noNumber, NOW).status()).isEqualTo(GeocodingStatus.REJECTED);
+    }
+
+    @Test
+    void aMissingGivenNameOrATransposedLetterStillMatchesButADifferentStreetDoesNot() {
+        GeocodingRequest r = new GeocodingRequest("Angri", "SA", "Salerno", "VIA MARCONO", "32");
+        assertThat(ev.evaluate(response().add(hit().city("Angri").county("SA", "Salerno").street("Via Guglielmo Marconi").housenumber("32")).build(), r, NOW).status())
+                .isEqualTo(GeocodingStatus.FOUND);
+        assertThat(ev.evaluate(response().add(hit().city("Angri").county("SA", "Salerno").street("Via Garibaldi").housenumber("32")).build(), r, NOW).status())
+                .isEqualTo(GeocodingStatus.REJECTED);
     }
 }

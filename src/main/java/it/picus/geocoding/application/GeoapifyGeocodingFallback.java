@@ -39,6 +39,9 @@ public class GeoapifyGeocodingFallback implements GeocodingFallback {
     private final GeoapifyResponseEvaluator evaluator = new GeoapifyResponseEvaluator();
 
     private final GeocodeBudget budget;
+    private boolean textSearch = false;
+    private int retries = 0;
+    private long retryPauseMs = 400;
     private Instant blockedUntil = Instant.MIN;
     private GeocodingStatus blockedReason;
 
@@ -48,15 +51,19 @@ public class GeoapifyGeocodingFallback implements GeocodingFallback {
             @Value("${picus.geocoding.geoapify.api-key:}") String apiKey,
             @Value("${picus.geocoding.geoapify.daily-budget:2500}") int dailyBudget,
             @Value("${picus.geocoding.cache.positive-days:365}") long positiveDays,
-            @Value("${picus.geocoding.cache.negative-days:30}") long negativeDays) {
+            @Value("${picus.geocoding.cache.negative-days:30}") long negativeDays,
+            @Value("${picus.geocoding.geoapify.text-search:true}") boolean textSearch,
+            @Value("${picus.geocoding.geoapify.retries:1}") int retries) {
         this(transport, cache, budget, Clock.systemUTC(), enabled, apiKey, dailyBudget, Duration.ofDays(positiveDays),
                 Duration.ofDays(negativeDays), Duration.ofMinutes(15), Duration.ofMinutes(30));
+        this.textSearch = textSearch;
+        this.retries = Math.max(0, retries);
     }
 
     /** Process-local budget: for tests and manual wiring only; the application uses the persistent one. */
     public GeoapifyGeocodingFallback(GeoapifyTransport transport, GeocodeCache cache, boolean enabled, String apiKey,
             int dailyBudget, long positiveDays, long negativeDays) {
-        this(transport, cache, new GeocodeBudget.InMemory(), enabled, apiKey, dailyBudget, positiveDays, negativeDays);
+        this(transport, cache, new GeocodeBudget.InMemory(), enabled, apiKey, dailyBudget, positiveDays, negativeDays, false, 0);
     }
 
     GeoapifyGeocodingFallback(GeoapifyTransport transport, GeocodeCache cache, Clock clock, boolean enabled, String apiKey,
@@ -80,6 +87,11 @@ public class GeoapifyGeocodingFallback implements GeocodingFallback {
         this.keyCooldown = keyCooldown;
     }
 
+    /** Second, free-text question for addresses the structured one could not place (default off for manual wiring). */
+    GeoapifyGeocodingFallback withTextSearch(boolean on) { this.textSearch = on; return this; }
+
+    GeoapifyGeocodingFallback withRetries(int n, long pauseMs) { this.retries = Math.max(0, n); this.retryPauseMs = pauseMs; return this; }
+
     @Override
     public boolean isActive() { return enabled && keyPresent; }
 
@@ -97,12 +109,46 @@ public class GeoapifyGeocodingFallback implements GeocodingFallback {
             return GeocodingResult.failure(GeocodingStatus.API_KEY_MISSING,
                     "Geocodifica di riserva non attiva: chiave PICUS_GEOAPIFY_API_KEY non configurata.");
         }
+        GeocodingResult result = attemptWithRetry(params(req), req);
+        if (isMiss(result) && textSearch) {
+            GeocodingResult text = attemptWithRetry(textParams(req), req);
+            if (text.found() || isTransient(text)) result = text;
+        }
+        if (isTransient(result) || result.status() == GeocodingStatus.UNAVAILABLE) return result; // says nothing about the address
+        Duration ttl = result.status() == GeocodingStatus.FOUND ? positiveTtl : negativeTtl;
+        cache.store(key, result, now.plus(ttl));
+        return result;
+    }
+
+    /** Definitive "no usable answer" outcomes worth a second, differently phrased question. */
+    private static boolean isMiss(GeocodingResult r) {
+        return r.status() == GeocodingStatus.NOT_FOUND || r.status() == GeocodingStatus.REJECTED || r.status() == GeocodingStatus.LOW_CONFIDENCE;
+    }
+
+    static boolean isTransient(GeocodingResult r) {
+        return switch (r.status()) {
+            case API_KEY_MISSING, API_KEY_REJECTED, QUOTA_EXHAUSTED, TIMEOUT, UNAVAILABLE -> true;
+            default -> false;
+        };
+    }
+
+    private GeocodingResult attemptWithRetry(Map<String, String> params, GeocodingRequest req) {
+        GeocodingResult r = attempt(params, req);
+        for (int i = 0; i < retries && (r.status() == GeocodingStatus.TIMEOUT || r.status() == GeocodingStatus.UNAVAILABLE); i++) {
+            try { Thread.sleep(retryPauseMs * (i + 1)); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return r; }
+            r = attempt(params, req);
+        }
+        return r;
+    }
+
+    /** One budgeted provider call, from gate to evaluation. */
+    private GeocodingResult attempt(Map<String, String> params, GeocodingRequest req) {
+        Instant now = clock.instant();
         GeocodingResult gate = gate(now);
         if (gate != null) return gate;
-
         GeoapifyTransport.Response res;
         try {
-            res = transport.search(params(req));
+            res = transport.search(params);
         } catch (GeoapifyTransport.TransportTimeoutException e) {
             LOG.warn("Geoapify: timeout");
             return GeocodingResult.failure(GeocodingStatus.TIMEOUT, "Il servizio di geocodifica non ha risposto in tempo.");
@@ -131,11 +177,7 @@ public class GeoapifyGeocodingFallback implements GeocodingFallback {
             return GeocodingResult.failure(GeocodingStatus.INVALID_REQUEST, "Richiesta di geocodifica non accettata.");
         }
 
-        GeocodingResult result = evaluator.evaluate(res.body(), req, now);
-        if (result.status() == GeocodingStatus.UNAVAILABLE) return result; // unreadable body: do not cache
-        Duration ttl = result.status() == GeocodingStatus.FOUND ? positiveTtl : negativeTtl;
-        cache.store(key, result, now.plus(ttl));
-        return result;
+        return evaluator.evaluate(res.body(), req, now);
     }
 
     // ---- guards -------------------------------------------------------------------------------------------------
@@ -168,6 +210,22 @@ public class GeoapifyGeocodingFallback implements GeocodingFallback {
         p.put("street", r.street().trim());
         p.put("city", r.municipality().trim());
         p.put("country", "Italy");
+        p.put("filter", "countrycode:it");
+        p.put("lang", "it");
+        p.put("limit", "5");
+        p.put("format", "json");
+        return p;
+    }
+
+    /** Free-text variant of {@link #params}: the same four facts, phrased as one line. */
+    static Map<String, String> textParams(GeocodingRequest r) {
+        StringBuilder t = new StringBuilder(r.street().trim());
+        if (!blank(r.housenumber())) t.append(' ').append(r.housenumber().trim());
+        t.append(", ").append(r.municipality().trim());
+        if (!blank(r.provinceCode())) t.append(' ').append(r.provinceCode().trim());
+        t.append(", Italia");
+        Map<String, String> p = new LinkedHashMap<>();
+        p.put("text", t.toString());
         p.put("filter", "countrycode:it");
         p.put("lang", "it");
         p.put("limit", "5");

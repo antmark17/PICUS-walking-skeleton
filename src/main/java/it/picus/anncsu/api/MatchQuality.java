@@ -7,6 +7,8 @@ public enum MatchQuality {
     NORMALIZED,
     /** The user omitted the street type ("Roma" for "VIA ROMA") and exactly one street matches. */
     TYPE_OMITTED,
-    /** Only partial overlap: never auto-resolved, offered as a suggestion. */
-    PARTIAL
+    /** Only partial overlap: never auto-resolved by name alone, offered as a suggestion. */
+    PARTIAL,
+    /** Chosen despite a spelling difference (typo, initial for a given name): always reported as approximate. */
+    FUZZY
 }

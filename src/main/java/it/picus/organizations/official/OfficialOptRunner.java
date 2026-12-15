@@ -21,7 +21,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Command-line entry point, active only with {@code --picus.official-opt.command=...} (never during a normal start):
- * {@code dry-run} (report only), {@code import}, {@code geolocate}, {@code geolocate-dry-run}, {@code all}.
+ * {@code dry-run} (report only), {@code import}, {@code geolocate}, {@code geolocate-dry-run}, {@code reevaluate},
+ * {@code reevaluate-dry-run} (reconsider the negative outcomes only), {@code all}.
  */
 @Component
 @ConditionalOnProperty(name = "picus.official-opt.command")
@@ -66,6 +67,8 @@ class OfficialOptRunner implements ApplicationRunner {
             case "import" -> imp = importer.importOrganizations(data, false);
             case "geolocate" -> geo = importer.geolocate(false);
             case "geolocate-dry-run" -> geo = importer.geolocate(true);
+            case "reevaluate" -> geo = importer.geolocate(false, true);
+            case "reevaluate-dry-run" -> geo = importer.geolocate(true, true);
             case "all" -> { imp = importer.importOrganizations(data, false); geo = importer.geolocate(false); }
             default -> throw new IllegalArgumentException("Comando sconosciuto: " + command);
         }

@@ -116,10 +116,13 @@ class FallbackAddressLocatorTest {
     }
 
     @Test
-    void ambiguousOrUnknownInputNeverReachesTheProvider() {
+    void ambiguousStreetGetsAProviderSecondOpinionButStaysUnconfirmedWhenItFindsNothing() {
+        body = "{\"results\":[]}";
         LocatedAddress amb = locator.locate(new AddressQuery("Napoli", "Via Roma", "10"));
         assertThat(amb.status()).isEqualTo(LocationStatus.NEEDS_CONFIRMATION);
         assertThat(amb.coordinates()).isNull();
+        assertThat(calls).hasSize(1);
+        calls.clear();
         assertThat(locator.locate(new AddressQuery("Napoli", "Via Toledo", "12")).status()).isEqualTo(LocationStatus.NEEDS_CONFIRMATION);
         assertThat(locator.locate(new AddressQuery("Atlantide", "Via Roma", "1")).status()).isEqualTo(LocationStatus.NOT_LOCATED);
         assertThat(locator.locate(new AddressQuery("", "Via Roma", "1")).status()).isEqualTo(LocationStatus.NOT_LOCATED);

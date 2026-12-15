@@ -76,6 +76,21 @@ public final class AddressNormalizer {
     }
 
     /**
+     * Like {@link #sameName} but tolerant of what people really write: initials for given names ("G. DI VITTORIO" for
+     * "Giuseppe Di Vittorio") and one or two typos in long words. The longer name may carry up to two extra words (a given name); never used to pick between candidates.
+     */
+    public static boolean similarName(String a, String b) {
+        if (sameName(a, b)) return true;
+        List<String> ta = tokens(normalize(a)).stream().filter(t -> !isStopword(t) && !isStreetType(t)).toList();
+        List<String> tb = tokens(normalize(b)).stream().filter(t -> !isStopword(t) && !isStreetType(t)).toList();
+        if (ta.isEmpty() || tb.isEmpty() || Math.abs(ta.size() - tb.size()) > 2) return false;
+        // every word of the shorter name must find a distinct counterpart in the longer one (a given name may be missing)
+        List<String> shorter = ta.size() <= tb.size() ? ta : tb, longer = shorter == ta ? tb : ta;
+        int d = AnncsuAddressService.fuzzyDistance(shorter, longer), e = AnncsuAddressService.fuzzyDistance(longer, shorter);
+        return (d >= 0 && d <= 2) || (ta.size() == tb.size() && e >= 0 && e <= 2);
+    }
+
+    /**
      * True when two names denote the same street/municipality: equal after normalisation, equal ignoring spaces,
      * or equal word by word ignoring street types ("VIA") and articles/prepositions, with "S" = San/Santa/Sant.
      */

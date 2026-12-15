@@ -19,7 +19,7 @@
  Report: .local-data\official-opt\reports (JSON + CSV delle OPT non geolocalizzate).
 #>
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('dry-run', 'import', 'geolocate', 'geolocate-dry-run', 'all')][string]$Command,
+    [Parameter(Mandatory = $true)][ValidateSet('dry-run', 'import', 'geolocate', 'geolocate-dry-run', 'reevaluate', 'reevaluate-dry-run', 'all')][string]$Command,
     [Parameter(Mandatory = $true)][string]$Database,
     [string]$Source,
     [string]$ReportDir = '.\.local-data\official-opt\reports',
@@ -33,7 +33,7 @@ Push-Location $root
 try {
     if (-not (Get-Command java -ErrorAction SilentlyContinue)) { throw 'Java non trovato (serve JDK 21).' }
     $dbFile = "$Database.mv.db"
-    $writes = $Command -in @('import', 'geolocate', 'all')
+    $writes = $Command -in @('import', 'geolocate', 'reevaluate', 'all')
     if ($writes -and -not (Test-Path -LiteralPath $dbFile)) { Write-Warning "Il database $dbFile non esiste: verra' creato nuovo." }
     if ($writes -and (Test-Path -LiteralPath $dbFile) -and -not $NoBackup) {
         $backups = '.\.local-data\backups'

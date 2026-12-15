@@ -136,7 +136,13 @@ public class OfficialOptImporter {
                             Map<String, Integer> byStatus, List<Row> rows) {}
 
     /** Geolocates every official OPT that has no conclusive position yet. */
-    public GeoReport geolocate(boolean dryRun) {
+    public GeoReport geolocate(boolean dryRun) { return geolocate(dryRun, false); }
+
+    /**
+     * @param reevaluate also reconsider organizations whose previous outcome was negative (not located, to confirm), e.g. after
+     *                   the algorithm improved; positions already obtained are never touched or downgraded
+     */
+    public GeoReport geolocate(boolean dryRun, boolean reevaluate) {
         List<OrganizationOriginEntity> official = origins.findByOrigin(OfficialOptKeys.ORIGIN);
         LocalDate day = clock.instant().atZone(ZoneOffset.UTC).toLocalDate();
         int usedBefore = budget.used(day);
@@ -155,7 +161,7 @@ public class OfficialOptImporter {
         for (Organization o : orgs) {
             String province = provinces.get(o.id());
             OrganizationLocation loc = locations.current(o.id(), o.city(), o.address()).orElse(null);
-            if (loc != null && !loc.needsRetry()) {
+            if (loc != null && !loc.needsRetry() && (!reevaluate || loc.hasPosition())) {
                 already++;
                 rows.add(row(o, province, loc, null));
                 tally(byStatus, loc);
@@ -198,8 +204,7 @@ public class OfficialOptImporter {
     }
 
     private Row row(Organization o, String province, OrganizationLocation l, String note) {
-        String reason = l.hasPosition() ? "" : (l.needsRetry() ? "provider non disponibile: " + l.anncsuStatus().substring(OrganizationLocation.RETRY_PREFIX.length())
-                : l.anncsuStatus() == null ? "" : l.anncsuStatus());
+        String reason = l.hasPosition() && !l.needsRetry() ? (l.exact() ? "" : "posizione approssimata") : ReasonLabels.describe(l);
         return new Row(o.id(), o.name(), o.city(), province, o.address(), l.needsRetry() ? "DA_RIPROVARE" : l.status().name(), l.source().name(),
                 l.level() == null ? "" : l.level().name(), l.reliability() == null ? "" : l.reliability().name(), l.exact(), reason);
     }
@@ -209,12 +214,15 @@ public class OfficialOptImporter {
         AddressParts.Parts p = AddressParts.splitForLocation(o.address());
         String status;
         if (p.street().isBlank()) status = "INCOMPLETO";
-        else if (p.civic().isBlank()) status = "SERVE_PROVIDER_VIA";
         else {
-            AddressResolution r = anncsu.resolve(new AddressQuery(o.city(), province, p.street(), null, p.civic()));
+            AddressQuery q = new AddressQuery(o.city(), province, p.street(), null, p.civic());
+            AddressResolution r = p.civic().isBlank() ? anncsu.resolveStreet(q) : anncsu.resolve(q);
             status = switch (r.status()) {
                 case RESOLVED -> "ANNCSU";
-                case RESOLVED_NO_COORDINATES, STREET_NOT_FOUND, CIVIC_NOT_FOUND -> "SERVE_PROVIDER";
+                case RESOLVED_STREET_LEVEL -> "ANNCSU_VIA";
+                case RESOLVED_NO_COORDINATES, STREET_NOT_FOUND, CIVIC_NOT_FOUND, MUNICIPALITY_NOT_FOUND ->
+                        p.civic().isBlank() ? "SERVE_PROVIDER_VIA" : "SERVE_PROVIDER";
+                case AMBIGUOUS_STREET -> "AMBIGUO_SERVE_PROVIDER";
                 default -> r.status().name();
             };
         }

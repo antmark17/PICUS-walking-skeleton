@@ -163,7 +163,7 @@ class OrganizationAddressMvcIntegrationTest {
         mvc.perform(post("/banco/api/address/verify").session(banco).with(csrf())
                         .param("municipality", "Atlantide").param("street", "Via Roma").param("civic", "10"))
                 .andExpect(jsonPath("$.state").value("unverified"));
-        assertThat(GEOAPIFY_CALLS).hasValue(0); // local ANNCSU answered everything it could
+        assertThat(GEOAPIFY_CALLS.get()).isLessThanOrEqualTo(2); // only the ambiguous street asked the provider (structured + text), nothing else
     }
 
     @Test

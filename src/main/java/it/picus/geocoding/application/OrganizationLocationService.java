@@ -79,7 +79,7 @@ public class OrganizationLocationService {
                         l.reliability(), l.exact(), l.confidence(),
                         l.anncsu() != null && l.anncsu().municipality() != null ? l.anncsu().municipality().provinceCode() : province,
                         retryMarker(l),
-                        l.geocodedAt() != null ? l.geocodedAt() : (l.coordinates() != null ? now : null), now);
+                        l.geocodedAt() != null ? l.geocodedAt() : (l.coordinates() != null ? now : null), now, reasonOf(l));
             }
             store.save(result);
             return result;
@@ -98,15 +98,30 @@ public class OrganizationLocationService {
             GeocodingStatus.API_KEY_REJECTED, GeocodingStatus.QUOTA_EXHAUSTED, GeocodingStatus.TIMEOUT, GeocodingStatus.UNAVAILABLE);
 
     private static String retryMarker(LocatedAddress l) {
-        if (l.status() == LocationStatus.NOT_LOCATED && l.fallback() != null && TRANSIENT.contains(l.fallback().status())) {
+        if (l.coordinates() == null && l.fallback() != null && TRANSIENT.contains(l.fallback().status())) {
             return OrganizationLocation.RETRY_PREFIX + l.fallback().status().name();
         }
         return l.anncsu() == null ? null : l.anncsu().status().name();
     }
 
+    /** Why there is no (exact) position: what ANNCSU said, what the provider said and, for rejections, which facts disagreed. */
+    static String reasonOf(LocatedAddress l) {
+        if (l.status() == LocationStatus.LOCATED) return null;
+        StringBuilder b = new StringBuilder();
+        if (l.anncsu() != null && l.anncsu().status() != it.picus.anncsu.api.ResolutionStatus.RESOLVED) b.append("ANNCSU:").append(l.anncsu().status().name());
+        if (l.fallback() != null && !l.fallback().found()) {
+            if (b.length() > 0) b.append('|');
+            b.append("GEOAPIFY:").append(l.fallback().status().name());
+            if (l.fallback().message() != null) b.append('|').append(l.fallback().message());
+        } else if (b.length() == 0 && l.message() != null) {
+            b.append("INFO:").append(l.message());
+        }
+        return b.length() == 0 ? null : b.toString();
+    }
+
     private static OrganizationLocation unlocated(UUID id, String fp, String province, String reason, Instant now) {
         return new OrganizationLocation(id, fp, LocationStatus.NOT_LOCATED, LocationSource.NONE, null, null, null, false, null,
-                province, reason, null, now);
+                province, reason, null, now, reason);
     }
 
     private static boolean blank(String s) { return s == null || s.isBlank(); }

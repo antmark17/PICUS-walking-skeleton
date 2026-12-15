@@ -238,6 +238,13 @@ public class AnncsuAddressService implements AddressLookup {
 
     // ---- resolution ---------------------------------------------------------------------------------------------
 
+    /** Outcome of the municipality+street steps: either a failure to return as is, or the identified street. */
+    private record StreetPick(AddressResolution failure, MunicipalityRef mun, StreetRef street, MatchQuality quality,
+                              CivicRef civic) {}
+
+    private static final int REPRESENTATIVE_MIN_CIVICS = 3;
+    private static final double REPRESENTATIVE_MAX_SPREAD_M = 3000;
+
     @Override
     public AddressResolution resolve(AddressQuery q) {
         JdbcTemplate t = archive.template();
@@ -248,56 +255,14 @@ public class AnncsuAddressService implements AddressLookup {
         AddressNormalizer.ParsedCivic civic = AddressNormalizer.parseCivic(q.civic());
         if (civic == null) return outcome(ResolutionStatus.INVALID_INPUT, "Numero civico non riconosciuto: " + q.civic(), false);
 
-        // municipality
-        String mq = AddressNormalizer.normalize(q.municipality());
-        String province = blank(q.province()) ? null : q.province().trim().toUpperCase();
-        List<Scored<MunicipalityEntry>> ms = rankMunicipalities(t, mq, false).stream()
-                .filter(s -> province == null || province.equals(s.item().ref().provinceCode())).toList();
-        if (ms.isEmpty()) {
-            List<MunicipalityRef> sugg = rankMunicipalities(t, mq, true).stream().limit(MAX_CANDIDATES).map(s -> s.item().ref()).toList();
-            return new AddressResolution(ResolutionStatus.MUNICIPALITY_NOT_FOUND, null, null, null, null, null, false, 0,
-                    sugg, List.of(), List.of(), "Comune non trovato: " + q.municipality());
-        }
-        List<Scored<MunicipalityEntry>> topM = top(ms);
-        if (topM.size() > 1) {
-            return new AddressResolution(ResolutionStatus.AMBIGUOUS_MUNICIPALITY, null, null, null, null, null, false, 0,
-                    topM.stream().limit(MAX_CANDIDATES).map(s -> s.item().ref()).toList(), List.of(), List.of(),
-                    "Piu' comuni corrispondono: specificare la provincia.");
-        }
-        MunicipalityRef mun = topM.get(0).item().ref();
+        StreetPick pick = pickStreet(t, q, civic);
+        if (pick.failure() != null) return pick.failure();
+        MunicipalityRef mun = pick.mun();
+        StreetRef street = pick.street();
+        MatchQuality quality = pick.quality();
 
-        // street
-        List<StreetEntry> all = streets(t, mun.istatCode());
-        List<Scored<StreetEntry>> ss = rankStreets(all, AddressNormalizer.normalize(q.street()), true);
-        if (!blank(q.locality())) {
-            String loc = AddressNormalizer.normalize(q.locality());
-            List<Scored<StreetEntry>> byLoc = ss.stream().filter(s -> s.item().localityNorm().contains(loc)).toList();
-            if (!byLoc.isEmpty()) ss = byLoc;
-        }
-        if (ss.isEmpty()) {
-            return new AddressResolution(ResolutionStatus.STREET_NOT_FOUND, mun, null, null, null, null, true, 0,
-                    List.of(), List.of(), List.of(), "Strada non trovata in ANNCSU per " + mun.name() + ": " + q.street());
-        }
-        List<Scored<StreetEntry>> topS = top(ss);
-        Tier tier = topS.get(0).tier();
-        if (tier.rank > Tier.TYPE_OMITTED.rank || topS.size() > 1) {
-            String why = tier.rank > Tier.TYPE_OMITTED.rank
-                    ? "Nessuna strada corrisponde esattamente: confermare una delle proposte."
-                    : "Piu' strade corrispondono: scegliere quella corretta.";
-            return new AddressResolution(ResolutionStatus.AMBIGUOUS_STREET, mun, null, null, null,
-                    tier.rank > Tier.TYPE_OMITTED.rank ? MatchQuality.PARTIAL : null, false, 0, List.of(),
-                    ss.stream().limit(MAX_CANDIDATES).map(s -> s.item().ref()).toList(), List.of(), why);
-        }
-        StreetRef street = topS.get(0).item().ref();
-        MatchQuality quality = switch (tier) {
-            case EXACT -> MatchQuality.EXACT;
-            case NORMALIZED -> MatchQuality.NORMALIZED;
-            default -> MatchQuality.TYPE_OMITTED;
-        };
-
-        // civic
         List<CivicRef> civics = civics(t, mun.istatCode(), street.streetId());
-        CivicRef found = civics.stream()
+        CivicRef found = pick.civic() != null ? pick.civic() : civics.stream()
                 .filter(c -> c.number() == civic.number() && c.exponent().equals(civic.exponent())).findFirst().orElse(null);
         if (found == null) {
             List<CivicRef> sameNumber = civics.stream().filter(c -> c.number() == civic.number()).limit(MAX_CANDIDATES).toList();
@@ -316,6 +281,183 @@ public class AnncsuAddressService implements AddressLookup {
         }
         return new AddressResolution(ResolutionStatus.RESOLVED, mun, street, found, found.point(), quality, false,
                 alternatives, List.of(), List.of(), List.of(), "Indirizzo riconosciuto.");
+    }
+
+    @Override
+    public AddressResolution resolveStreet(AddressQuery q) {
+        JdbcTemplate t = archive.template();
+        if (t == null) return outcome(ResolutionStatus.ARCHIVE_UNAVAILABLE, "Archivio ANNCSU non disponibile: eseguire l'importazione.", false);
+        if (q == null || blank(q.municipality()) || blank(q.street())) {
+            return outcome(ResolutionStatus.INVALID_INPUT, "Comune e strada sono obbligatori.", false);
+        }
+        StreetPick pick = pickStreet(t, q, null);
+        if (pick.failure() != null) return pick.failure();
+        return representative(t, pick.mun(), pick.street(), pick.quality());
+    }
+
+    /** A position that stands for the whole street: the geolocated civic closest to the median of all of them. */
+    private AddressResolution representative(JdbcTemplate t, MunicipalityRef mun, StreetRef street, MatchQuality quality) {
+        List<CivicRef> located = civics(t, mun.istatCode(), street.streetId()).stream().filter(c -> c.point() != null).toList();
+        if (located.size() >= REPRESENTATIVE_MIN_CIVICS) {
+            double[] lats = located.stream().mapToDouble(c -> c.point().latitude()).sorted().toArray();
+            double[] lons = located.stream().mapToDouble(c -> c.point().longitude()).sorted().toArray();
+            double mLat = lats[lats.length / 2], mLon = lons[lons.length / 2];
+            CivicRef best = null;
+            double bestD = Double.MAX_VALUE, spread = 0;
+            for (CivicRef c : located) {
+                double d = metres(mLat, mLon, c.point().latitude(), c.point().longitude());
+                spread = Math.max(spread, d);
+                if (d < bestD) { bestD = d; best = c; }
+            }
+            if (spread <= REPRESENTATIVE_MAX_SPREAD_M) {
+                return new AddressResolution(ResolutionStatus.RESOLVED_STREET_LEVEL, mun, street, null, best.point(), quality, false, 0,
+                        List.of(), List.of(), List.of(), "Posizione rappresentativa della strada (approssimata).");
+            }
+        }
+        return new AddressResolution(ResolutionStatus.RESOLVED_NO_COORDINATES, mun, street, null, null, quality, true, 0,
+                List.of(), List.of(), List.of(), "Strada riconosciuta ma con troppo pochi civici georeferenziati, o troppo estesa, per una posizione rappresentativa.");
+    }
+
+    /** Municipality then street; with a civic, an ambiguous or misspelt street is settled by the civic only when it is unambiguous. */
+    private StreetPick pickStreet(JdbcTemplate t, AddressQuery q, AddressNormalizer.ParsedCivic civic) {
+        String mq = AddressNormalizer.normalize(q.municipality());
+        String province = blank(q.province()) ? null : q.province().trim().toUpperCase();
+        List<Scored<MunicipalityEntry>> ms = rankMunicipalities(t, mq, false).stream()
+                .filter(s -> province == null || province.equals(s.item().ref().provinceCode())).toList();
+        if (ms.isEmpty()) {
+            List<MunicipalityRef> sugg = rankMunicipalities(t, mq, true).stream().limit(MAX_CANDIDATES).map(s -> s.item().ref()).toList();
+            return fail(new AddressResolution(ResolutionStatus.MUNICIPALITY_NOT_FOUND, null, null, null, null, null, false, 0,
+                    sugg, List.of(), List.of(), "Comune non trovato: " + q.municipality()));
+        }
+        List<Scored<MunicipalityEntry>> topM = top(ms);
+        if (topM.size() > 1) {
+            return fail(new AddressResolution(ResolutionStatus.AMBIGUOUS_MUNICIPALITY, null, null, null, null, null, false, 0,
+                    topM.stream().limit(MAX_CANDIDATES).map(s -> s.item().ref()).toList(), List.of(), List.of(),
+                    "Piu' comuni corrispondono: specificare la provincia."));
+        }
+        MunicipalityRef mun = topM.get(0).item().ref();
+
+        List<StreetEntry> all = streets(t, mun.istatCode());
+        String sq = AddressNormalizer.normalize(q.street());
+        List<Scored<StreetEntry>> ss = rankStreets(all, sq, true);
+        if (!blank(q.locality())) {
+            String loc = AddressNormalizer.normalize(q.locality());
+            List<Scored<StreetEntry>> byLoc = ss.stream().filter(s -> s.item().localityNorm().contains(loc)).toList();
+            if (!byLoc.isEmpty()) ss = byLoc;
+        }
+        if (ss.isEmpty()) {
+            // a spelling slip or an initial: accept only a single clear winner whose civic exists in the archive
+            List<StreetEntry> fuzzy = fuzzyStreets(all, sq, civic != null);
+            if (fuzzy.size() == 1 && civic != null) {
+                CivicRef c = civicOf(t, mun, fuzzy.get(0).ref(), civic);
+                // the civic existing on that street is what verifies the correction (coordinates are not needed for that)
+                if (c != null) return new StreetPick(null, mun, fuzzy.get(0).ref(), MatchQuality.FUZZY, c);
+            } else if (fuzzy.size() == 1) {
+                return new StreetPick(null, mun, fuzzy.get(0).ref(), MatchQuality.FUZZY, null);
+            }
+            return fail(new AddressResolution(ResolutionStatus.STREET_NOT_FOUND, mun, null, null, null, null, true, 0,
+                    List.of(), List.of(), List.of(), "Strada non trovata in ANNCSU per " + mun.name() + ": " + q.street()));
+        }
+        List<Scored<StreetEntry>> topS = top(ss);
+        Tier tier = topS.get(0).tier();
+        if (tier.rank > Tier.TYPE_OMITTED.rank || topS.size() > 1) {
+            if (civic != null) {
+                // the civic settles it only if exactly one candidate street has it, with coordinates
+                List<Object[]> hits = new ArrayList<>();
+                for (Scored<StreetEntry> cand : (tier.rank > Tier.TYPE_OMITTED.rank ? ss : topS).stream().limit(MAX_CANDIDATES).toList()) {
+                    CivicRef c = civicOf(t, mun, cand.item().ref(), civic);
+                    if (c != null && c.point() != null) hits.add(new Object[] {cand.item().ref(), c});
+                }
+                if (hits.size() == 1) return new StreetPick(null, mun, (StreetRef) hits.get(0)[0], MatchQuality.PARTIAL, (CivicRef) hits.get(0)[1]);
+            }
+            String why = tier.rank > Tier.TYPE_OMITTED.rank
+                    ? "Nessuna strada corrisponde esattamente: confermare una delle proposte."
+                    : "Piu' strade corrispondono: scegliere quella corretta.";
+            return fail(new AddressResolution(ResolutionStatus.AMBIGUOUS_STREET, mun, null, null, null,
+                    tier.rank > Tier.TYPE_OMITTED.rank ? MatchQuality.PARTIAL : null, false, 0, List.of(),
+                    ss.stream().limit(MAX_CANDIDATES).map(s -> s.item().ref()).toList(), List.of(), why));
+        }
+        MatchQuality quality = switch (tier) {
+            case EXACT -> MatchQuality.EXACT;
+            case NORMALIZED -> MatchQuality.NORMALIZED;
+            default -> MatchQuality.TYPE_OMITTED;
+        };
+        return new StreetPick(null, mun, topS.get(0).item().ref(), quality, null);
+    }
+
+    private static StreetPick fail(AddressResolution r) { return new StreetPick(r, null, null, null, null); }
+
+    private CivicRef civicOf(JdbcTemplate t, MunicipalityRef mun, StreetRef street, AddressNormalizer.ParsedCivic civic) {
+        return civics(t, mun.istatCode(), street.streetId()).stream()
+                .filter(c -> c.number() == civic.number() && c.exponent().equals(civic.exponent())).findFirst().orElse(null);
+    }
+
+    // ---- fuzzy street matching ----------------------------------------------------------------------------------
+
+    /** Streets that match the query word by word allowing one/two typos in long words and initials; only the best tier of distance. */
+    private static List<StreetEntry> fuzzyStreets(List<StreetEntry> all, String q, boolean allowGivenNames) {
+        List<String> qt = tokens(q).stream().filter(x -> !AddressNormalizer.isStopword(x) && !AddressNormalizer.isStreetType(x)).toList();
+        if (qt.isEmpty()) return List.of();
+        int best = Integer.MAX_VALUE;
+        List<StreetEntry> out = new ArrayList<>();
+        for (StreetEntry s : all) {
+            List<String> st = s.tokens().stream().filter(x -> !AddressNormalizer.isStopword(x) && !AddressNormalizer.isStreetType(x)).toList();
+            // with a civic to verify the guess, a street may carry up to two extra words (a given name: MARCONO -> GUGLIELMO MARCONI)
+            int extra = st.size() - qt.size();
+            if (extra < 0 || extra > (allowGivenNames ? 2 : 0)) continue;
+            int d = fuzzyDistance(qt, st);
+            if (d < 0) continue;               // reached only when no regular tier matched, so 0 means "initials only"
+            if (d < best) { best = d; out.clear(); }
+            if (d == best) out.add(s);
+        }
+        return out;
+    }
+
+    /** Total edit distance over a one-to-one word assignment, or -1 when some word has no acceptable counterpart. */
+    static int fuzzyDistance(List<String> qt, List<String> st) {
+        boolean[] used = new boolean[st.size()];
+        int total = 0;
+        for (String w : qt) {
+            int bestJ = -1, bestD = Integer.MAX_VALUE;
+            for (int j = 0; j < st.size(); j++) {
+                if (used[j]) continue;
+                int d = wordDistance(w, st.get(j));
+                if (d >= 0 && d < bestD) { bestD = d; bestJ = j; }
+            }
+            if (bestJ < 0) return -1;
+            used[bestJ] = true;
+            total += bestD;
+        }
+        return total;
+    }
+
+    private static int wordDistance(String q, String s) {
+        if (tokenEquals(q, s)) return 0;
+        if (q.length() == 1 && Character.isLetter(q.charAt(0))) return s.startsWith(q) ? 0 : -1;   // "G" for "GIUSEPPE"
+        int max = q.length() >= 9 ? 2 : q.length() >= 5 ? 1 : 0;
+        if (max == 0 || Math.abs(q.length() - s.length()) > max) return -1;
+        int d = levenshtein(q, s);
+        return d <= max ? d : -1;
+    }
+
+    private static int levenshtein(String a, String b) {
+        int[] pp = new int[b.length() + 1], prev = new int[b.length() + 1], cur = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                cur[j] = Math.min(Math.min(cur[j - 1], prev[j]) + 1, prev[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+                if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1)) cur[j] = Math.min(cur[j], pp[j - 2] + 1);   // adjacent swap
+            }
+            int[] x = pp; pp = prev; prev = cur; cur = x;
+        }
+        return prev[b.length()];
+    }
+
+    private static double metres(double lat1, double lon1, double lat2, double lon2) {
+        double dLat = Math.toRadians(lat2 - lat1), dLon = Math.toRadians(lon2 - lon1);
+        double h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.pow(Math.sin(dLon / 2), 2);
+        return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
     }
 
     private static <T> List<Scored<T>> top(List<Scored<T>> sorted) {

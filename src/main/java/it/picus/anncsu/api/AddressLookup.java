@@ -21,4 +21,10 @@ public interface AddressLookup {
     List<CivicRef> searchCivics(String municipalityIstat, long streetId, String text, int limit);
 
     AddressResolution resolve(AddressQuery query);
+
+    /**
+     * Street-level resolution (the civic of the query is ignored): when the street is identified uniquely and enough of its
+     * civics are geolocated, returns {@link ResolutionStatus#RESOLVED_STREET_LEVEL} with a representative, approximate point.
+     */
+    AddressResolution resolveStreet(AddressQuery query);
 }

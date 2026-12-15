@@ -20,7 +20,9 @@ public record OrganizationLocation(
         String provinceCode,
         String anncsuStatus,
         Instant geocodedAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        /** Machine-readable cause when there is no position, e.g. {@code ANNCSU:STREET_NOT_FOUND|GEOAPIFY:LOW_CONFIDENCE|detail}. */
+        String reason) {
 
     /** Marker stored in {@code anncsuStatus} when the provider could not answer (no key, quota, timeout): retry later. */
     public static final String RETRY_PREFIX = "RETRY_";

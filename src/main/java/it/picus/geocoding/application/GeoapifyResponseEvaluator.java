@@ -24,6 +24,8 @@ public final class GeoapifyResponseEvaluator {
     /** Two same-level candidates farther apart than this, with similar confidence, make the answer ambiguous. */
     static final double AMBIGUITY_METRES = 150.0;
     static final double AMBIGUITY_CONFIDENCE_GAP = 0.1;
+    /** Several segments of the same street (full name match) within this distance are one street: a representative point is used. */
+    static final double STREET_SPREAD_METRES = 2000.0;
     static final String DEFAULT_ATTRIBUTION = "© OpenStreetMap contributors; Powered by Geoapify";
 
     private final ObjectMapper mapper = new ObjectMapper();
@@ -47,22 +49,40 @@ public final class GeoapifyResponseEvaluator {
         if (results.isEmpty()) return GeocodingResult.failure(GeocodingStatus.NOT_FOUND, "Nessun risultato dal provider.");
 
         List<Candidate> valid = new ArrayList<>();
-        int rejected = 0;
+        Rejects rejects = new Rejects();
         for (JsonNode r : results) {
-            Candidate c = validate(r, req);
-            if (c == null) rejected++; else valid.add(c);
+            Candidate c = validate(r, req, rejects);
+            if (c != null) valid.add(c);
         }
-        if (valid.isEmpty()) {
-            return GeocodingResult.failure(GeocodingStatus.REJECTED,
-                    "Risultati scartati: comune, provincia o strada non corrispondono (" + rejected + ").");
-        }
+        if (valid.isEmpty()) return GeocodingResult.failure(GeocodingStatus.REJECTED, rejects.message());
         valid.sort(Comparator.<Candidate>comparingInt(c -> c.level().ordinal()).thenComparing(Comparator.comparingDouble(Candidate::confidence).reversed()));
         Candidate best = valid.get(0);
         Reliability rel = reliability(best);
         if (rel == null) {
             return new GeocodingResult(GeocodingStatus.LOW_CONFIDENCE, null, best.level(), null, best.confidence(), best.street(),
                     best.building(), best.resultType(), best.matchType(), best.formatted(), GeocodingResult.PROVIDER, best.attribution(),
-                    now, best.provinceVerified(), false, "Affidabilita' del provider insufficiente.");
+                    now, best.provinceVerified(), false, best.level() == GeocodeLevel.MUNICIPALITY
+                            ? "Il provider conosce solo il comune, non la strada: il centro del comune non e' una sede."
+                            : "Affidabilita' del provider insufficiente.");
+        }
+        if (best.level() == GeocodeLevel.STREET) {
+            // segments of one street: a representative point when they are close enough, otherwise ambiguous
+            List<Candidate> group = new ArrayList<>();
+            boolean far = false;
+            for (Candidate c : valid) {
+                if (c.level() != GeocodeLevel.STREET || reliability(c) == null || best.confidence() - c.confidence() > AMBIGUITY_CONFIDENCE_GAP) continue;
+                if (metres(best.xy(), c.xy()) > STREET_SPREAD_METRES) far = true; else group.add(c);
+            }
+            if (!far) {
+                Candidate rep = representative(group);
+                return new GeocodingResult(GeocodingStatus.FOUND, rep.xy(), GeocodeLevel.STREET, rel, best.confidence(), best.street(),
+                        best.building(), best.resultType(), best.matchType(), rep.formatted(), GeocodingResult.PROVIDER,
+                        best.attribution(), now, best.provinceVerified(), false,
+                        group.size() > 1 ? "Posizione rappresentativa della strada (approssimata)." : "Posizione approssimata: non e' l'indirizzo esatto.");
+            }
+            return new GeocodingResult(GeocodingStatus.AMBIGUOUS, null, best.level(), null, best.confidence(), best.street(),
+                    best.building(), best.resultType(), best.matchType(), best.formatted(), GeocodingResult.PROVIDER,
+                    best.attribution(), now, best.provinceVerified(), false, "Piu' posizioni plausibili e distanti: serve una conferma.");
         }
         for (Candidate other : valid.subList(1, valid.size())) {
             if (other.level() == best.level() && best.confidence() - other.confidence() <= AMBIGUITY_CONFIDENCE_GAP
@@ -79,13 +99,41 @@ public final class GeoapifyResponseEvaluator {
                 best.level() == GeocodeLevel.BUILDING ? "Posizione a livello di edificio." : "Posizione approssimata: non e' l'indirizzo esatto.");
     }
 
+    /** The candidate closest to the centroid of the group. */
+    private static Candidate representative(List<Candidate> group) {
+        double lat = group.stream().mapToDouble(c -> c.xy().latitude()).average().orElse(0);
+        double lon = group.stream().mapToDouble(c -> c.xy().longitude()).average().orElse(0);
+        Coordinates centre = new Coordinates(lat, lon);
+        return group.stream().min(Comparator.comparingDouble(c -> metres(centre, c.xy()))).orElseThrow();
+    }
+
+    /** Why candidates were discarded, kept for the diagnostic message (counts plus one example). */
+    private static final class Rejects {
+        private final java.util.Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+        private String sample;
+
+        Candidate no(String reason, JsonNode r) {
+            counts.merge(reason, 1, Integer::sum);
+            if (sample == null) sample = text(r, "formatted");
+            return null;
+        }
+
+        String message() {
+            StringBuilder b = new StringBuilder("Risultati scartati: ");
+            counts.forEach((k, v) -> b.append(k).append(" (").append(v).append("), "));
+            b.setLength(b.length() - 2);
+            if (sample != null && !sample.isBlank()) b.append(". Es.: ").append(sample);
+            return b.length() > 290 ? b.substring(0, 290) : b.toString();
+        }
+    }
+
     // ---- validation ---------------------------------------------------------------------------------------------
 
-    private Candidate validate(JsonNode r, GeocodingRequest req) {
-        if (!r.has("lat") || !r.has("lon") || !r.get("lat").isNumber() || !r.get("lon").isNumber()) return null;
+    private Candidate validate(JsonNode r, GeocodingRequest req, Rejects rj) {
+        if (!r.has("lat") || !r.has("lon") || !r.get("lat").isNumber() || !r.get("lon").isNumber()) return rj.no("coordinate mancanti", r);
         double lat = r.get("lat").asDouble(), lon = r.get("lon").asDouble();
-        if (lat < 35.5 || lat > 47.5 || lon < 6.0 || lon > 19.0) return null;
-        if (!"it".equalsIgnoreCase(text(r, "country_code"))) return null;
+        if (lat < 35.5 || lat > 47.5 || lon < 6.0 || lon > 19.0) return rj.no("coordinate fuori Italia", r);
+        if (!"it".equalsIgnoreCase(text(r, "country_code"))) return rj.no("paese diverso", r);
 
         // municipality
         boolean cityOk = false;
@@ -93,17 +141,17 @@ public final class GeoapifyResponseEvaluator {
             String v = text(r, f);
             if (!v.isEmpty() && AddressNormalizer.sameName(v, req.municipality())) { cityOk = true; break; }
         }
-        if (!cityOk) return null;
+        if (!cityOk) return rj.no("comune diverso", r);
 
         // province: code if present, otherwise name; absent = unverifiable (reliability is capped later)
         boolean verified = false;
         String countyCode = text(r, "county_code"), county = text(r, "county");
         if (!countyCode.isEmpty() && req.provinceCode() != null) {
-            if (!countyCode.equalsIgnoreCase(req.provinceCode())) return null;
+            if (!countyCode.equalsIgnoreCase(req.provinceCode())) return rj.no("provincia diversa", r);
             verified = true;
         } else if (!county.isEmpty() && req.provinceName() != null) {
             String nc = AddressNormalizer.normalize(county), np = AddressNormalizer.normalize(req.provinceName());
-            if (!(nc.equals(np) || (" " + nc + " ").contains(" " + np + " "))) return null;
+            if (!(nc.equals(np) || (" " + nc + " ").contains(" " + np + " "))) return rj.no("provincia diversa", r);
             verified = true;
         }
 
@@ -115,15 +163,16 @@ public final class GeoapifyResponseEvaluator {
         GeocodeLevel level;
         switch (type) {
             case "building", "amenity" -> {
-                if (!streetOk(r, req) || !houseNumberOk(r, req)) return null;
+                if (!streetOk(r, req)) return rj.no("strada diversa", r);
+                if (!houseNumberOk(r, req)) return rj.no("civico diverso", r);
                 level = GeocodeLevel.BUILDING;
             }
             case "street" -> {
-                if (!streetOk(r, req)) return null;
+                if (!streetOk(r, req)) return rj.no("strada diversa", r);
                 level = GeocodeLevel.STREET;
             }
             case "suburb", "district", "city", "postcode", "locality", "county" -> level = GeocodeLevel.MUNICIPALITY;
-            default -> { return null; }
+            default -> { return rj.no("tipo di risultato non utilizzabile", r); }
         }
         JsonNode ds = r.path("datasource");
         String attribution = ds.has("attribution") && !ds.get("attribution").asText().isBlank()
@@ -134,7 +183,7 @@ public final class GeoapifyResponseEvaluator {
 
     private static boolean streetOk(JsonNode r, GeocodingRequest req) {
         String s = text(r, "street");
-        return !s.isEmpty() && AddressNormalizer.sameName(s, req.street());
+        return !s.isEmpty() && AddressNormalizer.similarName(s, req.street());
     }
 
     private static boolean houseNumberOk(JsonNode r, GeocodingRequest req) {
@@ -157,7 +206,7 @@ public final class GeoapifyResponseEvaluator {
                 if (conf >= STREET_MEDIUM) return Reliability.MEDIUM;
                 return conf >= MIN_APPROXIMATE ? Reliability.LOW : null;
             }
-            default -> { return c.confidence() >= STREET_MEDIUM ? Reliability.LOW : null; }
+            default -> { return null; }   // the centre of a municipality is never a seat
         }
     }
 

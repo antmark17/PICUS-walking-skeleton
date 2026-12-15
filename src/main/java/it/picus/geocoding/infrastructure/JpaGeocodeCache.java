@@ -15,6 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class JpaGeocodeCache implements GeocodeCache {
 
+    /** Bump when the evaluation rules change in a way that can turn a past negative into a positive. */
+    static final int ALGORITHM_VERSION = 2;
+
     private final SpringDataGeocodeCacheRepository repository;
 
     public JpaGeocodeCache(SpringDataGeocodeCacheRepository repository) { this.repository = repository; }
@@ -22,7 +25,10 @@ public class JpaGeocodeCache implements GeocodeCache {
     @Override
     @Transactional(readOnly = true)
     public Optional<GeocodingResult> find(String key, Instant now) {
-        return repository.findByCacheKey(key).filter(e -> e.expiresAt.isAfter(now)).map(JpaGeocodeCache::toResult);
+        return repository.findByCacheKey(key).filter(e -> e.expiresAt.isAfter(now))
+                // positive answers stay valid forever; "no result" answers made by an older algorithm are asked again
+                .filter(e -> GeocodingStatus.FOUND.name().equals(e.status) || (e.algoVersion != null && e.algoVersion >= ALGORITHM_VERSION))
+                .map(JpaGeocodeCache::toResult);
     }
 
     @Override
@@ -48,6 +54,7 @@ public class JpaGeocodeCache implements GeocodeCache {
             e.message = cut(r.message(), 300);
             e.geocodedAt = r.geocodedAt() != null ? r.geocodedAt() : Instant.now(); // negative answers have no position date
             e.expiresAt = expiresAt;
+            e.algoVersion = ALGORITHM_VERSION;
             repository.saveAndFlush(e);
         } catch (DataIntegrityViolationException concurrentInsert) {
             // another request cached the same address first: nothing to do
