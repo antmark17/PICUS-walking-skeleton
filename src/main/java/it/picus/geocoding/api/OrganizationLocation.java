@@ -22,5 +22,10 @@ public record OrganizationLocation(
         Instant geocodedAt,
         Instant updatedAt) {
 
+    /** Marker stored in {@code anncsuStatus} when the provider could not answer (no key, quota, timeout): retry later. */
+    public static final String RETRY_PREFIX = "RETRY_";
+
+    public boolean needsRetry() { return anncsuStatus != null && anncsuStatus.startsWith(RETRY_PREFIX); }
+
     public boolean hasPosition() { return coordinates != null; }
 }

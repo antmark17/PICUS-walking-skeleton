@@ -12,6 +12,9 @@ public interface OrganizationRepository {
 
     Optional<Organization> findById(UUID organizationId);
 
+    /** Every organization, in no particular order (maintenance tools such as the official-list importer). */
+    java.util.List<Organization> findAll();
+
     record VersionedOrganization(Organization organization, long version) {}
 
     Optional<VersionedOrganization> findVersionedById(UUID organizationId);

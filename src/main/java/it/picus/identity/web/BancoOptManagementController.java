@@ -68,6 +68,7 @@ public class BancoOptManagementController {
 
         // Stato dell'indirizzo gia' verificato dal server; assente se l'indirizzo e' cambiato dopo l'ultima verifica.
         locations.current(id, snapshot.organization().city(), snapshot.organization().address())
+                .filter(l -> !l.needsRetry()) // provider unavailable at the time: nothing meaningful to say yet
                 .map(it.picus.geocoding.application.AddressVerification::fromStored)
                 .ifPresent(v -> model.addAttribute("addressStatus", v));
 

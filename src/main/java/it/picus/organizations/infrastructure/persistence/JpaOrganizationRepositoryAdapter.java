@@ -55,6 +55,11 @@ public class JpaOrganizationRepositoryAdapter
     }
 
     @Override
+    public java.util.List<Organization> findAll() {
+        return repository.findAll().stream().map(this::toDomain).toList();
+    }
+
+    @Override
     public Optional<Organization> findById(
             UUID organizationId) {
 

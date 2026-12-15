@@ -35,6 +35,9 @@ public class FallbackAddressLocator implements AddressLocator {
 
     @Override
     public LocatedAddress locate(AddressQuery query) {
+        if (query != null && isBlank(query.civic()) && !isBlank(query.street()) && !isBlank(query.municipality())) {
+            return locateStreetOnly(query);
+        }
         AddressResolution r = anncsu.resolve(query);
         switch (r.status()) {
             case RESOLVED -> { return fromAnncsu(r); }
@@ -44,6 +47,30 @@ public class FallbackAddressLocator implements AddressLocator {
             default -> { return none(LocationStatus.NOT_LOCATED, r, null, r.message()); }
         }
     }
+
+    /**
+     * No house number: ANNCSU cannot place a building, so only the provider is asked, for the street.
+     * The answer is never exact; a municipality-level answer stays labelled as such.
+     */
+    private LocatedAddress locateStreetOnly(AddressQuery q) {
+        var candidates = anncsu.searchMunicipalities(q.municipality(), 8).stream()
+                .filter(m -> AddressNormalizer.sameName(m.name(), q.municipality()))
+                .filter(m -> isBlank(q.province()) || q.province().trim().equalsIgnoreCase(m.provinceCode())
+                        || AddressNormalizer.sameName(m.provinceName(), q.province()))
+                .toList();
+        if (candidates.size() != 1) {
+            return none(LocationStatus.NOT_LOCATED, null, null, candidates.isEmpty()
+                    ? "Comune non riconosciuto." : "Comune omonimo: indicare la provincia.");
+        }
+        var m = candidates.get(0);
+        GeocodingResult g = fallback.geocode(new GeocodingRequest(m.name(), m.provinceCode(), m.provinceName(), q.street(), null));
+        if (!g.found()) return none(LocationStatus.NOT_LOCATED, null, g, g.message());
+        return new LocatedAddress(LocationStatus.LOCATED_APPROXIMATE, LocationSource.GEOAPIFY, g.coordinates(),
+                g.level() == GeocodeLevel.BUILDING ? GeocodeLevel.STREET : g.level(), g.reliability(), false,
+                g.confidence(), g.geocodedAt(), null, g, "Posizione approssimata: manca il numero civico.");
+    }
+
+    private static boolean isBlank(String s) { return s == null || s.isBlank(); }
 
     private LocatedAddress viaFallback(AddressQuery q, AddressResolution r) {
         var parsed = AddressNormalizer.parseCivic(q.civic());

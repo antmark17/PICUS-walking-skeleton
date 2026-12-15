@@ -3,6 +3,7 @@ package it.picus.geocoding.application;
 import it.picus.anncsu.api.AddressQuery;
 import it.picus.anncsu.application.AddressNormalizer;
 import it.picus.geocoding.api.AddressLocator;
+import it.picus.geocoding.api.GeocodingStatus;
 import it.picus.geocoding.api.LocatedAddress;
 import it.picus.geocoding.api.LocationSource;
 import it.picus.geocoding.api.LocationStatus;
@@ -68,16 +69,16 @@ public class OrganizationLocationService {
                 return existing.get();
             }
             String province = blank(provinceHint) ? existing.filter(l -> l.fingerprint().equals(fp)).map(OrganizationLocation::provinceCode).orElse(null) : provinceHint;
-            AddressParts.Parts parts = AddressParts.split(address);
+            AddressParts.Parts parts = AddressParts.splitForLocation(address);
             OrganizationLocation result;
-            if (blank(city) || blank(parts.street()) || blank(parts.civic())) {
+            if (blank(city) || blank(parts.street())) {
                 result = unlocated(organizationId, fp, province, "INCOMPLETE", now);
             } else {
                 LocatedAddress l = locator.locate(new AddressQuery(city, province, parts.street(), null, parts.civic()));
                 result = new OrganizationLocation(organizationId, fp, l.status(), l.source(), l.coordinates(), l.level(),
                         l.reliability(), l.exact(), l.confidence(),
                         l.anncsu() != null && l.anncsu().municipality() != null ? l.anncsu().municipality().provinceCode() : province,
-                        l.anncsu() == null ? null : l.anncsu().status().name(),
+                        retryMarker(l),
                         l.geocodedAt() != null ? l.geocodedAt() : (l.coordinates() != null ? now : null), now);
             }
             store.save(result);
@@ -90,6 +91,17 @@ public class OrganizationLocationService {
 
     public Optional<OrganizationLocation> find(UUID organizationId) {
         try { return store.find(organizationId); } catch (RuntimeException e) { return Optional.empty(); }
+    }
+
+    /** Provider outcomes that say nothing about the address (no key, quota, timeout...): the position must be retried later. */
+    private static final java.util.Set<GeocodingStatus> TRANSIENT = java.util.EnumSet.of(GeocodingStatus.API_KEY_MISSING,
+            GeocodingStatus.API_KEY_REJECTED, GeocodingStatus.QUOTA_EXHAUSTED, GeocodingStatus.TIMEOUT, GeocodingStatus.UNAVAILABLE);
+
+    private static String retryMarker(LocatedAddress l) {
+        if (l.status() == LocationStatus.NOT_LOCATED && l.fallback() != null && TRANSIENT.contains(l.fallback().status())) {
+            return OrganizationLocation.RETRY_PREFIX + l.fallback().status().name();
+        }
+        return l.anncsu() == null ? null : l.anncsu().status().name();
     }
 
     private static OrganizationLocation unlocated(UUID id, String fp, String province, String reason, Instant now) {

@@ -38,24 +38,36 @@ public class GeoapifyGeocodingFallback implements GeocodingFallback {
     private final Duration positiveTtl, negativeTtl, quotaCooldown, keyCooldown;
     private final GeoapifyResponseEvaluator evaluator = new GeoapifyResponseEvaluator();
 
-    private LocalDate budgetDay;
-    private int budgetUsed;
+    private final GeocodeBudget budget;
     private Instant blockedUntil = Instant.MIN;
     private GeocodingStatus blockedReason;
 
     @Autowired
-    public GeoapifyGeocodingFallback(GeoapifyTransport transport, GeocodeCache cache,
+    public GeoapifyGeocodingFallback(GeoapifyTransport transport, GeocodeCache cache, GeocodeBudget budget,
             @Value("${picus.geocoding.enabled:true}") boolean enabled,
             @Value("${picus.geocoding.geoapify.api-key:}") String apiKey,
             @Value("${picus.geocoding.geoapify.daily-budget:2500}") int dailyBudget,
             @Value("${picus.geocoding.cache.positive-days:365}") long positiveDays,
             @Value("${picus.geocoding.cache.negative-days:30}") long negativeDays) {
-        this(transport, cache, Clock.systemUTC(), enabled, apiKey, dailyBudget, Duration.ofDays(positiveDays),
+        this(transport, cache, budget, Clock.systemUTC(), enabled, apiKey, dailyBudget, Duration.ofDays(positiveDays),
                 Duration.ofDays(negativeDays), Duration.ofMinutes(15), Duration.ofMinutes(30));
+    }
+
+    /** Process-local budget: for tests and manual wiring only; the application uses the persistent one. */
+    public GeoapifyGeocodingFallback(GeoapifyTransport transport, GeocodeCache cache, boolean enabled, String apiKey,
+            int dailyBudget, long positiveDays, long negativeDays) {
+        this(transport, cache, new GeocodeBudget.InMemory(), enabled, apiKey, dailyBudget, positiveDays, negativeDays);
     }
 
     GeoapifyGeocodingFallback(GeoapifyTransport transport, GeocodeCache cache, Clock clock, boolean enabled, String apiKey,
             int dailyBudget, Duration positiveTtl, Duration negativeTtl, Duration quotaCooldown, Duration keyCooldown) {
+        this(transport, cache, new GeocodeBudget.InMemory(), clock, enabled, apiKey, dailyBudget, positiveTtl, negativeTtl,
+                quotaCooldown, keyCooldown);
+    }
+
+    GeoapifyGeocodingFallback(GeoapifyTransport transport, GeocodeCache cache, GeocodeBudget budget, Clock clock, boolean enabled,
+            String apiKey, int dailyBudget, Duration positiveTtl, Duration negativeTtl, Duration quotaCooldown, Duration keyCooldown) {
+        this.budget = budget;
         this.transport = transport;
         this.cache = cache;
         this.clock = clock;
@@ -135,12 +147,10 @@ public class GeoapifyGeocodingFallback implements GeocodingFallback {
                     : "Chiave API Geoapify rifiutata: fallback sospeso.");
         }
         LocalDate today = now.atZone(ZoneOffset.UTC).toLocalDate();
-        if (!today.equals(budgetDay)) { budgetDay = today; budgetUsed = 0; }
-        if (budgetUsed >= dailyBudget) {
+        if (!budget.tryConsume(today, dailyBudget)) {
             return GeocodingResult.failure(GeocodingStatus.QUOTA_EXHAUSTED,
                     "Limite giornaliero di richieste di geocodifica raggiunto.");
         }
-        budgetUsed++;
         return null;
     }
 

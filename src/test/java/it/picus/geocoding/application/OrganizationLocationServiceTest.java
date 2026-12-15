@@ -67,9 +67,15 @@ class OrganizationLocationServiceTest {
 
     @Test
     void incompleteAddressIsStoredAsNotLocatedWithoutAnyLookup() {
-        OrganizationLocation l = service.refresh(id, "Napoli", "Via Toledo", null);
+        OrganizationLocation l = service.refresh(id, "Napoli", "", null);
         assertThat(l.status()).isEqualTo(LocationStatus.NOT_LOCATED);
         assertThat(calls).hasValue(0);
+    }
+
+    @Test
+    void streetWithoutCivicIsStillLookedUp() {
+        service.refresh(id, "Napoli", "Via Toledo", null);
+        assertThat(calls).hasValue(1);
     }
 
     @Test

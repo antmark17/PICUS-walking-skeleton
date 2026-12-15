@@ -21,6 +21,26 @@ public final class AddressParts {
         return new Parts(a, "");
     }
 
+    private static final Pattern NUMBER_MARK = Pattern.compile("(?i),?\\s*N[\\uFFFD\\u00B0\\u00BA]\\s*(?=\\d)");
+    private static final Pattern TAIL = Pattern.compile(
+            "(?i)\\s*(?:[-\\u2013,(]\\s*)?(?:c/o|presso|ex\\b|fraz\\.?|frazione|loc\\.?|localit[a\\u00E0]'?)\\s.*$|\\s*\\(.*$");
+    private static final Pattern RANGE = Pattern.compile("^(.*?\\D)(\\d{1,5})\\s*/\\s*\\d{1,5}$");
+
+    /**
+     * Like {@link #split} but for geolocation only: drops "c/o ...", frazione/località tails, parenthetical notes and
+     * "N°" marks, and keeps the first number of a "23/27" range. The stored address text is never changed by this.
+     */
+    public static Parts splitForLocation(String address) {
+        if (address == null || address.isBlank()) return new Parts("", "");
+        String a = NUMBER_MARK.matcher(address.trim()).replaceAll(", ");
+        String cut = TAIL.matcher(a).replaceAll("").trim();
+        if (!cut.isEmpty()) a = cut;
+        a = a.replaceAll("[\\s,.-]+$", "");
+        Matcher r = RANGE.matcher(a);
+        if (r.matches()) a = r.group(1) + r.group(2);
+        return split(a);
+    }
+
     public static String street(String address) { return split(address).street(); }
 
     public static String civic(String address) { return split(address).civic(); }
