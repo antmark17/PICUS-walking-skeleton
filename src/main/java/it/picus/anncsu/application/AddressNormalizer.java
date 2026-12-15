@@ -75,6 +75,26 @@ public final class AddressNormalizer {
         return queryToken.equals(storedToken) || (queryToken.equals("S") && SAINTS.contains(storedToken));
     }
 
+    /**
+     * True when two names denote the same street/municipality: equal after normalisation, equal ignoring spaces,
+     * or equal word by word ignoring street types ("VIA") and articles/prepositions, with "S" = San/Santa/Sant.
+     */
+    public static boolean sameName(String a, String b) {
+        String na = normalize(a), nb = normalize(b);
+        if (na.isEmpty() || nb.isEmpty()) return false;
+        if (na.equals(nb) || compact(na).equals(compact(nb))) return true;
+        List<String> ta = significantTokens(na), tb = significantTokens(nb);
+        if (ta.isEmpty() || ta.size() != tb.size()) return false;
+        for (int i = 0; i < ta.size(); i++) {
+            if (!tokenEquals(ta.get(i), tb.get(i)) && !tokenEquals(tb.get(i), ta.get(i))) return false;
+        }
+        return true;
+    }
+
+    private static List<String> significantTokens(String normalized) {
+        return tokens(normalized).stream().filter(t -> !isStopword(t) && !isStreetType(t)).toList();
+    }
+
     /** Exponent as stored in ANNCSU: letters and digits only, upper case. */
     public static String normalizeExponent(String raw) {
         if (raw == null) return "";
