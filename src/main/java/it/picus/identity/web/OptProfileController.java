@@ -1,5 +1,6 @@
 package it.picus.identity.web;
 
+import it.picus.geocoding.application.OrganizationLocationService;
 import it.picus.organizations.application.OrganizationManagementService;
 import it.picus.organizations.domain.Organization;
 
@@ -18,11 +19,15 @@ public class OptProfileController {
 
     private final OrganizationManagementService organizations;
 
+    private final OrganizationLocationService locations;
+
     public OptProfileController(
-            OrganizationManagementService organizations
+            OrganizationManagementService organizations,
+            OrganizationLocationService locations
     ) {
 
         this.organizations = organizations;
+        this.locations = locations;
     }
 
     @GetMapping
@@ -57,7 +62,7 @@ public class OptProfileController {
 
         try {
 
-            organizations.completeOwnProfile(
+            Organization completed = organizations.completeOwnProfile(
                     new OrganizationManagementService.ProfileData(
                             address,
                             taxCode,
@@ -67,6 +72,9 @@ public class OptProfileController {
                             activityType
                     )
             );
+
+            // L'OPT completa solo campi vuoti: se l'indirizzo e' cambiato la posizione viene ricalcolata.
+            locations.refresh(completed.id(), completed.city(), completed.address(), null);
 
             flash.addFlashAttribute(
                     "workflowSuccess",

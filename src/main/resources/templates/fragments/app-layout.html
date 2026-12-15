@@ -47,6 +47,8 @@
   <script defer th:if="${activePage == 'communications'}" th:src="@{/js/picus-communications.js}"></script>
   <link rel="stylesheet" th:if="${(area == 'BANCO' and activePage == 'organizations') or (area == 'OPT' and activePage == 'profile')}" th:href="@{/css/picus-registry-v361.css}">
   <script defer th:if="${(area == 'BANCO' and activePage == 'organizations') or (area == 'OPT' and activePage == 'profile')}" th:src="@{/js/picus-registry-v361.js}"></script>
+  <link rel="stylesheet" th:if="${area == 'BANCO' and activePage == 'organizations'}" th:href="@{/css/picus-address-v365.css}">
+  <script defer th:if="${area == 'BANCO' and activePage == 'organizations'}" th:src="@{/js/picus-address-v365.js}"></script>
   <link rel="stylesheet" th:if="${activePage == 'catalog' or activePage == 'providers' or (area == 'OPT' and (activePage == 'measures' or activePage == 'statistics')) or (area == 'OPERATORE' and activePage == 'profile')}" th:href="@{/css/picus-catalog-offers.css}">
   <script defer th:if="${activePage == 'catalog' or activePage == 'providers' or (area == 'OPT' and (activePage == 'measures' or activePage == 'statistics')) or (area == 'OPERATORE' and activePage == 'profile')}" th:src="@{/js/picus-catalog-offers.js}"></script>
   <link rel="stylesheet" th:if="${activePage == 'reports' or activePage == 'statistics'}" th:href="@{/css/picus-reporting-v364.css}">

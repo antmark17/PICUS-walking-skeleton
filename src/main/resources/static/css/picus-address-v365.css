@@ -1,0 +1,52 @@
+/* V36.5.2: indirizzo con suggerimenti. Stessi token, componenti e densità delle anagrafiche V36.1. */
+.picus-app .addr-wrap {container-type:inline-size;display:grid;gap:8px;min-width:0;}
+.picus-app .main .v361-registry .addr-fields {grid-template-columns:minmax(0,1fr);}
+.picus-app .addr-field {position:relative;min-width:0;}
+.picus-app .addr-field > label {display:grid;gap:8px;min-width:0;}
+@container (min-width:520px) {
+  .picus-app .main .v361-registry .addr-fields {grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(88px,.45fr);}
+  .picus-app .addr-civic .addr-list {inset-inline:auto 0;min-width:168px;}
+}
+
+/* Elenco dei suggerimenti */
+.picus-app .addr-list {position:absolute;z-index:30;inset-inline:0;top:calc(100% + 4px);display:grid;gap:2px;max-height:min(264px,42dvh);margin:0;padding:4px;overflow:hidden auto;overscroll-behavior:contain;
+  list-style:none;background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:6px;box-shadow:0 8px 24px rgb(15 23 42 / .12);}
+.picus-app .addr-list[hidden] {display:none;}
+.picus-app .addr-option {display:grid;gap:1px;align-content:center;min-height:40px;padding:6px 10px;border-radius:4px;cursor:pointer;overflow-wrap:anywhere;}
+.picus-app .addr-option:hover,.picus-app .addr-option[aria-selected=true] {background:var(--brand-green-soft);}
+.picus-app .addr-option[aria-selected=true] {box-shadow:inset 2px 0 0 var(--brand-green-ink);}
+.picus-app .addr-option-main {font:500 14px/20px var(--font);color:var(--foreground);}
+.picus-app .addr-option-sub {font:400 12px/16px var(--font);color:var(--muted-foreground);}
+.picus-app .addr-empty {padding:10px;font:400 13px/20px var(--font);color:var(--muted-foreground);}
+
+/* Il civico è l'ultima colonna e stretta: l'elenco si ancora a destra e può essere più largo del campo. */
+
+/* Stato della verifica: discreto, sotto i campi; riconoscimento e precisione della posizione sono messaggi distinti. */
+.picus-app .addr-status:empty {display:none;}
+.picus-app .addr-status {display:grid;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--muted);color:var(--foreground);font:400 13px/20px var(--font);}
+.picus-app .addr-status[data-state=recognized] {background:var(--brand-green-soft);border-color:color-mix(in oklch,var(--brand-green-ink) 28%,transparent);}
+.picus-app .addr-status[data-state=approximate],.picus-app .addr-status[data-state=ambiguous] {background:var(--brand-orange-soft);border-color:color-mix(in oklch,var(--brand-orange) 45%,transparent);}
+.picus-app .addr-status-body {display:flex;gap:8px;align-items:flex-start;min-width:0;}
+.picus-app .addr-status-text {display:grid;min-width:0;}
+.picus-app .addr-status-text strong {font-weight:600;}
+.picus-app .addr-status-text span {color:var(--muted-foreground);overflow-wrap:anywhere;}
+.picus-app .addr-status[data-state=recognized] .addr-status-text span {color:var(--brand-green-ink);}
+.picus-app .addr-status[data-state=approximate] .addr-status-text span,.picus-app .addr-status[data-state=ambiguous] .addr-status-text span {color:var(--brand-orange-ink);}
+.picus-app .addr-status-icon {display:inline-grid;place-items:center;flex:none;width:20px;height:20px;color:var(--muted-foreground);}
+.picus-app .addr-status-icon[data-tone=ok] {color:var(--brand-green-ink);}
+.picus-app .addr-status-icon[data-tone=warn] {color:var(--brand-orange-ink);}
+.picus-app .addr-status-icon svg {width:18px;height:18px;}
+.picus-app .addr-status[data-state=verifying] .addr-status-icon svg {animation:addr-spin .9s linear infinite;}
+@keyframes addr-spin {to {transform:rotate(360deg);}}
+@media (prefers-reduced-motion:reduce) {.picus-app .addr-status[data-state=verifying] .addr-status-icon svg {animation:none;}}
+
+.picus-app .addr-suggest {display:flex;flex-wrap:wrap;gap:6px;}
+.picus-app .addr-chip {display:inline-flex;align-items:center;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--foreground);font:500 13px/18px var(--font);text-align:left;}
+.picus-app .addr-chip:hover {background:var(--brand-green-soft);}
+.picus-app .addr-chip:focus-visible {outline:2px solid var(--brand-green-ink);outline-offset:2px;}
+
+@media (max-width:767px) {
+  .picus-app .addr-option {min-height:44px;}
+  .picus-app .addr-chip {min-height:44px;}
+  .picus-app .addr-list {max-height:min(240px,38dvh);}
+}

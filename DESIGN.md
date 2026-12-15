@@ -1,0 +1,47 @@
+# PICUS — Design system (stato effettivo V36.4d, rilevato da CSS e schermate renderizzate)
+
+Documento descrittivo: registra ciò che il frontend **già fa**. Non introduce uno stile nuovo e prevale su qualsiasi
+preferenza estetica di skill o librerie (Hallmark, shadcn, ecc.), usate solo come riferimento per audit e comportamento.
+Stack: Thymeleaf, HTML, CSS e JavaScript vanilla. Nessun framework UI.
+
+## Principi
+- Tema **chiaro**, interfaccia di lavoro quotidiano: densa, sobria, senza decorazioni, gradienti o card superflue.
+- **Verde istituzionale** per azioni principali, tab/stati positivi e testo di sezione; **arancione** per attenzione,
+  selezione e tab attiva; **rosso** solo per errori e azioni distruttive.
+- Un'informazione = un solo posto. Testi brevi, in italiano, verbi all'infinito/imperativo nelle azioni.
+
+## Token (in `picus.css`, `picus-brand.css`, `picus-refinement.css`)
+| Token | Valore | Uso |
+|---|---|---|
+| `--picus-green` / `--picus-green-dark` | `#395E14` / `#2d4b10` | Marchio |
+| `--primary`, `--ring` | `#047857` | Pulsante primario, focus |
+| `--brand-green-ink` / `--brand-green-soft` | `#065F46` / `#ECFDF5` | Titoli di gruppo, chip selezionati, righe evidenziate |
+| `--brand-orange` / `-ink` / `-soft` | `#F68B1F` / `#9A3412` / `#FFF1E2` | Tab attiva (bordo 2 px), attenzione |
+| `--g349-attention-bg/ink` | `#ffedd5` / `#9a3412` | Stato "attenzione" (`data-tone=warn`) |
+| `--destructive` | `#B91C1C` | Errori, revoche |
+| `--foreground`, `--muted-foreground`, `--muted`, `--border`, `--card` | `#0F172A`, `#475569`, `#F1F5F9`, `#DDE3EA`, `#fff` | Testo, secondario, sfondi neutri, bordi |
+| `--radius` | `0.25rem` | Campi e pulsanti (le schede usano 6–16 px) |
+| `--font` | Plus Jakarta Sans / Inter (self-hosted in `static/css/picus-inter`), poi system-ui | Tutta l'app, corpo 13–14 px |
+
+Esiste anche la variante `.dark`, mantenuta per ogni nuovo componente tramite i soli token.
+
+## Layout
+- Sidebar a sinistra (256 px, collassabile), topbar 56 px con area (`BANCO`/`OPT`/`OPERATORE`) e account; contenuto in
+  `.main > .content`. Pagine di registro: `.v361-registry` con `.page-heading`, tab `.v361-tabs` e pannelli `.dashboard-panel`.
+- Breakpoint usati: 1100 (dettaglio a colonna singola), 1000 (tabelle → schede), 767 (campi a colonna singola, target ≥ 44 px).
+
+## Componenti ricorrenti
+- **Pulsanti**: `.primary-button` (verde), `.secondary-button` (contorno), `.g3-destructive-button` (rosso).
+- **Form**: `.g3-form` + `.g3-fields` (2 colonne, 1 sotto 768 px) con `label` che avvolge il campo; gruppi `fieldset.v361-group`
+  con `legend` verde 14/600; suggerimenti `.v361-hint` 12 px; campo invalido: bordo `--destructive` (`:user-invalid`).
+- **Campi**: altezza ~36 px (44 px su mobile), bordo `--input`/`--border`, raggio `--radius`, focus con anello verde 2 px.
+- **Stati**: `.dashboard-status[data-tone=ok|warn|off|neutral]` (pillola 12 px) — verde, arancione, rosso, grigio.
+- **Dialog**: `dialog.g3-modal` (header con chiusura, `.g3-dialog-body` scorrevole, footer fisso), larghezza `min(384|720px, 100% − 32px)`;
+  sfondo sfocato leggero; apertura via `data-open-dialog`, chiusura via `data-close-dialog`.
+- **Movimento**: breve e funzionale (`picus-motion.css`); sempre disattivabile con `prefers-reduced-motion`.
+- **Accessibilità**: `:focus-visible` verde 2 px, skip-link, `.sr-only`, live region per i feedback.
+
+## Aggiunte V36.5.2 (stesso linguaggio, nessun nuovo colore)
+Autocompletamento indirizzo (`picus-address-v365.css/js`): campo combobox con elenco `listbox` (sfondo `--popover`, bordo `--border`,
+opzione attiva `--brand-green-soft`), riga di stato discreta sotto il gruppo "Sede": verde = riconosciuto, arancione = posizione
+approssimativa / da confermare, grigio = non verificato. Mai rosso: l'indirizzo non verificato non impedisce il salvataggio.

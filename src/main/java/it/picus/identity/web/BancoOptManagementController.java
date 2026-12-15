@@ -3,6 +3,8 @@ package it.picus.identity.web;
 import it.picus.identity.application.OptAccountManagementService;
 import it.picus.identity.application.OptRegistrationService;
 import it.picus.organizations.application.OrganizationManagementService;
+import it.picus.geocoding.application.AddressParts;
+import it.picus.geocoding.application.OrganizationLocationService;
 import it.picus.organizations.domain.Organization;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -26,16 +28,19 @@ public class BancoOptManagementController {
     private final OrganizationManagementService organizations;
     private final OptAccountManagementService accounts;
     private final OptRegistrationService registration;
+    private final OrganizationLocationService locations;
 
     public BancoOptManagementController(
             OrganizationManagementService organizations,
             OptAccountManagementService accounts,
-            OptRegistrationService registration
+            OptRegistrationService registration,
+            OrganizationLocationService locations
     ) {
 
         this.organizations = organizations;
         this.accounts = accounts;
         this.registration = registration;
+        this.locations = locations;
     }
 
     @GetMapping
@@ -61,6 +66,11 @@ public class BancoOptManagementController {
         model.addAttribute("organization", snapshot.organization());
         model.addAttribute("organizationVersion", snapshot.version());
 
+        // Stato dell'indirizzo gia' verificato dal server; assente se l'indirizzo e' cambiato dopo l'ultima verifica.
+        locations.current(id, snapshot.organization().city(), snapshot.organization().address())
+                .map(it.picus.geocoding.application.AddressVerification::fromStored)
+                .ifPresent(v -> model.addAttribute("addressStatus", v));
+
         model.addAttribute(
                 "account",
                 accounts.findAccount(id).orElse(null)
@@ -75,6 +85,9 @@ public class BancoOptManagementController {
     public String create(
             @RequestParam String name,
             @RequestParam(required = false) String address,
+            @RequestParam(required = false) String street,
+            @RequestParam(required = false) String civic,
+            @RequestParam(required = false) String cityProvince,
             @RequestParam(required = false) String taxCode,
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String facilityCode,
@@ -91,7 +104,7 @@ public class BancoOptManagementController {
                     registration.register(
                             name,
                             profile(
-                                    address,
+                                    resolveAddress(address, street, civic),
                                     taxCode,
                                     city,
                                     facilityCode,
@@ -101,6 +114,9 @@ public class BancoOptManagementController {
                             username,
                             password
                     );
+
+            // Dopo il commit e fuori da ogni transazione: la geocodifica non blocca ne' invalida la registrazione.
+            locations.refresh(organization.id(), organization.city(), organization.address(), cityProvince);
 
             flash.addFlashAttribute(
                     "workflowSuccess",
@@ -127,6 +143,9 @@ public class BancoOptManagementController {
             @RequestParam long version,
             @RequestParam String name,
             @RequestParam(required = false) String address,
+            @RequestParam(required = false) String street,
+            @RequestParam(required = false) String civic,
+            @RequestParam(required = false) String cityProvince,
             @RequestParam(required = false) String taxCode,
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String facilityCode,
@@ -135,21 +154,23 @@ public class BancoOptManagementController {
             RedirectAttributes flash
     ) {
 
-        return action(id, flash, () ->
-                organizations.update(
-                        id,
-                        version,
-                        name,
-                        profile(
-                                address,
-                                taxCode,
-                                city,
-                                facilityCode,
-                                assistedCount,
-                                activityType
-                        )
-                )
-        );
+        return action(id, flash, () -> {
+            Organization updated = organizations.update(
+                    id,
+                    version,
+                    name,
+                    profile(
+                            resolveAddress(address, street, civic),
+                            taxCode,
+                            city,
+                            facilityCode,
+                            assistedCount,
+                            activityType
+                    )
+            );
+            // Invariata -> posizione conservata; modificata -> ricalcolata. Mai bloccante.
+            locations.refresh(updated.id(), updated.city(), updated.address(), cityProvince);
+        });
     }
 
     @PostMapping("/{id}/account/create")
@@ -234,6 +255,12 @@ public class BancoOptManagementController {
         }
 
         return "redirect:" + BASE + "/" + id;
+    }
+
+    /** Il modulo invia strada e civico separati; i client senza JavaScript possono ancora inviare "address". */
+    private static String resolveAddress(String address, String street, String civic) {
+        if (street != null || civic != null) return AddressParts.compose(street, civic);
+        return address;
     }
 
     private OrganizationManagementService.ProfileData profile(

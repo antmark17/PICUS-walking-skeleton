@@ -30,11 +30,25 @@
       <label>Codice struttura<input name="facilityCode" maxlength="255" spellcheck="false" th:value="${org == null ? '' : org.facilityCode()}"></label>
     </div>
   </fieldset>
-  <fieldset class="v361-group">
+  <fieldset class="v361-group addr-group" data-address-group
+            th:with="street=${org == null ? '' : T(it.picus.geocoding.application.AddressParts).street(org.address())}, civic=${org == null ? '' : T(it.picus.geocoding.application.AddressParts).civic(org.address())}">
     <legend>Sede</legend>
-    <div class="g3-fields">
-      <label>Indirizzo<input name="address" maxlength="255" th:value="${org == null ? '' : org.address()}"></label>
-      <label>Città<input name="city" maxlength="255" th:value="${org == null ? '' : org.city()}"></label>
+    <div class="addr-wrap">
+      <div class="g3-fields addr-fields">
+        <div class="addr-field"><label>Comune<input name="city" data-addr="city" maxlength="255" th:value="${org == null ? '' : org.city()}"></label><ul class="addr-list" role="listbox" aria-label="Comuni suggeriti" hidden></ul></div>
+        <div class="addr-field"><label>Strada<input name="street" data-addr="street" maxlength="200" th:value="${street}"></label><ul class="addr-list" role="listbox" aria-label="Strade suggerite" hidden></ul></div>
+        <div class="addr-field addr-civic"><label>Civico<input name="civic" data-addr="civic" maxlength="20" th:value="${civic}"></label><ul class="addr-list" role="listbox" aria-label="Numeri civici suggeriti" hidden></ul></div>
+      </div>
+      <input type="hidden" name="cityProvince" data-addr="province" value="">
+      <div class="addr-status" role="status" data-address-status th:attr="data-state=${addressStatus == null ? null : addressStatus.state()}">
+        <th:block th:if="${addressStatus != null}">
+          <div class="addr-status-body">
+            <span class="addr-status-icon" th:attr="data-tone=${addressStatus.state() == 'recognized' ? 'ok' : (addressStatus.state() == 'unverified' ? 'off' : 'warn')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path th:if="${addressStatus.state() == 'recognized'}" d="M5 12.5l4.5 4.5L19 7.5"/><th:block th:if="${addressStatus.state() == 'approximate' or addressStatus.state() == 'ambiguous'}"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.2M12 17.2v.01"/></th:block><th:block th:if="${addressStatus.state() == 'unverified'}"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5M12 16v.01"/></th:block></svg></span>
+            <span class="addr-status-text"><strong th:text="${addressStatus.state() == 'recognized' ? 'Indirizzo riconosciuto' : (addressStatus.state() == 'approximate' ? 'Posizione approssimativa' : (addressStatus.state() == 'ambiguous' ? 'Indirizzo da confermare' : 'Indirizzo non verificato'))}"></strong><span th:text="${addressStatus.message()}"></span></span>
+          </div>
+        </th:block>
+      </div>
+      <p class="sr-only" aria-live="polite" data-address-live></p>
     </div>
   </fieldset>
   <fieldset class="v361-group">

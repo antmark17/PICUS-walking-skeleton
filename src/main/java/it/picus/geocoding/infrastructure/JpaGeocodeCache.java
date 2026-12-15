@@ -46,7 +46,7 @@ public class JpaGeocodeCache implements GeocodeCache {
             e.attribution = cut(r.attribution(), 600);
             e.provinceVerified = r.provinceVerified();
             e.message = cut(r.message(), 300);
-            e.geocodedAt = r.geocodedAt();
+            e.geocodedAt = r.geocodedAt() != null ? r.geocodedAt() : Instant.now(); // negative answers have no position date
             e.expiresAt = expiresAt;
             repository.saveAndFlush(e);
         } catch (DataIntegrityViolationException concurrentInsert) {
