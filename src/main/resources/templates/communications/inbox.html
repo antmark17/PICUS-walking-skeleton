@@ -1,11 +1,10 @@
 <!doctype html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Comunicazioni ricevute', ${area}, 'communications')}">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Comunicazioni ricevute', ${area}, 'communications')}">
 <head><title>Comunicazioni ricevute</title></head>
-<body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
-<div class="page-heading"><h1>Comunicazioni ricevute</h1><p>Avvisi e documenti del Banco. Le proposte di erogazione rimangono in una sezione distinta.</p></div>
-<section class="dashboard-panel"><h2>Casella di ricezione</h2><p th:if="${#lists.isEmpty(rows)}">Nessuna comunicazione ricevuta.</p>
-<div class="table-wrap"><table class="requests-table"><thead><tr><th>Oggetto</th><th>Mittente</th><th>Data</th><th>Azioni</th></tr></thead><tbody>
-<tr th:each="row : ${rows}"><td th:text="${row.subject()}"></td><td th:text="${row.sender()}"></td><td th:text="${picusUi.dateTime(row.sentAt())}"></td>
-<td><a th:href="@{${base + '/' + row.id()}}">Leggi</a></td></tr></tbody></table></div></section>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content comm-page">
+<header class="page-heading"><h1>Comunicazioni</h1><p>Avvisi e documenti ricevuti dal Banco Alimentare.</p></header><th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+<section class="comm-panel" data-comm-list aria-labelledby="inbox-title"><div class="comm-section-heading"><h2 id="inbox-title"><svg th:replace="~{communications/ui :: icon('mail')}"></svg>Posta ricevuta</h2><p class="comm-muted" aria-live="polite" data-result-count th:text="|${rows.size()} comunicazioni|"></p></div>
+<div th:replace="~{communications/ui :: filters}"></div><div th:replace="~{communications/ui :: messages(${rows}, ${base}, false)}"></div>
+<div class="comm-empty" th:if="${rows.isEmpty()}"><svg th:replace="~{communications/ui :: icon('mail')}"></svg><h3>La casella è vuota</h3><p>Qui troverai le comunicazioni e i documenti inviati dal Banco.</p></div><div th:replace="~{communications/ui :: noResults}"></div>
+</section><p class="comm-footnote">Le proposte di erogazione sono disponibili nella sezione Proposte ricevute.</p>
 </div></main></body></html>

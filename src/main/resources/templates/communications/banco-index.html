@@ -1,24 +1,27 @@
 <!doctype html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Comunicazioni', 'BANCO', 'communications')}">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Comunicazioni', 'BANCO', 'communications')}">
 <head><title>Comunicazioni</title></head>
-<body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
-<div class="page-heading"><h1>Comunicazioni</h1><p>Avvisi, documenti e promemoria trimestrali manuali.</p></div>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content comm-page" th:with="composing=${param.compose != null}">
 <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
-<p><a class="secondary-button" th:href="@{/banco/communications/groups}">Gestisci gruppi destinatari</a></p>
-<section class="dashboard-panel"><h2>Nuova comunicazione</h2>
-<p>Scegli la categoria e, facoltativamente, un gruppo. L'anteprima mostra gli account effettivamente autorizzati.</p>
-<form class="g3-form" method="post" th:action="@{/banco/communications/preview}">
-<div class="g3-fields">
-<label>Categoria<select name="role" required><option value="OPT">OPT</option><option value="OPERATORE">Operatori</option></select></label>
-<label>Gruppo<select name="groupId"><option value="">Intera categoria</option>
-<option th:each="g : ${groups}" th:value="${g.id()}" th:text="|${g.name()} · ${g.role()}|"></option></select></label>
-</div><button class="primary-button" type="submit">Anteprima destinatari</button>
-</form></section>
-<section class="dashboard-panel"><h2>Comunicazioni inviate</h2>
-<p th:if="${#lists.isEmpty(rows)}">Nessuna comunicazione inviata.</p>
-<div class="table-wrap"><table class="requests-table"><thead><tr><th>Oggetto</th><th>Mittente</th><th>Data</th><th>Azioni</th></tr></thead><tbody>
-<tr th:each="row : ${rows}"><td th:text="${row.subject()}"></td><td th:text="${row.sender()}"></td>
-<td th:text="${picusUi.dateTime(row.sentAt())}"></td><td><a th:href="@{/banco/communications/{id}(id=${row.id()})}">Consulta</a></td></tr>
-</tbody></table></div></section>
+<th:block th:unless="${composing}">
+ <header class="page-heading comm-heading"><div><h1>Comunicazioni</h1><p>Consulta gli invii del Banco e prepara un nuovo messaggio.</p></div><a class="primary-button" th:href="@{/banco/communications(compose=1)}"><svg th:replace="~{communications/ui :: icon('plus')}"></svg>Nuova comunicazione</a></header>
+ <nav class="comm-nav" aria-label="Comunicazioni"><a aria-current="page" th:href="@{/banco/communications}">Storico invii <span th:text="${rows.size()}"></span></a><a th:href="@{/banco/communications/groups}">Gruppi destinatari</a></nav>
+ <p class="comm-notice" data-draft-notice hidden role="status">Hai un testo conservato in questa scheda. <a th:href="@{/banco/communications(compose=1)}">Riprendi la composizione</a> e verifica nuovamente i destinatari.</p>
+ <section class="comm-panel" data-comm-list aria-labelledby="sent-title"><div class="comm-section-heading"><h2 id="sent-title">Comunicazioni inviate</h2><p class="comm-muted" data-result-count aria-live="polite" th:text="|${rows.size()} comunicazioni|"></p></div>
+ <div th:replace="~{communications/ui :: filters}"></div><div th:replace="~{communications/ui :: messages(${rows}, '/banco/communications', true)}"></div>
+ <div class="comm-empty" th:if="${rows.isEmpty()}"><svg th:replace="~{communications/ui :: icon('send')}"></svg><h3>Nessuna comunicazione inviata</h3><p>Prepara il primo messaggio per le OPT o gli operatori.</p><a th:href="@{/banco/communications(compose=1)}">Crea una comunicazione</a></div><div th:replace="~{communications/ui :: noResults}"></div></section>
+ <noscript><p>Per un nuovo invio, apri Nuova comunicazione e scegli «Anteprima destinatari».</p></noscript>
+</th:block>
+<th:block th:if="${composing}">
+ <a class="comm-back" th:href="@{/banco/communications}"><svg th:replace="~{communications/ui :: icon('back')}"></svg>Torna allo storico</a>
+ <header class="page-heading"><h1>Nuova comunicazione</h1><p>Scegli a chi scrivere. Nel passaggio successivo puoi comporre e verificare il messaggio.</p></header>
+ <ol class="comm-steps" aria-label="Fasi della composizione"><li aria-current="step">Destinatari</li><li>Messaggio</li><li>Anteprima e invio</li></ol>
+ <p class="comm-notice" data-draft-notice hidden role="status">Il testo è conservato in questa scheda. Scegli nuovamente i destinatari per riprenderlo; gli allegati vanno riselezionati.</p>
+ <section class="comm-panel comm-selection"><h2>Seleziona i destinatari</h2><p class="comm-muted">Invia all’intera categoria oppure a un gruppo. L’anteprima include soltanto gli account autorizzati.</p>
+ <form class="g3-form" method="post" data-recipient-selection th:action="@{/banco/communications/preview}">
+ <label>Categoria<select data-native-select name="role" required><option value="OPT">OPT</option><option value="OPERATORE">Operatori</option></select></label>
+ <label>Gruppo destinatari<select data-native-select name="groupId"><option value="">Intera categoria</option><option th:each="g : ${groups}" th:value="${g.id()}" th:attr="data-role=${g.role()}" th:text="|${g.name()} · ${g.role()}|"></option></select></label>
+ <p class="comm-muted">Per scegliere singoli account, crea un gruppo nella <a th:href="@{/banco/communications/groups}">gestione gruppi</a>.</p>
+ <footer class="comm-actions"><a class="secondary-button" th:href="@{/banco/communications}">Annulla</a><button class="primary-button" type="submit">Anteprima destinatari<svg th:replace="~{communications/ui :: icon('next')}"></svg></button></footer></form></section>
+</th:block>
 </div></main></body></html>

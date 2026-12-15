@@ -192,6 +192,22 @@ class CommunicationMvcIntegrationTest {
                 .andExpect(redirectedUrl(BASE)).andExpect(flash().attributeExists("workflowError"));
         assertEquals("Una volta", detail(BASE, id, banco).summary().subject());
     }
+    @Test void expiredPreviewDoesNotPublishAndRequiresNewSelection() throws Exception {
+        Preview p = preview(ActorRole.OPT, createGroup(ActorRole.OPT, a));
+        int before = ((List<?>) mvc.perform(get(BASE).session(banco)).andReturn()
+                .getModelAndView().getModel().get("rows")).size();
+        banco.setAttribute(BancoCommunicationController.class.getName() + ".preview",
+                new Preview(p.token(), p.selection(), p.targetLabel(), p.recipients(),
+                        p.excludedMembers(), p.createdAt().minusSeconds(31 * 60)));
+        mvc.perform(multipart(BASE + "/send").session(banco).with(csrf())
+                .param("token", p.token().toString()).param("subject", "Anteprima scaduta")
+                .param("body", "Testo sintetico da recuperare nel browser"))
+                .andExpect(redirectedUrl(BASE)).andExpect(flash().attributeExists("workflowError"));
+        assertNull(banco.getAttribute(BancoCommunicationController.class.getName() + ".preview"));
+        var after = (List<?>) mvc.perform(get(BASE).session(banco)).andReturn()
+                .getModelAndView().getModel().get("rows");
+        assertEquals(before, after.size());
+    }
     @Test void groupVersionAndCategoryAreValidated() throws Exception {
         UUID group = createGroup(ActorRole.OPT, a);
         long version = loadGroup(group).version();

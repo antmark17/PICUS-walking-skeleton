@@ -1,23 +1,16 @@
 <!doctype html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Gestione gruppo', 'BANCO', 'communications')}">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Gestione gruppo', 'BANCO', 'communications')}">
 <head><title>Gestione gruppo</title></head>
-<body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-v6-page">
-<div class="page-heading"><h1 th:text="${group == null ? 'Crea gruppo' : 'Modifica gruppo'}"></h1><p th:text="|Categoria: ${role}|"></p></div>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content comm-page">
+<a class="comm-back" th:href="@{/banco/communications/groups}"><svg th:replace="~{communications/ui :: icon('back')}"></svg>Torna ai gruppi</a><header class="page-heading"><h1 th:text="${group == null ? 'Crea gruppo' : group.name()}"></h1><p th:text="${role.name() == 'OPT' ? 'Gruppo di organizzazioni partner territoriali' : 'Gruppo di operatori del Banco'}"></p></header>
 <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
-<p><a th:href="@{/banco/communications/groups}">Torna ai gruppi</a></p>
-<section class="dashboard-panel"><form class="g3-form" method="post" th:action="@{${formAction}}">
-<input type="hidden" name="role" th:value="${role}">
-<input th:if="${group != null}" type="hidden" name="version" th:value="${group.version()}">
-<label>Nome del gruppo<input name="name" required maxlength="120" th:value="${group == null ? '' : group.name()}"></label>
-<fieldset><legend>Membri autorizzati</legend>
-<p th:if="${#lists.isEmpty(candidates)}">Nessun account disponibile in questa categoria.</p>
-<div th:each="r : ${candidates}"><label class="g3-check"><input type="checkbox" name="members" th:value="${r.id()}" th:checked="${selected.contains(r.id())}">
-<span th:text="|${r.displayName()} (${r.username()})|"></span></label></div>
-</fieldset>
-<fieldset th:unless="${#lists.isEmpty(unavailable)}"><legend>Membri non disponibili</legend>
-<p>Questi membri precedentemente selezionati non riceveranno nuovi invii finché non autorizzati. Deselezionali per rimuoverli.</p>
-<div th:each="id : ${unavailable}"><label class="g3-check"><input type="checkbox" name="members" th:value="${id}" checked>
-<span th:text="${id}"></span></label></div></fieldset>
-<button class="primary-button" type="submit">Salva gruppo</button></form></section>
-</div></main></body></html>
+<section class="comm-panel comm-group-editor"><form class="g3-form" method="post" data-group-form th:action="@{${formAction}}">
+<input type="hidden" name="role" th:value="${role}"><input th:if="${group != null}" type="hidden" name="version" th:value="${group.version()}">
+<h2 th:text="${group == null ? 'Definisci il gruppo' : 'Dati e membri del gruppo'}"></h2><label>Nome del gruppo<input name="name" required maxlength="120" th:value="${group == null ? '' : group.name()}" placeholder="Assegna un nome riconoscibile"></label>
+<fieldset class="comm-member-fieldset"><legend>Membri autorizzati</legend><p class="comm-muted">Seleziona gli account da includere. All’invio sarà verificata nuovamente la loro autorizzazione.</p>
+<div class="comm-toolbar" data-member-controls hidden><label class="comm-search"><span class="sr-only">Cerca nome o username</span><svg th:replace="~{communications/ui :: icon('search')}"></svg><input type="search" data-member-search placeholder="Cerca nome o username"></label><span data-member-count class="comm-muted" aria-live="polite"></span><button type="button" class="secondary-button" data-select-visible>Seleziona visibili</button><button type="button" class="secondary-button" data-clear-members>Deseleziona tutti</button></div>
+<p th:if="${candidates.isEmpty()}" class="comm-empty">Nessun account disponibile in questa categoria.</p>
+<p class="comm-error" data-members-error role="alert" hidden>Seleziona almeno un membro prima di salvare il gruppo.</p><div class="comm-member-list"><label class="comm-member" th:each="r : ${candidates}" th:attr="data-member-search=|${r.displayName()} ${r.username()}|"><input type="checkbox" name="members" th:value="${r.id()}" th:checked="${selected.contains(r.id())}"><span><strong th:text="${r.displayName()}"></strong><span class="comm-muted" th:text="${r.username()}"></span></span></label></div><p class="comm-empty" data-members-empty hidden>Nessun account corrisponde alla ricerca.</p></fieldset>
+<fieldset class="comm-member-fieldset" th:unless="${unavailable.isEmpty()}"><legend>Membri non disponibili</legend><p class="comm-notice">Questi membri precedentemente selezionati non riceveranno nuovi invii finché non autorizzati. Deselezionali per rimuoverli.</p><label class="comm-member" th:each="id : ${unavailable}"><input type="checkbox" name="members" th:value="${id}" checked><span th:text="${id}"></span></label></fieldset>
+<footer class="comm-actions"><a class="secondary-button" th:href="@{/banco/communications/groups}">Torna ai gruppi</a><button class="primary-button" type="submit">Salva gruppo</button></footer>
+</form></section></div></main></body></html>

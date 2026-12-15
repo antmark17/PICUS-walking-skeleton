@@ -44,6 +44,7 @@
   <link rel="stylesheet" th:if="${area == 'OPERATORE'}" th:href="@{/css/picus-operator-v3521.css}">
   <script defer th:if="${area == 'OPERATORE'}" th:src="@{/js/picus-operator-v3521.js}"></script>
   <link rel="stylesheet" th:if="${activePage == 'communications'}" th:href="@{/css/picus-communications.css}">
+  <script defer th:if="${activePage == 'communications'}" th:src="@{/js/picus-communications.js}"></script>
   <link rel="stylesheet" th:if="${(area == 'BANCO' and activePage == 'organizations') or (area == 'OPT' and activePage == 'profile')}" th:href="@{/css/picus-registry-v361.css}">
   <script defer th:if="${(area == 'BANCO' and activePage == 'organizations') or (area == 'OPT' and activePage == 'profile')}" th:src="@{/js/picus-registry-v361.js}"></script>
 </head>
