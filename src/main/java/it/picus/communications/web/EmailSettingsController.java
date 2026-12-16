@@ -17,7 +17,7 @@ public class EmailSettingsController {
 
     @GetMapping({"/opt/notifications", "/operator/notifications"})
     public String settings(HttpServletRequest request, Model model) {
-        boolean opt = request.getServletPath().startsWith("/opt/");
+        boolean opt = isOpt(request);
         model.addAttribute("settings", preferences.mine());
         model.addAttribute("area", opt ? "OPT" : "OPERATORE");
         model.addAttribute("base", opt ? "/opt/notifications" : "/operator/notifications");
@@ -66,6 +66,10 @@ public class EmailSettingsController {
         } catch (IllegalArgumentException ex) {
             flash.addFlashAttribute("workflowError", ex.getMessage());
         }
-        return "redirect:" + (request.getServletPath().startsWith("/opt/") ? "/opt" : "/operator") + "/notifications";
+        return "redirect:" + (isOpt(request) ? "/opt" : "/operator") + "/notifications";
+    }
+
+    private static boolean isOpt(HttpServletRequest request) {
+        return request.getRequestURI().substring(request.getContextPath().length()).startsWith("/opt/");
     }
 }

@@ -50,4 +50,43 @@ class NewPagesMvcIntegrationTest {
         mvc.perform(post("/notifications/verify").param("token", "abc").with(csrf()))
                 .andExpect(status().isOk()).andExpect(content().string(containsString("non è valido")));
     }
+
+    @Autowired it.picus.operators.domain.OperatorRepository operators;
+    @Autowired it.picus.identity.infrastructure.persistence.OperatorAccountService operatorAccounts;
+
+    private MockHttpSession login(String username, String password) throws Exception {
+        return (MockHttpSession) mvc.perform(formLogin().user(username).password(password))
+                .andExpect(authenticated()).andReturn().getRequest().getSession(false);
+    }
+
+    @Test void anOptRegistersAnAddressAndReadsItBackAsUnverified() throws Exception {
+        var opt = login("opt_a", "password-sintetica-pagine");
+        mvc.perform(get("/opt/notifications").session(opt))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Notifiche email")))
+                .andExpect(content().string(containsString("Registra")));
+        mvc.perform(post("/opt/notifications/address").session(opt).with(csrf()).param("address", "sede@example.test"))
+                .andExpect(redirectedUrl("/opt/notifications"));
+        mvc.perform(get("/opt/notifications").session(opt))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("sede@example.test")))
+                .andExpect(content().string(containsString("Da verificare")))
+                .andExpect(content().string(containsString("Che cosa ricevere")));
+        mvc.perform(post("/opt/notifications/preferences").session(opt).param("communications", "true"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/operator/notifications").session(opt)).andExpect(status().isForbidden());
+    }
+
+    @Test void anOperatorHasItsOwnNotificationsPage() throws Exception {
+        var id = java.util.UUID.randomUUID();
+        String username = "operator_" + id.toString().replace("-", "").substring(0, 12), password = java.util.UUID.randomUUID().toString();
+        operators.create(new it.picus.operators.domain.Operator(id, "Operatore", "Prova",
+                it.picus.operators.api.OperatorType.INTERNO_BANCO, null, null, true, null));
+        operatorAccounts.create(id, username, password);
+        var session = login(username, password);
+        mvc.perform(get("/operator/notifications").session(session))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Notifiche email")));
+        mvc.perform(post("/operator/notifications/address").session(session).with(csrf()).param("address", "non-valido"))
+                .andExpect(redirectedUrl("/operator/notifications"))
+                .andExpect(flash().attribute("workflowError", containsString("non valido")));
+        mvc.perform(get("/opt/notifications").session(session)).andExpect(status().isForbidden());
+    }
 }

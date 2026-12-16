@@ -114,6 +114,27 @@ class ReportingMvcFlowTest {
         mvc.perform(get("/operator/reports").session(operator).param("year", "2025").param("quarter", "2"))
                 .andExpect(status().isOk()).andExpect(model().attribute("year",2025)).andExpect(model().attribute("quarter",2));
     }
+    @Test void operatorSheetIsStoredReadBackAndShownToTheBanco() throws Exception {
+        var operator=newOperator();var banco=login("banco","password-sintetica-per-reporting-mvc");
+        String url=Objects.requireNonNull(mvc.perform(post("/operator/reports").session(operator).with(csrf()).param("year","2025").param("quarter","3"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl());
+        mvc.perform(save(url,operator,detail(url,operator).summary().version(),"10").param("familyUnits","8")
+                .param("birthPlace","Salerno").param("birthDate","1985-04-12").param("fiscalCode","rssmra85d12h703x")
+                .param("profession","PSICOLOGO").param("contract","PART_TIME_DETERMINATO").param("level","D2")
+                .param("hourlyCost","23,50").param("hoursWorked","120").param("publicServiceHouseholds","3")
+                .param("privateServiceHouseholds","2")).andExpect(status().is3xxRedirection());
+        var sheet=detail(url,operator).statistics().sheet();
+        assertNotNull(sheet);assertEquals("Salerno",sheet.birthPlace());assertEquals("RSSMRA85D12H703X",sheet.fiscalCode());
+        assertEquals(java.time.LocalDate.of(1985,4,12),sheet.birthDate());assertEquals(OperatorSheet.Level.D2,sheet.level());
+        assertEquals(0,new java.math.BigDecimal("23.50").compareTo(sheet.hourlyCost()));
+        assertEquals(2,sheet.privateServiceHouseholds());
+        var saved=detail(url,operator);
+        mvc.perform(post(url+"/submit").session(operator).with(csrf()).param("expectedVersion",saved.summary().version().toString()).param("accuracyConfirmed","true")).andExpect(status().is3xxRedirection());
+        mvc.perform(get(url.replace("/operator/","/banco/")).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Scheda operatore")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("RSSMRA85D12H703X")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("12/04/1985")));
+    }
     private ReportDetailDto detail(String url,MockHttpSession session) throws Exception {return (ReportDetailDto)Objects.requireNonNull(mvc.perform(get(url).session(session)).andExpect(status().isOk()).andReturn().getModelAndView()).getModel().get("report");}
     private MockHttpServletRequestBuilder save(String url,MockHttpSession session,Long version,String total){return post(url+"/save").session(session).with(csrf()).param("expectedVersion",version.toString()).param("totalDistinctBeneficiaries",total).param("withDisability","0").param("thirdCountryNationals","0").param("foreignersAndMinorities","0").param("homeless","0");}
     private MockHttpSession newOperator() throws Exception {UUID id=UUID.randomUUID();String username="operator_"+id.toString().replace("-","");String password=UUID.randomUUID().toString();operators.create(new Operator(id,"Operatore","Test",OperatorType.INTERNO_BANCO,null,null,true,null));accounts.create(id,username,password);return login(username,password);}
