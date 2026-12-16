@@ -31,7 +31,8 @@
   .duty-day{min-height:0;border:0;border-top:1px solid #e4e4e7;padding:12px 0}
   .duty-day--outside,.duty-day--free{display:none}
   .duty-day-number{display:none!important}
-  .duty-day-label{display:inline;font-weight:600;text-transform:capitalize}
+  .duty-day-label{display:inline-block;font-weight:600}
+  .duty-day-label::first-letter{text-transform:uppercase}
   .duty-filter label,.duty-filter button{width:100%}
 }
 /* V36.9: un giorno si sceglie dal calendario; l'elenco del mese occupa una riga per intervallo. */

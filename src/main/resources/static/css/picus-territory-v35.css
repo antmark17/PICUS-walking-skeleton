@@ -44,7 +44,7 @@
 .picus-app .v367-area[data-area=SAME_MUNICIPALITY]{color:var(--brand-green-ink)}
 .picus-app .v367-hours{display:grid;gap:4px;font-size:13px}
 .picus-app .v367-hours>p{color:var(--muted-foreground)}
-.picus-app .v367-hours ul{display:flex;flex-wrap:wrap;gap:4px;list-style:none;max-height:96px;overflow:auto}
+.picus-app .v367-hours ul{display:flex;flex-wrap:wrap;gap:4px;list-style:none;max-height:176px;overflow:auto}
 .picus-app .v367-hours li{padding:2px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px}
 .picus-app .main .v367-detail .g3-choose{width:100%;min-height:44px}
 .picus-app .main .v367-detail .g3-choose[hidden]{display:none}
