@@ -327,3 +327,44 @@ PICUS is an academic integrated implementation with synthetic demonstration data
 ## Academic demo V36.9.1
 
 See [video scenarios](docs/DEMO-SCENARIOS.md) and [verification notes](docs/V36.9.1-FINAL-POLISH.md). The academic profile shows seven initial measures and subsequent Banco additions. The standard twelve-entry seed and historical lookups remain available. Use a new data directory for a fresh recording.
+
+## Avvio rapido - Consegna accademica
+
+Prerequisiti:
+- Java 21 JDK.
+- Windows PowerShell.
+- Connessione Internet per il primo build Maven e le mappe.
+
+Dalla directory principale del progetto eseguire:
+
+    .\tools\start-picus.ps1
+
+Scegliere una password dimostrativa di almeno 12 caratteri,
+da conservare per gli avvii successivi.
+
+Aprire http://localhost:8136/login
+
+Account disponibili:
+- banco
+- opt_demo_01
+- opt_demo_02
+- opt_demo_04
+- opt_demo_12
+- operator_internal
+- operator_external
+
+Lo script prepara automaticamente:
+- Archivio geografico ANNCSU.
+- Database applicativo H2 persistente.
+- Anagrafiche OPT e coordinate preelaborate.
+- Territorio e confini comunali.
+- Account, offerte e scenari dimostrativi.
+
+Non sono necessari database esterni o chiavi API.
+Geoapify ed SMTP reale non sono attivi nella demo accademica.
+
+Gli avvii successivi conservano i dati esistenti.
+Per gli scenari dimostrativi consultare docs/DEMO-SCENARIOS.md.
+
+Il test live Geoapify e' stato rimosso dalla suite ordinaria.
+Restano i test automatici della geolocalizzazione con risposte simulate.

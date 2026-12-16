@@ -11,6 +11,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
+
+if (-not $env:PICUS_DEMO_PASSWORD) {
+    $secure = Read-Host "Scegli una password demo (almeno 12 caratteri)" -AsSecureString
+    $env:PICUS_DEMO_PASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
+}
 if (-not $env:PICUS_DEMO_PASSWORD -or $env:PICUS_DEMO_PASSWORD.Length -lt 12) {
     throw 'Impostare PICUS_DEMO_PASSWORD (almeno 12 caratteri): sara la password degli account dimostrativi.'
 }
@@ -36,6 +41,32 @@ foreach ($name in $isolated) {
 
 Push-Location $projectRoot
 try {
+    # Prepare the bundled ANNCSU archive without overwriting existing data.
+    $anncsuDir = Join-Path $projectRoot '.local-data/anncsu'
+    $anncsuDb = Join-Path $anncsuDir 'anncsu.mv.db'
+    $anncsuZip = Join-Path $projectRoot 'distribution/anncsu/anncsu-campania.zip'
+
+    if (-not (Test-Path -LiteralPath $anncsuDb)) {
+        if (-not (Test-Path -LiteralPath $anncsuZip)) {
+            throw 'Archivio ANNCSU mancante.'
+        }
+        Write-Host "Preparazione archivio geografico ANNCSU..."
+        New-Item -ItemType Directory -Force $anncsuDir | Out-Null
+        $temp = Join-Path $anncsuDir ([guid]::NewGuid().ToString())
+        try {
+            Expand-Archive -LiteralPath $anncsuZip -DestinationPath $temp
+            $extracted = Join-Path $temp 'anncsu.mv.db'
+            if ((Get-Item -LiteralPath $extracted).Length -ne 92786688) {
+                throw 'Archivio ANNCSU non valido.'
+            }
+            Move-Item -LiteralPath $extracted -Destination $anncsuDb
+        } finally {
+            if (Test-Path -LiteralPath $temp) {
+                Remove-Item -LiteralPath $temp -Recurse -Force
+            }
+        }
+    }
+
     $jar = 'target/picus-walking-skeleton-0.1.0-SNAPSHOT.jar'
     if (-not $SkipBuild) {
         & .\mvnw.cmd -q -DskipTests package
@@ -51,7 +82,7 @@ try {
     }
     Write-Host "PICUS su http://localhost:$Port/login - utenti: banco, opt_demo_01, operator_internal, operator_external"
     # La riga di comando ha precedenza su ambiente e file: il database resta quello dedicato.
-    & java -jar $jar '--spring.profiles.active=academic' "--server.port=$Port" "--spring.datasource.url=$database" '--picus.mail.mode=file' "--picus.mail.directory=$data/mail"
+    & java -jar $jar '--spring.profiles.active=academic' "--server.port=$Port" "--spring.datasource.url=$database" '--picus.anncsu.enabled=true' "--picus.anncsu.archive-file=$anncsuDb" '--picus.mail.mode=file' "--picus.mail.directory=$data/mail"
     if ($LASTEXITCODE -ne 0) { throw "PICUS terminato con codice $LASTEXITCODE" }
 } finally {
     Pop-Location
