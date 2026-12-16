@@ -44,7 +44,8 @@ public record ProviderProposal(UUID id, UUID requestId, long cycle, UUID offerId
     }
     public ProviderProposal withdraw(ProposalReason reason, Instant now) {
         require(ProposalStatus.PENDING);
-        if (reason != ProposalReason.NO_RESPONSE && reason != ProposalReason.OFFER_CHANGED && reason != ProposalReason.BANCO_REASSESSMENT && reason != ProposalReason.REQUEST_CANCELLED) {
+        if (reason != ProposalReason.NO_RESPONSE && reason != ProposalReason.OFFER_CHANGED && reason != ProposalReason.BANCO_REASSESSMENT
+                && reason != ProposalReason.PROVIDER_UNAVAILABLE && reason != ProposalReason.REQUEST_CANCELLED) {
             throw new IllegalArgumentException("Motivo di ritiro non valido");
         }
         return transition(ProposalStatus.WITHDRAWN, null, now, reason);

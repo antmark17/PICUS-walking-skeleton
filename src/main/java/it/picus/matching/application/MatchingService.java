@@ -1,5 +1,6 @@
 package it.picus.matching.application;
 
+import it.picus.identity.api.ProviderAccountLookup;
 import it.picus.catalog.api.MeasureLookup;
 import it.picus.catalog.api.MeasureUnavailableException;
 import it.picus.identity.api.ActorRole;
@@ -12,6 +13,7 @@ import it.picus.territory.api.TerritoryLookup;
 import java.time.Clock;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.access.AccessDeniedException;
@@ -30,14 +32,21 @@ public class MatchingService implements MatchingUseCases {
     private final ObjectProvider<SearchAttemptLookup> attempts;
     private final ProviderRankingPolicy policy;
     private final Clock clock;
+    private final ProviderAccountLookup accounts;
     public MatchingService(CurrentActorProvider actors, RequestUseCases requests, MeasureLookup measures,
             TerritoryLookup territories, List<ProviderCandidateSource> sources,
             ObjectProvider<ProviderWorkloadLookup> workloads, ObjectProvider<SearchAttemptLookup> attempts,
-            ProviderRankingPolicy policy, @Qualifier("matchingClock") Clock clock) {
+            ProviderRankingPolicy policy, @Qualifier("matchingClock") Clock clock,
+            ProviderAccountLookup accounts) {
         this.actors = actors; this.requests = requests; this.measures = measures; this.territories = territories;
-        this.sources = List.copyOf(sources); this.workloads = workloads; this.attempts = attempts; this.policy = policy; this.clock = clock;
+        this.accounts = accounts; this.sources = List.copyOf(sources); this.workloads = workloads; this.attempts = attempts; this.policy = policy; this.clock = clock;
     }
 
+    private boolean canRespond(ProviderSupply supply) {
+        return supply.recipient().type() == ProposalRecipient.Type.OPT_ORGANIZATION
+                ? accounts.organizationHasActiveAccount(supply.recipient().id())
+                : accounts.operatorHasActiveAccount(supply.recipient().id());
+    }
     private String canonicalTown(String code) { return Objects.requireNonNullElse(territories.canonicalCode(code), code); }
 
     private ProviderSupply canonical(ProviderSupply s) {
@@ -102,9 +111,15 @@ public class MatchingService implements MatchingUseCases {
         if (attemptLookup == null) missing.add(MatchingDependency.SEARCH_ATTEMPTS);
         var inputs = supplies.stream().map(supply -> new RankableProvider(supply,
                 load.get(supply.provider()) == null ? OptionalLong.empty() : OptionalLong.of(load.get(supply.provider())))).toList();
-        var ranked = policy.rank(measureId, measure.remoteAllowed(), requester, neighbors, inputs, excluded);
+        var active = inputs.stream().filter(input -> canRespond(input.supply())).toList();
+        var ranked = policy.rank(measureId, measure.remoteAllowed(), requester, neighbors, active, excluded);
+        // Chi ha perso l'account e segnalato a parte, solo se altrimenti sarebbe stato candidabile.
+        var revoked = policy.rank(measureId, measure.remoteAllowed(), requester, neighbors,
+                inputs.stream().filter(input -> !canRespond(input.supply())).toList(), excluded);
+        var excludedForAccount = Stream.concat(revoked.candidates().stream(), revoked.remoteFallback().stream())
+                .map(ProviderCandidateDto::provider).toList();
         boolean loadOrderComplete = workloadLookup != null && ranked.loadOrderingComplete();
         if (!loadOrderComplete) missing.add(MatchingDependency.PROVIDER_WORKLOAD);
-        return new MatchingResult(requestId, measureId, searchedAt, ranked.candidates(), ranked.remoteFallback(), missing, loadOrderComplete);
+        return new MatchingResult(requestId, measureId, searchedAt, ranked.candidates(), ranked.remoteFallback(), missing, loadOrderComplete, excludedForAccount);
     }
 }

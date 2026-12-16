@@ -36,6 +36,7 @@ public class BancoWorkflowController {
     private final OperatorDirectory operators;
     @Autowired private ProviderOfferUseCases optOffers;
     @Autowired private ProfessionalOfferUseCases professionalOffers;
+    @Autowired private it.picus.identity.api.ProviderAccountLookup providerAccounts;
 
     private final OrganizationGeography geography;
     private final TerritoryLookup places;
@@ -105,6 +106,7 @@ public class BancoWorkflowController {
                 var result=matching.findCandidates(id);
                 var candidates=new ArrayList<>(result.candidates()); candidates.addAll(result.remoteFallback());
                 candidates.forEach(c -> names.put(c.provider(), name(c.provider())));
+                model.addAttribute("excludedForAccount", result.excludedForAccount().stream().map(this::name).toList());
                 model.addAttribute("matching",result);
                 var profiles=geography.profiles();
                 var seats=new HashMap<UUID,OrganizationGeography.Profile>();
@@ -126,6 +128,10 @@ public class BancoWorkflowController {
             } catch (MatchingPreconditionException ex) { model.addAttribute("matchingUnavailable",true); }
         }
         model.addAttribute("providerNames",names);
+        // Proposte e incarichi ancora aperti verso chi nel frattempo ha perso l'account: decide il Banco.
+        model.addAttribute("unreachableProposals", detail.proposals().stream().map(ProposalDecisionView::proposal)
+                .filter(p -> (p.status()==ProposalStatus.PENDING || p.status()==ProposalStatus.ACCEPTED) && !reachable(p.recipient()))
+                .map(ProposalView::id).toList());
         var accepted = (ProposalView) model.asMap().get("accepted");
         if (accepted != null) {
             var slots = new ArrayList<String>();
@@ -138,6 +144,11 @@ public class BancoWorkflowController {
             model.addAttribute("declaredModes", modesAvailable.stream().map(m -> m == DeliveryMode.IN_PERSON ? "In presenza" : "Da remoto").toList());
         }
         return "banco/workflow";
+    }
+    private boolean reachable(ProposalRecipient recipient) {
+        return recipient.type() == ProposalRecipient.Type.OPT_ORGANIZATION
+                ? providerAccounts.organizationHasActiveAccount(recipient.id())
+                : providerAccounts.operatorHasActiveAccount(recipient.id());
     }
     private record DeclaredOffer(DeclaredAvailability availability, Set<DeliveryMode> modes) {}
 

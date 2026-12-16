@@ -1,5 +1,6 @@
 package it.picus.matching.application;
 
+import it.picus.identity.api.ProviderAccountLookup;
 import it.picus.catalog.api.*;
 import it.picus.identity.api.*;
 import it.picus.matching.api.*;
@@ -37,6 +38,7 @@ class MatchingServiceContractTest {
     private final UUID measureId = UUID.randomUUID();
     private final Instant asOf = Instant.parse("2026-11-28T08:00:00Z");
     private MatchingService service;
+    private final ProviderAccountLookup accountLookup = mock(ProviderAccountLookup.class);
 
     @BeforeEach void prepare() {
         when(actors.currentActor()).thenReturn(new AuthenticatedActor("banco", ActorRole.BANCO, Optional.empty()));
@@ -59,8 +61,10 @@ class MatchingServiceContractTest {
             Set<ProviderKey> keys = call.getArgument(0);
             return keys.stream().collect(Collectors.toMap(key -> key, key -> 0L));
         });
+        when(accountLookup.organizationHasActiveAccount(any())).thenReturn(true);
+        when(accountLookup.operatorHasActiveAccount(any())).thenReturn(true);
         service = new MatchingService(actors, requests, measures, territories, List.of(optSource, operatorSource, remoteSource),
-                workloadProvider, attemptProvider, new ProviderRankingPolicy(), Clock.fixed(asOf, ZoneOffset.UTC));
+                workloadProvider, attemptProvider, new ProviderRankingPolicy(), Clock.fixed(asOf, ZoneOffset.UTC), accountLookup);
     }
     @Test void integratesAllPortsAndKeepsOnlyReachableProvidersWithoutRemoteFallback() {
         var farOpt = supply(ProviderKind.OPT, "FAR");
@@ -79,6 +83,31 @@ class MatchingServiceContractTest {
         assertTrue(result.remoteFallback().isEmpty(), "con un erogatore nel territorio il Centro PICUS non e proposto");
         verify(workloads).activeAssignedAppointments(Set.of(farOpt.provider(), localOperator.provider(), remote.provider()), asOf);
         verify(attempts).excludedInCurrentCycle(requestId);
+    }
+    @Test void providersWithoutAnActiveAccountAreNeverCandidatesAndAreReported() {
+        var revokedOperator = supply(ProviderKind.PROGRAM_OPERATOR, "HOME");
+        var revokedOpt = supply(ProviderKind.OPT, "NEIGHBOR");
+        var activeOpt = supply(ProviderKind.OPT, "HOME");
+        var farRevoked = supply(ProviderKind.OPT, "FAR");
+        when(operatorSource.findForMeasure(measureId)).thenReturn(List.of(revokedOperator));
+        when(optSource.findForMeasure(measureId)).thenReturn(List.of(revokedOpt, activeOpt, farRevoked));
+        when(accountLookup.operatorHasActiveAccount(revokedOperator.provider().id())).thenReturn(false);
+        when(accountLookup.organizationHasActiveAccount(revokedOpt.provider().id())).thenReturn(false);
+        when(accountLookup.organizationHasActiveAccount(farRevoked.provider().id())).thenReturn(false);
+        var result = service.findCandidates(requestId);
+        assertEquals(List.of(activeOpt.provider()), result.candidates().stream().map(ProviderCandidateDto::provider).toList());
+        // Riportati solo quelli che, con un account attivo, sarebbero stati candidabili.
+        assertEquals(List.of(revokedOperator.provider(), revokedOpt.provider()), result.excludedForAccount());
+    }
+    @Test void remoteCentreReturnsWhenTheOnlyTerritorialProviderLostItsAccount() {
+        var revoked = supply(ProviderKind.OPT, "HOME");
+        var remote = supply(ProviderKind.PICUS_REMOTE, null);
+        when(optSource.findForMeasure(measureId)).thenReturn(List.of(revoked));
+        when(remoteSource.findForMeasure(measureId)).thenReturn(List.of(remote));
+        when(accountLookup.organizationHasActiveAccount(revoked.provider().id())).thenReturn(false);
+        var result = service.findCandidates(requestId);
+        assertTrue(result.candidates().isEmpty());
+        assertEquals(List.of(remote.provider()), result.remoteFallback().stream().map(ProviderCandidateDto::provider).toList());
     }
     @Test void requesterOptIsExcludedWithoutExcludingOtherProviderKinds() {
         var own = supply(ProviderKind.OPT, "HOME", requester);

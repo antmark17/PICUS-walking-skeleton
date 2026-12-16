@@ -120,7 +120,7 @@ class RequestLifecycleFlowTest extends AbstractLifecycleScenario {
         assertEquals(RequestStatus.IN_ELABORAZIONE, requests.getForBanco(first.requestId()).status());
     }
     @Test void anotherRealOptCanAcceptAndReceiveAppointmentAfterRevocation() {
-        var old = published(); UUID otherOpt = registerThirdOpt(); opt(otherOpt);
+        var old = published(); UUID otherOpt = registerThirdOpt(); TestProviderAccounts.forOpts(optAccounts, otherOpt); opt(otherOpt);
         var pending = offers.submitOffer(new ProviderOfferCommand(first.measureId(), Set.of(DeliveryMode.REMOTE), null,
                 List.of(new WeeklyAvailability(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))), List.of()));
         banco(); var otherOffer = offers.approve(pending.id(), pending.version());

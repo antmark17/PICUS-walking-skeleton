@@ -30,6 +30,12 @@ class MatchingOptIntegrationTest {
     @Autowired CatalogUseCases catalog;
     @Autowired MeasureLookup measures;
     @MockitoBean CurrentActorProvider actors;
+    @Autowired it.picus.identity.infrastructure.persistence.OptAccountService optAccounts;
+
+    @org.junit.jupiter.api.BeforeEach void providerAccounts() {
+        it.picus.requests.application.TestProviderAccounts.forOpts(optAccounts,
+                DemoOrganizationIds.OPT_A, DemoOrganizationIds.OPT_B);
+    }
 
     @Test void realApprovedOptIsRankedWithAllProviderSourcesAvailable() {
         UUID requestId = request(true);

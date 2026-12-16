@@ -36,7 +36,9 @@ class ProposalAtomicityTest {
     private UUID requestId;
     private UUID measureId;
     private ProviderOfferView offer;
+    @Autowired it.picus.identity.infrastructure.persistence.OptAccountService optAccounts;
     @BeforeEach void setup() {
+        TestProviderAccounts.forOpts(optAccounts, DemoOrganizationIds.OPT_A, DemoOrganizationIds.OPT_B);
         banco(); var measure = catalog.createMeasure(new MeasureCommand("Atomicita " + UUID.randomUUID(), "Dato sintetico", true));
         measureId = measure.id();
         optB(); var submitted = offers.submitOffer(new ProviderOfferCommand(measureId, Set.of(DeliveryMode.REMOTE), null,
