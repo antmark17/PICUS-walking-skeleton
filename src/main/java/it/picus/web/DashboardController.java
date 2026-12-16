@@ -62,7 +62,7 @@ public class DashboardController {
                 metric("Proposte in attesa", pending),
                 metric("Appuntamenti da confermare", scheduled.stream().filter(a -> a.status() == AppointmentStatus.PENDING_CONFIRMATION).count()),
                 metric("Appuntamenti da pubblicare", scheduled.stream().filter(a -> a.status() == AppointmentStatus.CONFIRMED).count()),
-                metric("Schede ricevute · T" + quarter + " " + now.getYear(), inbox.stream().filter(r -> r.receiptState() == ReportInboxItemDto.ReceiptState.RECEIVED).count()));
+                metric("Schede ricevute · " + quarter + "° trimestre " + now.getYear(), inbox.stream().filter(r -> r.receiptState() == ReportInboxItemDto.ReceiptState.RECEIVED).count()));
         model.addAttribute("recentAppointments", recentAppointments(scheduled, List.of(), "/banco/appointments"));
         common(model, actor, "Banco Alimentare", metrics, "Richieste recenti", rows(all, true),
                 List.of(new QuickLink("Richieste", "/banco/requests"), new QuickLink("Catalogo e offerte", "/banco/catalog"),
@@ -115,7 +115,7 @@ public class DashboardController {
                 appointmentsAvailable ? metric("Da confermare", assigned.stream().filter(a -> a.status() == AppointmentStatus.PENDING_CONFIRMATION).count()) : new Metric("Da confermare", "Non disponibile"),
                 metric("Schede da compilare o correggere", own.stream().filter(r -> r.status() == ReportStatus.BOZZA || r.status() == ReportStatus.DA_CORREGGERE).count()));
         var recent = own.stream().sorted(Comparator.comparing(ReportSummaryDto::updatedAt).reversed()).limit(3)
-                .map(r -> new Row("T" + r.quarter() + " " + r.year(), reportLabel(r.status()), DATE.format(r.updatedAt()), "/operator/reports/"+r.id())).toList();
+                .map(r -> new Row(r.quarter() + "° trimestre " + r.year(), reportLabel(r.status()), DATE.format(r.updatedAt()), "/operator/reports/"+r.id())).toList();
         model.addAttribute("operatorProposalsAvailable", proposalsAvailable);
         model.addAttribute("operatorAppointmentsAvailable", appointmentsAvailable);
         model.addAttribute("operatorProposals", incoming.stream().sorted(Comparator.comparing(ProposalView::createdAt).reversed()).limit(4)

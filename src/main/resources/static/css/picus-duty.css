@@ -5,16 +5,16 @@
 .duty-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
 .duty-nav{display:flex;gap:8px;flex-wrap:wrap}
 .duty-weekdays,.duty-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.duty-weekdays{font-size:12px;font-weight:600;color:#52525b;padding-bottom:8px}
-.duty-weekdays span{padding-left:8px}
+.duty-weekdays{font-size:12px;font-weight:600;color:#37483e;background:#efefea;padding:10px 0;text-align:center;border-radius:8px 8px 0 0}
+.duty-weekdays span{min-width:0}
 .duty-grid{list-style:none;margin:0;padding:0;border-top:1px solid #e4e4e7;border-left:1px solid #e4e4e7}
-.duty-day{min-height:104px;padding:8px;border-right:1px solid #e4e4e7;border-bottom:1px solid #e4e4e7;min-width:0}
+.duty-day{min-height:clamp(82px,10vh,104px);padding:8px;border-right:1px solid #e4e4e7;border-bottom:1px solid #e4e4e7;min-width:0}
 .duty-day--outside{background:#fafafa;color:#71717a}
 .duty-day-number{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .duty-day--today .duty-day-number{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:#047857;color:#fff}
 .duty-day-label{display:none}
 .duty-day ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
-.duty-day ul li{display:grid;padding:4px 8px;border-radius:6px;background:#ecfdf5;color:#065f46;font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.duty-day ul li{display:grid;padding:4px 8px;border-radius:6px;border-left:3px solid var(--primary,#047857);background:var(--brand-green-soft);color:var(--brand-green-ink);font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .duty-day ul span{color:#3f3f46}
 .duty-list{list-style:none;margin:0;padding:0}
 .duty-list>li{padding:12px 0;border-top:1px solid #e4e4e7}

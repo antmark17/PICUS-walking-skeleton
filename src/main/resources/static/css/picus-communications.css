@@ -45,7 +45,15 @@
 .picus-app .comm-steps {display:flex;flex-wrap:wrap;gap:8px 24px;list-style:none;padding:0 0 16px;margin:0;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted-foreground);}
 .picus-app .comm-steps li {padding:6px 0;}
 .picus-app .comm-steps [aria-current] {font-weight:600;color:var(--brand-green-ink);}
-.picus-app .comm-selection {max-width:720px;}
+.picus-app .comm-selection {max-width:none;}
+@media (min-width: 900px) {
+  .picus-app .comm-selection [data-recipient-selection] {
+    display:grid;
+    grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+    gap:16px;
+  }
+  .comm-selection [data-recipient-selection] > :is(p,.comm-actions) {grid-column:1/-1}
+}
 .picus-app .comm-page .g3-form {display:grid;gap:16px;min-width:0;}
 .picus-app .comm-page .g3-form label:not(.comm-member,.comm-search) {display:grid;gap:6px;font-size:13px;font-weight:500;}
 .picus-app .comm-compose-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,330px);gap:20px;align-items:start;}

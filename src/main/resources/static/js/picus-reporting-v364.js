@@ -99,7 +99,7 @@
       root.classList.add('v364b-opt-editor');
       const measure=context.querySelector('div>p:nth-child(2)')?.textContent.trim();
       const year=context.querySelector('[name=year]')?.value, quarter=context.querySelector('[name=quarter]')?.value;
-      if(measure&&year&&quarter)editor.querySelector('.g3-section-heading').append(make('p','v364b-editor-context',`${measure} · T${quarter} ${year}`));
+      if(measure&&year&&quarter)editor.querySelector('.g3-section-heading').append(make('p','v364b-editor-context',`${measure} · ${quarter}° trimestre ${year}`));
       wizard({nav,form:optForm,bar,primary,cancel,isReadOnly:readOnly,stages:[{node:stage0,title:'Totale'},{node:stage1,title:'Categorie'},{node:stage2,title:'Genere ed età'},{node:stage3,title:'Riepilogo'}],onShow:i=>{if(i===3)recap(summary,[['Periodo e totale',stage0],['Categorie e nuclei',stage1],['Genere ed età',stage2]]);}});
       if(readOnly){bar.classList.add('v364b-readonly');cancel.textContent='Torna ai conteggi';}
     }
