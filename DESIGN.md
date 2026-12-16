@@ -45,3 +45,18 @@ Esiste anche la variante `.dark`, mantenuta per ogni nuovo componente tramite i 
 Autocompletamento indirizzo (`picus-address-v365.css/js`): campo combobox con elenco `listbox` (sfondo `--popover`, bordo `--border`,
 opzione attiva `--brand-green-soft`), riga di stato discreta sotto il gruppo "Sede": verde = riconosciuto, arancione = posizione
 approssimativa / da confermare, grigio = non verificato. Mai rosso: l'indirizzo non verificato non impedisce il salvataggio.
+
+## Regole V36.9 (prevalgono sulle note precedenti)
+
+- **Titoli** neri o antracite ovunque: `h1` 26/32 px peso 650 (22 px su mobile); `h2`–`h4` nel colore del testo. Il verde
+  non colora più i titoli: resta per azioni, selezioni e stati. Lo strato è in coda a `picus-section-nav.css`.
+- **Testi**: italiano semplice. Niente codici interni, enum, formule di validazione o spiegazioni di come funziona il
+  sistema. Gli errori compaiono vicino al campo, solo quando servono.
+- **Calendario**: un colore per stato, uguale in legenda e nelle voci. Arancione = attesa di qualcuno; verde = pubblicato;
+  verde scuro = prestazione verificata; rosso = annullato; grigio = riprogrammato.
+- **Catalogo**: elenco a righe compatte, attive prima.
+- **Scelta della misura**: elenco a scelta singola con nome e descrizione.
+- **Scelta del candidato**: mappa numerata al centro, scheda «Prima scelta consigliata», classifica compatta.
+
+Debito noto (rilevato con Hallmark, non corretto): molti colori sono scritti direttamente nei fogli storici invece che nei
+token e diverse spaziature escono dalla scala di 4 px. Un riordino va fatto come lavoro a sé, con confronto visivo.

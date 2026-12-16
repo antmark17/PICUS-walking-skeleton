@@ -32,7 +32,9 @@ The repository contains the integrated work of G1, G2, and G3, including the sec
 | Matching | Candidate discovery, eligibility checks, geographic ranking, appointment workload and search-cycle exclusions, with a remote PICUS fallback where allowed |
 | Proposals and appointments | Provider proposals, responses, scheduling, confirmation, cancellation and activity recording |
 | Reporting | Quarterly reports, completed-activity integration, review workflow and PDF/CSV export |
-| Statistics | OPT statistics by measure and reporting period |
+| Statistics | OPT statistics by measure and reporting period; aggregated Banco summaries with CSV export |
+| Communications | Messages with attachments, recipient groups, e-mail notifications with address verification (local test mailbox in `academic`) |
+| Appointments and availability | Map position picker and map view, `.ics` export, personal duty calendar |
 | Web interface | V34 redesign, role-specific dashboards, navigation, forms and integrated operational views |
 
 ## Architecture and team responsibilities
@@ -118,6 +120,15 @@ $env:PICUS_DEMO_PASSWORD = '<almeno 12 caratteri>'
 Il primo avvio crea sul database `.local-data/academic/` le 344 OPT ufficiali, il territorio ISTAT (550 comuni, 1508 adiacenze), le posizioni già calcolate, il catalogo, le offerte, gli account e gli scenari simulati. Gli avvii successivi riusano i dati. `-Reset` mette da parte il database (non lo cancella) e lo ricrea. Utenti: `banco`, `opt_demo_01`, `operator_internal`, `operator_external`.
 
 Offerte, richieste, appuntamenti e comunicazioni di questo ambiente sono **simulati**. Non servono chiavi API. L'archivio ANNCSU è facoltativo (senza, la verifica degli indirizzi risulta non disponibile); le tessere cartografiche Esri richiedono la rete.
+
+Opzioni utili:
+
+- `-DataDirectory ./.local-data/video` lavora su un secondo ambiente, senza toccare quello abituale.
+- **Posta di prova** (menu del Banco): mostra le email generate, verifica indirizzo compresa. Nessun messaggio esce dal computer; i file `.eml` sono nella cartella `mail` dei dati.
+- Invio reale (fuori da `academic`): `PICUS_MAIL_MODE=smtp`, variabili `SPRING_MAIL_*`, `picus.mail.base-url` e `picus.mail.from`. **Non è stato collaudato con un server vero.**
+- Indirizzi: con l'archivio ANNCSU (`tools/anncsu-import.ps1`) la ricerca suggerisce vie e civici; senza, suggerisce le sedi registrate. In entrambi i casi si può scrivere l'indirizzo e indicare il punto sulla mappa.
+
+Scenari passo per passo: [docs/DEMO-SCENARIOS.md](docs/DEMO-SCENARIOS.md). Stato dei requisiti: [docs/REQUIREMENTS-TRACEABILITY-MATRIX.md](docs/REQUIREMENTS-TRACEABILITY-MATRIX.md). Resoconto della versione: [docs/V36.9-FINAL-COMPLETION.md](docs/V36.9-FINAL-COMPLETION.md).
 
 Le sezioni seguenti descrivono gli altri profili.
 
@@ -259,14 +270,14 @@ This table lists the core request entry points, not every route available in the
 
 ## Testing and continuous integration
 
-The integrated V34 branch was verified locally before merging PR #3 on 2 December 2026:
+V36.9 was verified locally on 16 December 2026 with `mvnw verify`:
 
 ```text
-Tests run: 551, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 935, Failures: 0, Errors: 0, Skipped: 1
 BUILD SUCCESS
 ```
 
-The executable Spring Boot JAR was generated successfully. Application startup and the Showcase launch configuration were also checked manually. The test count is a recorded baseline, not a substitute for running the current suite.
+The skipped test is a live Geoapify smoke test that needs an external key. The count is a recorded baseline, not a substitute for running the current suite.
 
 The automated suite includes domain, application, persistence, security, MVC and end-to-end checks. Relevant areas include matching, provider offers, proposals, appointments, reporting, identity and organization isolation.
 
@@ -306,10 +317,10 @@ See [TEAM_START.md](TEAM_START.md) for the Git commands and database precautions
 
 ## Scope and limitations
 
-PICUS is an academic integrated implementation with synthetic demonstration data. Production deployment, real organization and beneficiary data, production identity provisioning, official catalog validation, operational security, database migration and backup policies, and external notification infrastructure are not established by this README as production-ready. The demo catalog and synthetic municipalities must not be interpreted as official operational data.
+PICUS is an academic integrated implementation with synthetic demonstration data. Production deployment, real organization and beneficiary data, production identity provisioning, official catalog validation, operational security, database migration and backup policies, real e-mail delivery, load testing, user testing and import of `.ics` files into third-party calendars are not established by this README as production-ready. The demo catalog and synthetic municipalities must not be interpreted as official operational data.
 
 ---
 
 **Project:** PICUS — Banco Alimentare Campania\
-**Development baseline:** Integrated G1 + G2 + G3, iteration 2 / frontend V34\
+**Development baseline:** Integrated G1 + G2 + G3, V36.9\
 **Repository:** <https://github.com/antmark17/PICUS-walking-skeleton>
