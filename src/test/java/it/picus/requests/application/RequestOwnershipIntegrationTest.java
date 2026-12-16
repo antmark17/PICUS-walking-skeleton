@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import it.picus.identity.api.ActorRole;
 import it.picus.catalog.api.MeasureLookup;
+import it.picus.catalog.api.MeasureView;
 import it.picus.identity.api.AuthenticatedActor;
 import it.picus.identity.api.CurrentActorProvider;
 import it.picus.requests.domain.RequestStatus;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @DataJpaTest
 @Import({JpaServiceRequestRepositoryAdapter.class, ServiceRequestMapper.class})
@@ -62,5 +64,23 @@ class RequestOwnershipIntegrationTest {
         assertTrue(persisted.stream().allMatch(request ->
                 request.getOrganizationId().equals(organizationA)
                         && request.getStatus() == RequestStatus.DA_VALUTARE));
+    }
+
+    @Test
+    void retryingTheSameSubmissionThirtyTimesRecordsOneRequest() {
+        UUID organization = UUID.randomUUID();
+        var measures = mock(MeasureLookup.class);
+        when(measures.findByName("Tutela legale")).thenReturn(Optional.of(
+                new MeasureView(UUID.randomUUID(), "Tutela legale", "", true, false, 0)));
+        RequestService service = new RequestService(repository,
+                () -> new AuthenticatedActor("opt@example.test", ActorRole.OPT, Optional.of(organization)),
+                organizationId -> true, measures, mock(RequestEventRepository.class));
+        UUID submission = UUID.randomUUID();
+
+        for (int retry = 0; retry < 30; retry++) {
+            assertEquals(submission, service.submitRequest("Tutela legale", submission));
+        }
+
+        assertEquals(1, repository.findAll().size());
     }
 }

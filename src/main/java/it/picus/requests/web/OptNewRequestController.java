@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import java.security.Principal;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -39,7 +40,9 @@ public class OptNewRequestController {
 
     @GetMapping("/opt/requests/new")
     public String newRequest(Model model, Principal principal) {
-        model.addAttribute("requestForm", new NewRequestForm());
+        var form = new NewRequestForm();
+        form.setSubmissionId(UUID.randomUUID());
+        model.addAttribute("requestForm", form);
         prepareModel(model, principal);
         return "opt/new-request";
     }
@@ -55,9 +58,16 @@ public class OptNewRequestController {
         }
 
         // Nessun organizationId, stato o identificativo assistito nel payload.
+        UUID submissionId = requestForm.getSubmissionId();
         try {
-            UUID id = requireUseCases().submitRequest(requestForm.getMisuraRichiesta());
+            UUID id = submissionId == null
+                    ? requireUseCases().submitRequest(requestForm.getMisuraRichiesta())
+                    : requireUseCases().submitRequest(requestForm.getMisuraRichiesta(), submissionId);
             return "redirect:/opt/requests/" + id;
+        } catch (DataIntegrityViolationException simultaneous) {
+            // The twin submission won the race: show the request it recorded (ownership is checked there).
+            if (submissionId == null) throw simultaneous;
+            return "redirect:/opt/requests/" + submissionId;
         } catch (MeasureUnavailableException exception) {
             errors.rejectValue("misuraRichiesta", "measure.unavailable", "Seleziona una misura valida e attiva");
             prepareModel(model, principal);
@@ -86,6 +96,16 @@ public class OptNewRequestController {
     public static class NewRequestForm {
         @NotBlank(message = "Seleziona una misura")
         private String misuraRichiesta;
+
+        private UUID submissionId;
+
+        public UUID getSubmissionId() {
+            return submissionId;
+        }
+
+        public void setSubmissionId(UUID submissionId) {
+            this.submissionId = submissionId;
+        }
 
         public String getMisuraRichiesta() {
             return misuraRichiesta;

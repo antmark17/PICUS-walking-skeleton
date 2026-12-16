@@ -1,5 +1,6 @@
 <!doctype html><html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Nuova richiesta', 'OPT', 'new')}"><head><title>Nuova richiesta</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content g3-opt-page"><section class="page-heading"><h1>Nuova richiesta</h1><p>Seleziona una misura da richiedere al Banco Alimentare.</p></section><section class="dashboard-panel g3-opt-standalone" id="g3-opt-new-content" data-modal-title="Nuova richiesta" data-modal-subtitle="Seleziona una misura da richiedere al Banco Alimentare."><form id="newRequestForm" class="g3-form g3-opt-new-form" method="post"
               th:action="@{/opt/requests}" th:object="${requestForm}">
+          <input type="hidden" th:field="*{submissionId}">
           <div class="g3-opt-fields"><label for="request-org">Organizzazione<input id="request-org" type="text" readonly th:value="${accountName}"></label><label for="request-comune">Comune<input id="request-comune" type="text" readonly th:value="${picusUi.municipality(municipalityLabel)}"></label><fieldset class="g3-opt-field v369-measures" th:attr="aria-describedby=${#fields.hasErrors('misuraRichiesta')} ? 'measureError' : null">
             <legend>Misura richiesta</legend>
             <div class="v369-measure-list">
