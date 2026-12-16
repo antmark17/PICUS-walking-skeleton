@@ -1,0 +1,21 @@
+/* Luogo dell'appuntamento: consultazione e selezione (US-INT-01/02). */
+.appt-place{grid-column:1/-1;display:grid;gap:8px;margin-top:8px;min-width:0}
+.appt-map{height:200px;width:100%;border:1px solid #e4e4e7;border-radius:10px;overflow:hidden;background:#f4f4f5;isolation:isolate}
+.appt-map--picker{height:280px}
+.appt-precision{margin:0;font-size:13px;color:#52525b}
+.appt-external{justify-self:start;font-size:13px;font-weight:600;color:#047857}
+.appt-marker{box-sizing:border-box;border-radius:999px;background:#047857;border:4px solid #fff;box-shadow:0 1px 6px rgba(9,9,11,.45)}
+.appt-marker--approx{background:#f68b1f}
+.appt-picker{grid-column:1/-1;display:grid;gap:8px;min-width:0}
+.appt-picker-title{margin:0;font-weight:600;font-size:14px}
+.appt-search{display:flex;gap:8px;align-items:stretch}
+.appt-search label{flex:1;min-width:0;margin:0}
+.appt-search input{width:100%}
+.appt-results{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.appt-results:empty{display:none}
+.appt-result{width:100%;text-align:left;padding:10px 12px;border:1px solid #e4e4e7;border-radius:8px;background:#fff;font:inherit;font-size:13px;cursor:pointer}
+.appt-result:hover{border-color:#047857;background:#ecfdf5}
+.appt-result:focus-visible{outline:2px solid #047857;outline-offset:2px}
+.appt-picker-actions{display:flex;flex-wrap:wrap;gap:8px}
+.appt-picker-actions:not(:has(button:not([hidden]))){display:none}
+.appt-ics{justify-self:start;width:fit-content;text-decoration:none}

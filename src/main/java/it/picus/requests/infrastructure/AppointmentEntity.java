@@ -37,6 +37,9 @@ public class AppointmentEntity {
     @Column(name = "municipality_code", nullable = false, length = 32) private String municipalityCode;
     @Column(name = "municipality_name", length = 120) private String municipalityName;
     @Column(nullable = false) private String venue;
+    @Column(name = "latitude") private Double latitude;
+    @Column(name = "longitude") private Double longitude;
+    @Column(name = "position_approximate") private Boolean positionApproximate;
     @Column(name = "contact_name", nullable = false, length = 120) private String contactName;
     @Column(name = "contact_phone", nullable = false, length = 32) private String contactPhone;
     @Column(name = "video_url", nullable = false, length = 2048) private String videoUrl;
@@ -63,6 +66,10 @@ public class AppointmentEntity {
         var details = value.details(); entity.date = details.date(); entity.startTime = details.startTime(); entity.endTime = details.endTime();
         entity.mode = details.mode(); entity.municipalityCode = details.municipalityCode(); entity.municipalityName = value.municipalityName();
         entity.venue = details.venue(); entity.contactName = details.contactName(); entity.contactPhone = details.contactPhone(); entity.videoUrl = details.videoUrl();
+        if (details.position() != null) {
+            entity.latitude = details.position().latitude(); entity.longitude = details.position().longitude();
+            entity.positionApproximate = details.position().approximate();
+        }
         entity.zoneId = value.zoneId(); entity.startsAt = value.startAt(); entity.endsAt = value.endAt().orElse(null);
         entity.status = value.status(); entity.activeRequestId = value.active() ? value.requestId() : null; entity.predecessorId = value.predecessorId();
         entity.createdAt = value.createdAt(); entity.confirmedAt = value.confirmedAt(); entity.publishedAt = value.publishedAt(); entity.version = value.version();
@@ -74,7 +81,9 @@ public class AppointmentEntity {
     Appointment toDomain() {
         return new Appointment(id, requestId, requestingOptId, acceptedProposalId, new ProviderKey(providerKind, providerId),
                 new ProposalRecipient(recipientType, recipientId), measureId, measureName, offerId, availabilityOfferVersion,
-                new AppointmentDetails(date, startTime, endTime, mode, municipalityCode, venue, contactName, contactPhone, videoUrl),
+                new AppointmentDetails(date, startTime, endTime, mode, municipalityCode, venue, contactName, contactPhone, videoUrl,
+                        latitude == null || longitude == null ? null
+                                : new AppointmentPosition(latitude, longitude, Boolean.TRUE.equals(positionApproximate))),
                 municipalityName, zoneId, status, predecessorId, createdAt, confirmedAt, publishedAt, version,
                 closedAt == null ? null : new AppointmentClosure(closedAt, closedBy, closureReason));
     }

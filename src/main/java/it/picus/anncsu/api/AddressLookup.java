@@ -27,4 +27,18 @@ public interface AddressLookup {
      * civics are geolocated, returns {@link ResolutionStatus#RESOLVED_STREET_LEVEL} with a representative, approximate point.
      */
     AddressResolution resolveStreet(AddressQuery query);
+
+    /** A geolocated house number: used to propose an address for a point chosen on a map. */
+    record NearestCivic(String street, String civic, double latitude, double longitude, double distanceMeters) {}
+
+    /** The closest geolocated civic of one municipality, within {@code maxMeters}. Never estimates an address. */
+    default java.util.Optional<NearestCivic> nearest(String municipalityIstat, double latitude, double longitude,
+            double maxMeters) {
+        return java.util.Optional.empty();
+    }
+
+    /** Average position of the geolocated civics of one municipality: only a starting view for a map. */
+    default java.util.Optional<GeoPoint> centre(String municipalityIstat) {
+        return java.util.Optional.empty();
+    }
 }

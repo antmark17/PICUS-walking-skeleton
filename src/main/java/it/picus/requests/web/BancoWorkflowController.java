@@ -369,10 +369,16 @@ public class BancoWorkflowController {
     @ResponseStatus(org.springframework.http.HttpStatus.NOT_FOUND)
     public void missing() {}
     public record AppointmentForm(String date,String startTime,String endTime,String mode,String municipalityCode,
-            String venue,String contactName,String contactPhone,String videoUrl) {
+            String venue,String contactName,String contactPhone,String videoUrl,
+            String latitude,String longitude,String positionApproximate) {
+        AppointmentForm(String date,String startTime,String endTime,String mode,String municipalityCode,
+                String venue,String contactName,String contactPhone,String videoUrl) {
+            this(date,startTime,endTime,mode,municipalityCode,venue,contactName,contactPhone,videoUrl,null,null,null);
+        }
         AppointmentDetails details() {
             return new AppointmentDetails(LocalDate.parse(date == null ? "" : date), LocalTime.parse(startTime == null ? "" : startTime),
-                    endTime==null || endTime.isBlank()?null:LocalTime.parse(endTime), DeliveryMode.valueOf(mode == null ? "" : mode), municipalityCode,venue,contactName,contactPhone,videoUrl);
+                    endTime==null || endTime.isBlank()?null:LocalTime.parse(endTime), DeliveryMode.valueOf(mode == null ? "" : mode), municipalityCode,venue,contactName,contactPhone,videoUrl,
+                    AppointmentPosition.parse(latitude, longitude, positionApproximate));
         }
         Map<String,String> errors(RuntimeException failure, DeclaredAvailability availability, Set<DeliveryMode> offeredModes) {
             Map<String,String> result = new LinkedHashMap<>();

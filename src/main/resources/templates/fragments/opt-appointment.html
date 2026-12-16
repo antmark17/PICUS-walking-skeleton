@@ -12,6 +12,7 @@
 </p>
 <p th:text="|Referente: ${a.details().contactName()} · ${a.details().contactPhone()}|">
 </p>
+<div class="appt-place" data-appt-place th:attr="data-lat=${a.details().position()?.latitude},data-lon=${a.details().position()?.longitude},data-approx=${a.details().position()?.approximate},data-label=|${a.details().venue()}, ${picusUi.municipality(a.municipalityName().orElse(''))}|"></div>
 </div>
 <div class="g3-appointment-facts" th:if="${a.details().mode().name() == 'REMOTE'}">
 <p>Da remoto</p><a th:href="${a.details().videoUrl()}" target="_blank" rel="noopener noreferrer">Apri videochiamata</a>

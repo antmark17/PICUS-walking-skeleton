@@ -52,7 +52,7 @@
           if(label==='Luogo e referente'&&(card.dataset.panelVenue||card.dataset.panelContact||card.dataset.panelPhone)){
             field('Luogo',[card.dataset.panelTown,card.dataset.panelVenue].filter(Boolean).join(' · '));
             const phone=card.dataset.panelPhone,dd=field('Referente',card.dataset.panelContact||phone||'');
-            if(phone&&dd){const clean=phone.replace(/[\s().-]/g,'');const a=el('a','',phone);if(/^\+?\d{3,20}$/.test(clean))a.href='tel:'+clean;if(!card.dataset.panelContact)dd.replaceChildren(a);else dd.append(document.createTextNode(' · '),a);}continue;
+            const place=el('div','appt-place');place.dataset.apptPlace='';place.dataset.label=[card.dataset.panelVenue,card.dataset.panelTown].filter(Boolean).join(', ');for(const [k,v] of [['lat',card.dataset.panelLat],['lon',card.dataset.panelLon],['approx',card.dataset.panelApprox]])if(v)place.dataset[k]=v;facts.append(place);if(phone&&dd){const clean=phone.replace(/[\s().-]/g,'');const a=el('a','',phone);if(/^\+?\d{3,20}$/.test(clean))a.href='tel:'+clean;if(!card.dataset.panelContact)dd.replaceChildren(a);else dd.append(document.createTextNode(' · '),a);}continue;
           }
           if(label==='Link video'){try{const u=new URL(value);if(['http:','https:'].includes(u.protocol)){const a=el('a','','Apri videochiamata');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';if(modeField)modeField.append(document.createTextNode(' · '),a);else field(label,'Videochiamata').replaceChildren(a);continue;}}catch(_){}}
           field(label,value);
@@ -70,7 +70,7 @@
           if(['publish','complete'].includes(op)){clone.classList.add('v363-primary-action');panel.actions.append(clone);}else{const d=el('details','v3520b-action');d.append(el('summary','',labels[op]),clone);panel.actions.append(d);}
         }
         for(const c of card.querySelectorAll(':scope > section.g3-item')){const t=c.querySelector('p')?.textContent.trim();if(t)panel.body.append(el('h3','','Segnalazione'),el('p','v3515-muted',t));}
-        const target=new URL(url);target.searchParams.set('focusAppointment',row.dataset.appointmentId);if(edit)panel.actions.append(fullLink(target,'Modifica appuntamento nella richiesta'));if(revise)panel.actions.append(fullLink(target,'Riprogramma nella richiesta'));panel.actions.append(fullLink(target,'Vai alla richiesta'));panel.prepareActions();organizeActions();panel.actions.hidden=false;
+        const target=new URL(url);target.searchParams.set('focusAppointment',row.dataset.appointmentId);if(edit)panel.actions.append(fullLink(target,'Modifica appuntamento nella richiesta'));if(revise)panel.actions.append(fullLink(target,'Riprogramma nella richiesta'));if(['CONFIRMED','PUBLISHED'].includes(row.dataset.appointmentStatus)){const ics=el('a','secondary-button appt-ics','Aggiungi al calendario');ics.href='/banco/appointments/'+row.dataset.appointmentId+'/calendar.ics';ics.download='';panel.actions.append(ics);}panel.actions.append(fullLink(target,'Vai alla richiesta'));panel.prepareActions();organizeActions();panel.actions.hidden=false;
       }catch(_){if(pending===controller&&dialog.open)panel.body.replaceChildren(el('p','','Impossibile caricare il dettaglio. Apri la richiesta per continuare.'));}
       finally{clearTimeout(timer);if(pending===controller)panel.body.removeAttribute('aria-busy');}
     }

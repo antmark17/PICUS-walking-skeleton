@@ -16,6 +16,7 @@ import it.picus.anncsu.api.MunicipalityRef;
 import it.picus.anncsu.api.ResolutionStatus;
 import it.picus.anncsu.api.StreetRef;
 import it.picus.anncsu.infrastructure.AnncsuArchive;
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -57,6 +58,36 @@ public class AnncsuAddressService implements AddressLookup {
 
     @Override
     public ArchiveInfo archiveInfo() { return archive.info(); }
+
+    // ---- reverse ----------------------------------------------------------------------------------------------
+
+    @Override
+    public Optional<NearestCivic> nearest(String istat, double latitude, double longitude, double maxMeters) {
+        JdbcTemplate t = archive.template();
+        if (t == null || istat == null || !(maxMeters > 0)) return Optional.empty();
+        // Bounding box first; the scan is confined to one municipality by the civic index.
+        double dLat = maxMeters / 111_000d;
+        double scale = Math.max(0.1, Math.cos(Math.toRadians(latitude)));
+        double dLon = dLat / scale;
+        return t.query("SELECT c.lat, c.lon, s.odonimo, c.civ_num, c.esp FROM civic c "
+                + "JOIN street s ON s.istat = c.istat AND s.prog = c.street_prog "
+                + "WHERE c.istat = ? AND c.lat BETWEEN ? AND ? AND c.lon BETWEEN ? AND ? "
+                + "ORDER BY POWER(c.lat - ?, 2) + POWER((c.lon - ?) * ?, 2) LIMIT 1",
+                (rs, i) -> new NearestCivic(rs.getString(3),
+                        new AddressNormalizer.ParsedCivic(rs.getInt(4), rs.getString(5)).label(),
+                        rs.getDouble(1), rs.getDouble(2), metres(latitude, longitude, rs.getDouble(1), rs.getDouble(2))),
+                istat, latitude - dLat, latitude + dLat, longitude - dLon, longitude + dLon, latitude, longitude, scale)
+                .stream().filter(c -> c.distanceMeters() <= maxMeters).findFirst();
+    }
+
+    @Override
+    public Optional<GeoPoint> centre(String istat) {
+        JdbcTemplate t = archive.template();
+        if (t == null || istat == null) return Optional.empty();
+        return t.query("SELECT AVG(lat), AVG(lon) FROM civic WHERE istat = ? AND lat IS NOT NULL",
+                (rs, i) -> rs.getObject(1) == null ? null : new GeoPoint(rs.getDouble(1), rs.getDouble(2), null), istat)
+                .stream().filter(java.util.Objects::nonNull).findFirst();
+    }
 
     // ---- municipalities ---------------------------------------------------------------------------------------
 

@@ -57,6 +57,23 @@ class AppointmentFlowIntegrationTest extends AbstractAppointmentScenario {
         assertEquals(1, appointments.listPublishedMine().size());
         assertThrows(AppointmentConflictException.class, () -> { banco(); appointments.publish(published.id(), published.version()); });
     }
+    @Test void chosenPositionIsPersistedSharedWithTheRequesterAndExportDoesNotChangeTheAppointment() {
+        var base = inPerson(10, 11);
+        var here = new AppointmentPosition(40.68, 14.76, true);
+        var created = create(first, new AppointmentDetails(base.date(), base.startTime(), base.endTime(), base.mode(),
+                base.municipalityCode(), base.venue(), base.contactName(), base.contactPhone(), null, here)).appointment();
+        assertEquals(here, appointments.getForBanco(created.id()).appointment().details().position());
+        optB(); var confirmed = appointments.confirm(created.id(), created.version());
+        banco(); var published = appointments.publish(confirmed.id(), confirmed.version()).appointment();
+        optA(); assertEquals(here, appointments.getPublished(created.id()).details().position());
+        var controller = new it.picus.requests.web.AppointmentCalendarController(appointments);
+        var file = controller.forOpt(created.id());
+        assertTrue(new String(file.getBody(), java.nio.charset.StandardCharsets.UTF_8).contains("BEGIN:VEVENT"));
+        assertEquals("text/calendar; charset=UTF-8", file.getHeaders().getFirst("Content-Type"));
+        opt(java.util.UUID.randomUUID());
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> controller.forOpt(created.id()), "OPT estranea");
+        banco(); assertEquals(published, appointments.getForBanco(created.id()).appointment());
+    }
     @Test void editsBeforeConfirmationUseVersioningAndAfterConfirmationCreateNewVersion() {
         var draft = create(first, remote(10, 11)).appointment();
         var edited = appointments.updateDetails(draft.id(), draft.version(), remote(11, 12)).appointment();

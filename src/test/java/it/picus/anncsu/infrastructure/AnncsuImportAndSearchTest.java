@@ -89,6 +89,18 @@ class AnncsuImportAndSearchTest {
         try (ResultSet rs = s.executeQuery(sql)) { rs.next(); return rs.getLong(1); }
     }
 
+    // ---- reverse ----------------------------------------------------------------------------------------------
+
+    @Test
+    void proposesTheClosestGeolocatedCivicOfTheChosenMunicipalityOnly() {
+        var found = service.nearest("063049", 40.83868, 14.24861, 150).orElseThrow();
+        assertThat(found.street()).isEqualTo("VIA TOLEDO");
+        assertThat(found.civic()).isEqualTo("1");
+        assertThat(found.distanceMeters()).isLessThan(10);
+        assertThat(service.nearest("063049", 40.95, 14.60, 150)).isEmpty(); // troppo lontano: nessun indirizzo inventato
+        assertThat(service.nearest("065001", 40.83868, 14.24861, 150)).isEmpty(); // altro comune
+    }
+
     // ---- municipalities ---------------------------------------------------------------------------------------
 
     @Test

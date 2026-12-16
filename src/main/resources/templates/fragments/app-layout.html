@@ -31,8 +31,10 @@
   <script defer th:if="${activePage == 'appointments'}" th:src="@{/js/picus-calendar-v35.js}" src="/js/picus-calendar-v35.js"></script>
   <link rel="stylesheet" th:if="${activePage == 'dashboard' or (area == 'BANCO' and activePage == 'statistics')}" th:href="@{/css/picus-dashboard-v35.css}" href="/css/picus-dashboard-v35.css">
   <script defer th:if="${area == 'BANCO' and activePage == 'statistics'}" th:src="@{/js/picus-statistics-v35.js}" src="/js/picus-statistics-v35.js"></script>
-  <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/assets/leaflet-1.9.4/leaflet.css}">
-  <script defer th:if="${area == 'BANCO'}" th:src="@{/assets/leaflet-1.9.4/leaflet.js}"></script>
+  <link rel="stylesheet" th:if="${area == 'BANCO' or activePage == 'appointments'}" th:href="@{/assets/leaflet-1.9.4/leaflet.css}">
+  <script defer th:if="${area == 'BANCO' or activePage == 'appointments'}" th:src="@{/assets/leaflet-1.9.4/leaflet.js}"></script>
+  <link rel="stylesheet" th:if="${activePage == 'appointments' or activePage == 'requests'}" th:href="@{/css/picus-appointment-map.css}">
+  <script defer th:if="${activePage == 'appointments' or activePage == 'requests'}" th:src="@{/js/picus-appointment-map.js}"></script>
   <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-territory-v35.css}" href="/css/picus-territory-v35.css">
   <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-territory-map-v366.css}">
   <script defer th:if="${area == 'BANCO'}" th:src="@{/js/picus-map-v366.js}"></script>

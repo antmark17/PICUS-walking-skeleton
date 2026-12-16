@@ -47,7 +47,7 @@
 <div th:replace="~{fragments/opt-appointment :: appointmentSummary(${a})}">
 </div>
 <div class="g3-muted v3521-appointment-kind"><span th:text="${a.provider().kind().name() == 'PICUS_REMOTE' ? 'Centro PICUS · Da remoto' : 'Incarico professionale'}"></span><span class="v354-appointment-progress" th:if="${a.status().name() == 'CONFIRMED'}">In attesa di pubblicazione Banco</span><span class="v354-appointment-progress" th:if="${a.status().name() == 'PUBLISHED'}">Dettagli pubblicati per la OPT richiedente</span></div>
-<div class="g3-opt-appointment-actions"><form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/operator/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
+<div class="g3-opt-appointment-actions"><a class="secondary-button appt-ics" download th:if="${a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}" th:href="@{/operator/appointments/{id}/calendar.ics(id=${a.id()})}">Aggiungi al calendario</a><form class="g3-form" method="post" th:if="${a.status().name() == 'PENDING_CONFIRMATION'}" th:action="@{/operator/appointments/{id}/confirm(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}"><button class="primary-button">Conferma dettagli</button>
 </form>
 <details class="g3-opt-signal" th:if="${a.status().name() == 'PENDING_CONFIRMATION' or a.status().name() == 'CONFIRMED' or a.status().name() == 'PUBLISHED'}"><summary>Segnala modifica</summary>
 <form method="post" class="g3-form" th:action="@{/operator/appointments/{id}/change-requests(id=${a.id()})}"><input type="hidden" name="version" th:value="${a.version()}">
