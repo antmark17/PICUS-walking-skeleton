@@ -73,10 +73,8 @@ class OptNewRequestFlowMvcTest {
                 .andExpect(content().string(not(containsString("th:field="))))
                 .andReturn();
         String html = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
-        var placeholder = java.util.regex.Pattern.compile("<option\\b(?=[^>]*\\bvalue=\"\")(?=[^>]*\\bselected(?:=|\\s|>))[^>]*>").matcher(html);
-        org.junit.jupiter.api.Assertions.assertTrue(placeholder.find(), "La misura iniziale deve essere vuota");
-        var active = java.util.regex.Pattern.compile("<option\\b(?=[^>]*\\bvalue=\"Misura[^\"]*\")(?=[^>]*\\bselected(?:=|\\s|>))[^>]*>").matcher(html);
-        org.junit.jupiter.api.Assertions.assertFalse(active.find(), "Nessuna misura deve essere preselezionata");
+        var checked = java.util.regex.Pattern.compile("<input\\b(?=[^>]*\\btype=\"radio\")(?=[^>]*\\bchecked(?:=|\\s|>))[^>]*>").matcher(html);
+        org.junit.jupiter.api.Assertions.assertFalse(checked.find(), "Nessuna misura deve essere preselezionata");
         savePreview("opt-new-request.html", html);
     }
 

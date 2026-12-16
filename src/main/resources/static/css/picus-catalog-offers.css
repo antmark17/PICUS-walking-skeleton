@@ -286,3 +286,16 @@
  .picus-app .v363-catalog .v363c-bar :is(button,a){min-height:44px;font-size:13px;white-space:normal}
  .picus-app .v363-catalog .v363c-bar .g3-provider-actions,.picus-app .v363-catalog .v363c-bar .g3-professional-actions{width:auto;display:flex;gap:6px}
 }
+
+/* V36.9 Catalogo compatto: una misura per riga, le disattivate in fondo e attenuate. */
+.picus-app .v363-catalog .v363-measure{grid-template-columns:minmax(0,1fr) 128px 104px 190px;gap:16px;padding:10px 0}
+.picus-app .v363-catalog .v363-measure-copy{gap:0}
+.picus-app .v363-catalog .v363-measure-copy h3{font-size:14px;line-height:20px;font-weight:600}
+.picus-app .v363-catalog .v363-measure-copy p{font-size:13px;line-height:19px;color:var(--muted-foreground);max-width:none}
+.picus-app .v363-catalog .v369-mode{font-size:13px;color:var(--muted-foreground)}
+.picus-app .v363-catalog .v363-measure .v363-actions{justify-content:flex-end;flex-wrap:nowrap}
+.picus-app .v363-catalog .v363-measure .v363-actions>*{min-height:34px;padding-inline:12px}
+.picus-app .v363-catalog .v363-measure[data-offer-status=INACTIVE] h3{color:var(--muted-foreground)}
+@media(max-width:900px){.picus-app .v363-catalog .v363-measure{grid-template-columns:auto auto minmax(0,1fr);gap:8px 12px}
+.picus-app .v363-catalog .v363-measure-copy{grid-column:1/-1}.picus-app .v363-catalog .v363-measure .v363-actions{justify-content:flex-end}}
+@media(max-width:480px){.picus-app .v363-catalog .v363-measure{grid-template-columns:auto minmax(0,1fr)}.picus-app .v363-catalog .v363-measure .v363-actions{grid-column:1/-1;justify-content:flex-start}}

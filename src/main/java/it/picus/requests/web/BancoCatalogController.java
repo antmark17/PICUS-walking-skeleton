@@ -33,7 +33,8 @@ public class BancoCatalogController {
     }
     @GetMapping("/catalog")
     public String catalog(Model model,Principal principal) {
-        model.addAttribute("measures",catalog.listForBanco()); account(model,principal);return "banco/catalog";
+        // Le misure in uso per prime; quelle disattivate restano in fondo.
+        model.addAttribute("measures",catalog.listForBanco().stream().sorted(Comparator.comparing((it.picus.catalog.api.MeasureView m)->!m.active()).thenComparing(it.picus.catalog.api.MeasureView::name,String.CASE_INSENSITIVE_ORDER)).toList()); account(model,principal);return "banco/catalog";
     }
     @GetMapping("/providers")
     public String providers(Model model,Principal principal) {

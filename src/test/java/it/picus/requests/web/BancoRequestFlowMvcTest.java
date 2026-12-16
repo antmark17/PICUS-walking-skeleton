@@ -110,13 +110,13 @@ class BancoRequestFlowMvcTest {
     }
 
     @Test
-    void dettaglioMostraIdentificativoOPTESalvaAnteprima() throws Exception {
+    void dettaglioMostraLaOrganizzazioneSenzaCodiciInterniESalvaAnteprima() throws Exception {
         when(useCases.getForBanco(ID1)).thenReturn(request(ID1, OPT1, "Misura A", RequestStatus.DA_VALUTARE));
         MvcResult result = mvc.perform(get("/banco/requests/{id}", ID1).principal(() -> "banco"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("banco/request-detail"))
                 .andExpect(content().string(containsString(ID1.toString())))
-                .andExpect(content().string(containsString(OPT1.toString())))
+                .andExpect(content().string(not(containsString(OPT1.toString()))))
                 .andExpect(content().string(containsString("Avvia elaborazione")))
                 .andReturn();
         verify(useCases).getForBanco(ID1);

@@ -145,3 +145,16 @@ body.picus-app .main .content.g3-opt-inbox .g3-proposal-card > a.g3-proposal-lin
 /* Single-step creation: the sole editable field stays in the original form. */
 .picus-app .g3-opt-modal[data-kind=new] .g3-dialog-header h2,.picus-app .g3-opt-page .page-heading h1{color:#064e3b}
 .picus-app .g3-opt-new-form .g3-opt-fields label[hidden],.picus-app .g3-opt-new-form .g3-request-review-summary[hidden]{display:none!important}
+
+/* V36.9 Scelta della misura: elenco leggibile con descrizione, al posto del menu a tendina. */
+.picus-app .v369-measures{border:0;margin:0;padding:0;min-width:0}
+.picus-app .v369-measures legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
+.picus-app .v369-measure-list{display:grid;gap:6px;max-height:min(46vh,360px);overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.picus-app .v369-measure-option{display:flex;align-items:flex-start;gap:10px;margin:0;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);cursor:pointer;font-weight:400}
+.picus-app .v369-measure-option:hover{border-color:#86b8a4}
+.picus-app .v369-measure-option:has(input:checked){border-color:var(--primary,#047857);background:#eef7f2}
+.picus-app .v369-measure-option:focus-within{outline:2px solid var(--primary,#047857);outline-offset:1px}
+.picus-app .v369-measure-option input{flex:0 0 auto;width:16px;height:16px;min-height:0;margin:2px 0 0;accent-color:var(--primary,#047857)}
+.picus-app .v369-measure-option span{display:grid;min-width:0}
+.picus-app .v369-measure-option strong{font-size:14px;line-height:20px;font-weight:600}
+.picus-app .v369-measure-option small{font-size:12px;line-height:18px;color:var(--muted-foreground)}

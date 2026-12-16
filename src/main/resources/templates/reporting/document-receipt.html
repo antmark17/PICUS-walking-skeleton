@@ -1,6 +1,6 @@
 <!doctype html><html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Ricevuta documento', ${area}, 'reports')}">
 <head><title>Ricevuta documento</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content v364-report g3-report-page">
-<div class="page-heading"><h1>Ricevuta documento trimestrale</h1><p>Documento ricevuto e conservato nel sistema.</p></div>
+<div class="page-heading"><h1>Ricevuta documento trimestrale</h1><p>Documento consegnato al Banco.</p></div>
 <p class="dashboard-notice g3-notice-success" role="status" th:if="${reportSuccess != null}" th:text="${reportSuccess}"></p>
 <p class="dashboard-notice" role="alert" th:if="${reportError != null}" th:text="${reportError}"></p>
 
@@ -13,6 +13,6 @@
 <div><dt>Nome documento</dt><dd th:text="${receipt.filename()}"></dd></div>
 <div><dt>Dimensione in byte</dt><dd th:text="${receipt.size()}"></dd></div>
 <div><dt>SHA-256</dt><dd style="overflow-wrap:anywhere" th:text="${receipt.sha256()}"></dd></div>
-</dl><p>La ricevuta attesta l'acquisizione tecnica, non la verifica del contenuto o della firma.</p>
+</dl><p>La ricevuta conferma la consegna, non la verifica del contenuto o della firma.</p>
 <a class="primary-button" th:href="@{${base + '/' + receipt.id() + '/download'}}">Scarica documento originale</a></section>
 </div></main></body></html>

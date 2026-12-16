@@ -17,7 +17,7 @@
 </div><label><input type="checkbox" name="confirmed" value="true" required> Confermo il trimestre, la completezza del documento e l'assenza di dati identificativi degli assistiti.</label>
 <p class="g3-muted">La conferma non è una firma digitale né certifica i contenuti. Per correzioni contatta il Banco.</p>
 <button class="primary-button" type="submit">Trasmetti scheda</button></form></section>
-<section class="dashboard-panel"><h2>Documenti ricevuti dal sistema</h2><p th:if="${#lists.isEmpty(rows)}">Nessun documento trasmesso.</p>
+<section class="dashboard-panel"><h2>Documenti trasmessi</h2><p th:if="${#lists.isEmpty(rows)}">Nessun documento trasmesso.</p>
 <div class="table-wrap" th:unless="${#lists.isEmpty(rows)}"><table class="requests-table"><thead><tr><th>Periodo</th><th>Documento</th><th>Ricezione</th><th>Azioni</th></tr></thead><tbody>
 <tr th:each="r : ${rows}"><td th:text="|T${r.quarter()} ${r.year()}|"></td><td th:text="${r.filename()}"></td><td th:text="${picusUi.dateTime(r.receivedAt())}"></td><td><a th:href="@{/operator/reports/documents/{id}(id=${r.id()})}">Ricevuta e download</a></td></tr>
 </tbody></table></div></section>

@@ -37,7 +37,7 @@
 <input type="hidden" name="measureId" th:value="${formData.measureId()}">
 </div>
 <label th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Comune<select data-native-select name="municipalityCode" required><option value="">Seleziona comune</option><option th:each="m : ${municipalities}" th:value="${m.code()}" th:text="${picusUi.municipality(m.name())}" th:selected="${m.code() == municipalityCode}"></option></select></label>
-<p th:if="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Modalità esclusiva: da remoto (senza comune).</p>
+<p th:if="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">Erogazione solo da remoto.</p>
 <input th:if="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}" type="hidden" name="remote" value="true">
 <fieldset class="g3-fields v363-delivery" th:unless="${banco and (offer == null or offer.kind().name() == 'PICUS_REMOTE')}">
 <legend>Modalità di erogazione</legend>

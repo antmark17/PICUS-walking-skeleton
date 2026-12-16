@@ -47,3 +47,9 @@ body.picus-app .comm-section-heading>.comm-actions{flex-wrap:wrap;justify-conten
 @media(max-width:767px){body.picus-app .main>.content.v364c-catalog-shell>.page-heading h1{font-size:24px;line-height:30px}body.picus-app .comm-section-heading>.comm-actions{justify-content:flex-start}}
 /* Native checkbox and radio accents follow the PICUS primary color. */
 body.picus-app input:is([type=checkbox],[type=radio]){accent-color:var(--primary,#047857)}
+
+/* V36.9 Titoli: una sola voce in tutte le aree. Antracite, stessa scala; il verde resta ad azioni e stati. */
+body.picus-app #main-content h1{font:650 26px/32px var(--font);letter-spacing:-.025em;color:var(--foreground);overflow-wrap:anywhere;text-wrap:balance}
+body.picus-app #main-content :is(h2,h3,h4):not(.v352-action-panel h2),
+body.picus-app dialog :is(h1,h2,h3,h4){color:var(--foreground)}
+@media(max-width:720px){body.picus-app #main-content h1{font-size:22px;line-height:28px}}

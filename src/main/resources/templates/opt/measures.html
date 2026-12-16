@@ -27,10 +27,10 @@
 <details class="g3-opt-offer-availability"><summary>Disponibilità e indisponibilità</summary><th:block th:replace="~{fragments/offer-availability :: availability(${o.availability()},${o.unavailability()})}"/></details>
 <footer class="g3-provider-footer"><div class="g3-provider-actions"><a class="secondary-button" th:href="@{/opt/measures/{id}(id=${o.id()})}">Modifica e storico</a></div></footer></div></article>
 </div></section></div>
-<section class="dashboard-panel g3-opt-catalog-panel" th:unless="${offersPage}"><h2>Misure disponibili</h2><div data-offer-collection="measures"><th:block th:replace="~{fragments/catalog-offers :: filters('measures')}"/><div class="g3-stack" id="g3-opt-catalog-list"><article class="g3-list-row" data-offer-row data-offer-status="ACTIVE" th:each="m : ${measures}" th:attr="data-offer-modes=${m.remoteAllowed() ? 'REMOTE' : 'IN_PERSON'}"><div class="g3-row-copy">
-<div class="g3-inline"><strong th:text="${m.name()}"></strong><span class="dashboard-status badge-success">Attiva</span></div>
+<section class="dashboard-panel g3-opt-catalog-panel" th:unless="${offersPage}"><h2>Misure disponibili</h2><div data-offer-collection="measures"><th:block th:replace="~{fragments/catalog-offers :: filters('activeMeasures')}"/><div class="g3-stack" id="g3-opt-catalog-list"><article class="g3-list-row" data-offer-row data-offer-status="ACTIVE" th:each="m : ${measures}" th:attr="data-offer-modes=${m.remoteAllowed() ? 'REMOTE' : 'IN_PERSON'}"><div class="g3-row-copy">
+<div class="g3-inline"><strong th:text="${m.name()}"></strong></div>
 <p class="g3-muted" th:text="${m.description()}"></p>
-<p class="g3-muted g3-measure-mode" th:text="${m.remoteAllowed() ? 'Modalità remota compatibile' : 'Modalità remota non prevista'}"></p>
+<p class="g3-muted g3-measure-mode" th:if="${m.remoteAllowed()}">Anche da remoto</p>
 </div></article><p class="g3-empty" data-offer-empty th:hidden="${not #lists.isEmpty(measures)}">Nessuna misura trovata.</p></div></div></section>
 </div>
 </main>

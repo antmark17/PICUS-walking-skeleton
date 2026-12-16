@@ -1,8 +1,10 @@
 # PICUS - avvio dell'ambiente accademico completo su un database dedicato (.local-data/academic).
 # Primo avvio: crea OPT ufficiali, territorio ISTAT, posizioni, catalogo, offerte, account e scenari simulati.
 # Avvii successivi: riusa i dati, senza sovrascrivere nulla.
+# -DataDirectory permette un secondo ambiente separato (collaudo, registrazione) senza toccare il primo.
 param(
     [int]$Port = 8136,
+    [string]$DataDirectory = './.local-data/academic',
     [switch]$Reset,
     [switch]$SkipBuild
 )
@@ -13,7 +15,10 @@ if (-not $env:PICUS_DEMO_PASSWORD -or $env:PICUS_DEMO_PASSWORD.Length -lt 12) {
     throw 'Impostare PICUS_DEMO_PASSWORD (almeno 12 caratteri): sara la password degli account dimostrativi.'
 }
 
-$database = 'jdbc:h2:file:./.local-data/academic/picus-academic;DB_CLOSE_ON_EXIT=FALSE'
+# Il nome del file resta picus-academic: il profilo rifiuta qualunque altro database.
+$data = $DataDirectory.Replace('\', '/').TrimEnd('/')
+if (-not ($data -match '^([A-Za-z]:|/|\./)')) { $data = "./$data" }
+$database = "jdbc:h2:file:$data/picus-academic;DB_CLOSE_ON_EXIT=FALSE"
 # Variabili ereditate dalla sessione che potrebbero dirottare il profilo academic su un altro database
 # o attivare servizi esterni: vengono tolte solo per la durata di questo avvio e poi ripristinate.
 $isolated = @('SPRING_DATASOURCE_URL', 'SPRING_DATASOURCE_USERNAME', 'SPRING_DATASOURCE_PASSWORD',
@@ -39,14 +44,14 @@ try {
     if (-not (Test-Path -LiteralPath $jar)) { throw 'Jar mancante: eseguire senza -SkipBuild.' }
     if ($Reset) {
         # -Reset non cancella: mette da parte il database precedente.
-        $db = '.local-data/academic/picus-academic.mv.db'
+        $db = "$data/picus-academic.mv.db"
         if (Test-Path -LiteralPath $db) {
-            Move-Item -LiteralPath $db -Destination ('.local-data/academic/picus-academic-{0:yyyyMMdd-HHmmss}.mv.db' -f (Get-Date))
+            Move-Item -LiteralPath $db -Destination ('{0}/picus-academic-{1:yyyyMMdd-HHmmss}.mv.db' -f $data, (Get-Date))
         }
     }
     Write-Host "PICUS su http://localhost:$Port/login - utenti: banco, opt_demo_01, operator_internal, operator_external"
     # La riga di comando ha precedenza su ambiente e file: il database resta quello dedicato.
-    & java -jar $jar '--spring.profiles.active=academic' "--server.port=$Port" "--spring.datasource.url=$database" '--picus.mail.mode=file'
+    & java -jar $jar '--spring.profiles.active=academic' "--server.port=$Port" "--spring.datasource.url=$database" '--picus.mail.mode=file' "--picus.mail.directory=$data/mail"
     if ($LASTEXITCODE -ne 0) { throw "PICUS terminato con codice $LASTEXITCODE" }
 } finally {
     Pop-Location
