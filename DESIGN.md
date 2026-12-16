@@ -64,3 +64,9 @@ token e diverse spaziature escono dalla scala di 4 px. Un riordino va fatto come
 ## V36.9.1 · gerarchia e densità
 
 Queste indicazioni prevalgono sulle precedenti. Inter, titoli antracite, verde per azioni e stati, arancione per selezione e precisione approssimativa. In picus-polish.css il titolo varia da 24 a 30 px, i pannelli usano 18 px e i gruppi 15 px. I conteggi hanno cifre tabulari. Nei riepiloghi la barra superiore indica le registrate e quella inferiore le confermate, con la stessa base. La scheda mantiene un solo form di salvataggio. Lo stepper porta il focus sul passaggio e conserva i controlli durante la navigazione. Le mappe usano PicusMap.tiles e riservano la numerazione al matching.
+
+## V36.9.2 · territorio e appuntamenti
+
+Il riferimento visivo è la coppia Erogatori e Anagrafiche e territorio. PicusMap.create gestisce Leaflet, i due layer Esri, i confini comunali ISTAT 2023, zoom, ricentramento e schermo intero. PicusMap.selectedTown condivide lo stile arancione del comune pertinente. Il codice ISTAT arriva dalla sede selezionata o dall’appuntamento autorizzato. La vista iniziale comprende comune e punto. Il pulsante Dettaglio strada ingrandisce il punto e Ricentra torna alla vista comunale.
+
+Negli appuntamenti la cornice v366-frame include la legenda anche a schermo intero. Il cerchio da 34 px con simbolo del luogo è verde pieno per il punto preciso, bianco con profilo verde tratteggiato per quello approssimativo. In assenza di coordinate si mostra solo il territorio, quando disponibile. Nessun centroide sostituisce un indirizzo. Il popup accessibile da tastiera riporta indirizzo e precisione. La numerazione e la gerarchia di scelta restano riservate al matching. Per gli incontri remoti resta il collegamento alla videochiamata.
