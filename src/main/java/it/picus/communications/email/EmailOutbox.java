@@ -2,6 +2,7 @@ package it.picus.communications.email;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,21 +32,25 @@ public class EmailOutbox {
 
     public boolean enabled() { return enabled; }
 
+    /** Il database arrotonda ai microsecondi: ai millisecondi un messaggio appena accodato e subito dovuto. */
+    private static Instant now() { return Instant.now().truncatedTo(ChronoUnit.MILLIS); }
+
     @Transactional
     public void enqueue(String recipient, String subject, String body) {
         // Senza trasporto configurato non si accumulano messaggi destinati a partire molto dopo.
-        if (enabled) messages.save(new EmailOutboxEntity(recipient, subject, body, Instant.now()));
+        if (enabled) messages.save(new EmailOutboxEntity(recipient, subject, body, now()));
     }
 
     @Scheduled(initialDelayString = "${picus.mail.dispatch-delay:PT10S}", fixedDelayString = "${picus.mail.dispatch-delay:PT10S}")
     @Transactional
     public void dispatch() {
-        dispatch(Instant.now());
+        dispatch(now());
     }
 
     @Transactional
-    public void dispatch(Instant now) {
+    public void dispatch(Instant instant) {
         if (!enabled) return;
+        var now = instant.truncatedTo(ChronoUnit.MILLIS);
         for (var message : messages.findTop50BySentAtIsNullAndAttemptsLessThanAndNextAttemptAtLessThanEqualOrderByCreatedAt(
                 MAX_ATTEMPTS, now)) {
             message.attempts++;
