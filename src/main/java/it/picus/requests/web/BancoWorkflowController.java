@@ -1,5 +1,6 @@
 package it.picus.requests.web;
 
+import it.picus.operators.api.OperatorType;
 import it.picus.matching.domain.ProviderRankingPolicy;
 import it.picus.integration.OrganizationGeography;
 import it.picus.territory.api.TerritoryLookup;
@@ -37,6 +38,7 @@ public class BancoWorkflowController {
     @Autowired private ProviderOfferUseCases optOffers;
     @Autowired private ProfessionalOfferUseCases professionalOffers;
     @Autowired private it.picus.identity.api.ProviderAccountLookup providerAccounts;
+    @Autowired private it.picus.operators.application.OperatorManagementService operatorRegistry;
 
     private final OrganizationGeography geography;
     private final TerritoryLookup places;
@@ -116,6 +118,16 @@ public class BancoWorkflowController {
                     if (OrganizationGeography.seatMatches(profile,town,c.venue().orElse(null))) seats.put(c.offerId(),profile);
                 });
                 model.addAttribute("seats",seats);
+                // US-OPS-02: il personale censito dell'OPT e un'informazione sul candidato, non un candidato in piu.
+                var census=operatorRegistry.list().stream().filter(o -> o.active() && o.type()==OperatorType.ESTERNO_OPT
+                        && o.measureIds().contains(result.measureId())).toList();
+                var optStaff=new HashMap<UUID,String>();
+                candidates.stream().filter(c -> c.provider().kind()==ProviderKind.OPT).forEach(c -> {
+                    var staff=census.stream().filter(o -> o.organizationId().equals(c.provider().id()))
+                            .map(o -> o.firstName()+" "+o.lastName()).sorted().collect(java.util.stream.Collectors.joining(", "));
+                    if (!staff.isEmpty()) optStaff.put(c.offerId(), staff);
+                });
+                model.addAttribute("optStaff",optStaff);
                 var requester=requests.getForBanco(id).organizationId();
                 model.addAttribute("requesterSeat",profiles.getOrDefault(requester,OrganizationGeography.Profile.EMPTY));
                 model.addAttribute("requesterCode",places.findOptMunicipalityCode(requester).map(places::canonicalCode).orElse(""));

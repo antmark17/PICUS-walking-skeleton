@@ -26,6 +26,7 @@
       <dl class="v367-facts">
         <div><dt>Territorio</dt><dd th:if="${c.area.name() == 'REMOTE'}">Da remoto</dd><dd th:unless="${c.area.name() == 'REMOTE'}"><span th:text="${picusUi.municipality(municipalityNames.getOrDefault(c.municipalityCode.orElse(''), c.municipalityCode.orElse('—')))}"></span><small class="v367-area" th:attr="data-area=${c.area.name()}" th:text="${c.area.name() == 'SAME_MUNICIPALITY' ? 'Stesso comune' : 'Comune confinante'}"></small></dd></div>
         <div><dt>Tipo</dt><dd th:text="${c.provider.kind.name() == 'OPT' ? 'OPT' : (c.provider.kind.name() == 'PROGRAM_OPERATOR' ? 'Operatore del programma' : 'Centro PICUS')}"></dd></div>
+        <div th:if="${optStaff.containsKey(c.offerId)}"><dt>Operatori censiti</dt><dd th:text="${optStaff.get(c.offerId)}"></dd></div>
         <div><dt>Appuntamenti attivi</dt><dd th:text="${c.activeAppointmentLoad.isPresent() ? c.activeAppointmentLoad.getAsLong() : 'Non disponibile'}"></dd></div>
       </dl>
       <div class="v367-hours"><p th:text="|Disponibilità dichiarata (${#strings.toLowerCase(picusUi.modes(c.modes))})|"></p>
