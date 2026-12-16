@@ -1,0 +1,43 @@
+/* V36.6 - territory map. Design tokens only; layout scoped to .v366-*. */
+.picus-app .v366-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:start}
+.picus-app .v366-map-column,.picus-app .v366-side{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+.picus-app .v366-map{height:min(68vh,640px);min-height:360px;border:1px solid var(--border);border-radius:6px;background:var(--muted);isolation:isolate}
+.picus-app .v366-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0;padding:0;list-style:none;font-size:12px;color:var(--muted-foreground)}
+.picus-app .v366-legend li{display:flex;align-items:center;gap:6px}
+.picus-app .v366-line{width:16px;border-top:2px solid var(--brand-orange)}
+.picus-app .v366-dot{flex:none;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid var(--card);background:var(--primary);box-shadow:0 0 0 1px var(--primary);font:600 10px/1 var(--font);font-style:normal;color:var(--card)}
+.picus-app .v366-dot[data-kind=approx]{background:var(--card);border:2px dashed var(--primary);box-shadow:none}
+.picus-app .v366-dot[data-kind=confirm]{background:var(--card);border:2px solid var(--brand-orange-ink);box-shadow:none}
+.picus-app .v366-dot[data-kind=none]{background:var(--card);border:2px solid var(--input);box-shadow:none}
+.picus-app .v366-dot[data-kind=cluster]{width:18px;height:18px;background:var(--brand-green-ink)}
+.picus-app .v366-dot[data-kind=selected]{background:var(--brand-orange);box-shadow:0 0 0 1px var(--brand-orange-ink)}
+.picus-app .main .v366-list{max-height:min(68vh,640px);overflow:auto;margin:0;padding:0;list-style:none;border:1px solid var(--border);border-radius:6px}
+.picus-app .v366-list li+li{border-top:1px solid var(--border)}
+.picus-app .v366-list li[hidden]{display:none}
+.picus-app .main .v366-item{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:10px 12px;border:0;background:transparent;text-align:left;font:13px/18px var(--font);color:var(--foreground);cursor:pointer}
+.picus-app .main .v366-item:hover{background:var(--muted)}
+.picus-app .main .v366-item:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.picus-app .main .v366-item[aria-current=true]{background:var(--brand-orange-soft)}
+.picus-app .v366-item .v366-dot{margin-top:2px}
+.picus-app .v366-item-text{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.picus-app .v366-item-text>span{color:var(--muted-foreground)}
+.picus-app .v366-item-text>.v366-item-meta{font-size:12px}
+.picus-app .v366-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px;border:1px solid var(--brand-orange);border-radius:6px;overflow-wrap:anywhere}
+.picus-app .v366-detail[hidden]{display:none}
+.picus-app .v366-detail p{margin:0}
+.picus-app .v366-detail-head{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
+.picus-app .main .v366-detail h3{margin:0;font:600 15px/22px var(--font);min-width:0}
+.picus-app .v366-detail>a{justify-self:start;text-decoration:none}
+.picus-app .v366-marker{display:flex;align-items:center;justify-content:center;background:transparent;border:0}
+.picus-app .v366-marker .v366-dot{width:18px;height:18px}
+.picus-app .v366-marker .v366-dot[data-kind=cluster]{width:32px;height:32px;font-size:12px}
+.picus-app .v366-marker:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:50%}
+.picus-app .v366-cluster-list{display:grid;gap:4px;max-height:180px;overflow:auto}
+.picus-app .v366-pager{align-items:center;justify-content:center}
+.picus-app .v366-pager[hidden]{display:none}
+@media (max-width:1100px){
+  .picus-app .v366-layout{grid-template-columns:minmax(0,1fr)}
+  .picus-app .v366-map{height:55vh;min-height:300px}
+  .picus-app .main .v366-list{max-height:420px}
+}
+@media (max-width:767px){.picus-app .main .v366-detail :is(a,button,select){min-height:44px}}

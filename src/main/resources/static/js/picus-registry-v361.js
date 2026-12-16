@@ -67,6 +67,9 @@
     const text = row => fold([row.dataset.search,
       ...[...row.querySelectorAll('[data-search-extra]')].map(element => element.textContent)].join(' '));
     let chip = '';
+    const size = Number(root.dataset.pageSize) || 0;
+    const pager = root.querySelector('[data-list-pager]');
+    let page = 0;
 
     chips.forEach(button => {
       const { listChip: key, value } = button.dataset;
@@ -77,13 +80,23 @@
     const update = () => {
       const query = fold(search?.value.trim() ?? '');
       let shown = 0;
+      const found = [];
       rows.forEach(row => {
         const matches = (!query || text(row).includes(query))
           && (!chip || row.dataset[chips[0].dataset.listChip] === chip)
           && selects.every(select => !select.value || row.dataset[select.dataset.listFilter] === select.value);
         row.hidden = !matches;
-        if (matches) shown++;
+        if (matches) { shown++; found.push(row); }
       });
+      if (size && pager) {
+        const pages = Math.max(1, Math.ceil(shown / size));
+        page = Math.min(page, pages - 1);
+        found.forEach((row, index) => { row.hidden = Math.floor(index / size) !== page; });
+        pager.hidden = pages === 1;
+        pager.querySelector('[data-page-label]').textContent = `Pagina ${page + 1} di ${pages}`;
+        pager.querySelector('[data-page-prev]').disabled = page === 0;
+        pager.querySelector('[data-page-next]').disabled = page === pages - 1;
+      }
       const filtered = Boolean(query || chip || selects.some(select => select.value));
       if (total) total.textContent = filtered ? `${shown} di ${rows.length} ${noun}` : `${rows.length} ${noun}`;
       if (empty) empty.hidden = shown !== 0;
@@ -94,16 +107,20 @@
       chips.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === value)));
     };
 
-    chips.forEach(button => button.addEventListener('click', () => { choose(button.dataset.value); update(); }));
-    search?.addEventListener('input', update);
-    selects.forEach(select => select.addEventListener('change', update));
+    const restart = () => { page = 0; update(); };
+    pager?.querySelector('[data-page-prev]').addEventListener('click', () => { page--; update(); });
+    pager?.querySelector('[data-page-next]').addEventListener('click', () => { page++; update(); });
+    chips.forEach(button => button.addEventListener('click', () => { choose(button.dataset.value); restart(); }));
+    search?.addEventListener('input', restart);
+    selects.forEach(select => select.addEventListener('change', restart));
     reset?.addEventListener('click', () => {
       if (search) search.value = '';
       choose('');
       selects.forEach(select => { select.value = ''; select.dispatchEvent(new Event('change', { bubbles: true })); });
-      update();
+      restart();
       search?.focus();
     });
+    if (size) update();
   }
 
   document.querySelectorAll('[data-registry-list]').forEach(bindList);

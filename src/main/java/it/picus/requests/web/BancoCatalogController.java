@@ -1,5 +1,6 @@
 package it.picus.requests.web;
 
+import it.picus.integration.OrganizationGeography;
 import it.picus.catalog.api.*;
 import it.picus.providers.api.*;
 import it.picus.territory.api.*;
@@ -23,8 +24,9 @@ public class BancoCatalogController {
     private final OperatorDirectory operators;
     private final OrganizationLookup organizations;
     private final RequestUseCases requests;
-    public BancoCatalogController(CatalogUseCases catalog,ProviderOfferUseCases offers,TerritoryUseCases territories,
-            OperatorDirectory operators,OrganizationLookup organizations,RequestUseCases requests,TerritoryLookup territoryLookup) {
+    private final OrganizationGeography geography;
+    public BancoCatalogController(OrganizationGeography geography,CatalogUseCases catalog,ProviderOfferUseCases offers,TerritoryUseCases territories,
+            OperatorDirectory operators,OrganizationLookup organizations,RequestUseCases requests,TerritoryLookup territoryLookup) {this.geography=geography;
         this.catalog=catalog;this.offers=offers;this.territories=territories;this.territoryLookup=territoryLookup;this.operators=operators;this.organizations=organizations;this.requests=requests;
     }
     @GetMapping("/catalog")
@@ -48,11 +50,15 @@ public class BancoCatalogController {
         var municipalities=territories.listMunicipalities();
         Map<String,String> municipalityNames=new HashMap<>();
         municipalities.forEach(m->municipalityNames.put(m.code(),m.name()));
-        model.addAttribute("organizations",ids.stream().filter(organizations::existsById).map(id->{
+        var profiles=geography.profiles();
+        var rows=ids.stream().filter(organizations::existsById).map(id->{
             var assigned=territories.getForBanco(id);
             String code=assigned.map(OptTerritoryView::municipalityCode).orElse("");
-            return new OrgRow(id,name(id),municipalityNames.getOrDefault(code,code.isEmpty()?"Non assegnato":code),code,assigned.map(OptTerritoryView::version).orElse(null));
-        }).sorted(Comparator.comparing(OrgRow::name).thenComparing(OrgRow::id)).toList());
+            return new OrgRow(id,name(id),municipalityNames.getOrDefault(code,code.isEmpty()?"Non assegnato":code),code,assigned.map(OptTerritoryView::version).orElse(null),profiles.getOrDefault(id,OrganizationGeography.Profile.EMPTY));
+        }).sorted(Comparator.comparing(OrgRow::name).thenComparing(OrgRow::id)).toList();
+        model.addAttribute("organizations",rows);
+        model.addAttribute("unassigned",rows.stream().filter(r->r.municipalityCode().isEmpty()).count());
+        model.addAttribute("provinces",rows.stream().map(r->r.geo().province()).filter(x->!x.isEmpty()).distinct().sorted().toList());
         var borders=new ArrayList<BorderRow>();
         for(var m:municipalities)for(String adjacent:territoryLookup.adjacentCodes(m.code()).stream().sorted().toList()){
             if(m.code().compareTo(adjacent)<0)borders.add(new BorderRow(m.code(),adjacent,m.name(),municipalityNames.getOrDefault(adjacent,adjacent)));
@@ -100,6 +106,6 @@ public class BancoCatalogController {
     @ExceptionHandler(ProviderOfferNotFoundException.class)
     @ResponseStatus(org.springframework.http.HttpStatus.NOT_FOUND)
     public void missing() {}
-    public record OrgRow(UUID id,String name,String municipality,String municipalityCode,Long version){}
+    public record OrgRow(UUID id,String name,String municipality,String municipalityCode,Long version,OrganizationGeography.Profile geo){}
     public record BorderRow(String firstCode,String secondCode,String firstName,String secondName){}
 }

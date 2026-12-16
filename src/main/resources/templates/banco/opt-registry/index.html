@@ -9,7 +9,7 @@
     <nav th:replace="~{fragments/registry :: tabs('opt')}"></nav>
     <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 
-    <section class="dashboard-panel v361-panel" data-registry-list th:with="municipalities=${@territoryService.listMunicipalities()}">
+    <section class="dashboard-panel v361-panel" data-registry-list data-page-size="25" th:with="municipalities=${@territoryService.listMunicipalities()}">
       <div class="v361-panel-head">
         <div class="v361-title"><h2>Registro OPT</h2><p class="v361-total" data-list-total data-noun="organizzazioni" th:text="|${#lists.size(organizations)} organizzazioni|"></p></div>
         <button class="primary-button" type="button" data-open-dialog="opt-create"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuova OPT</button>
@@ -30,6 +30,12 @@
             <option value="">Comune operativo: tutti</option><option value="-">Non assegnato</option>
             <option th:each="m : ${municipalities}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
           </select>
+          <select class="g3-input" data-list-filter="origin" aria-label="Origine">
+            <option value="">Ufficiali e demo</option><option value="official">Elenco ufficiale</option><option value="other">Demo e inserite</option>
+          </select>
+          <select class="g3-input" data-list-filter="precision" aria-label="Stato geografico">
+            <option value="">Posizione: tutte</option><option value="precise">Precisa</option><option value="approx">Approssimativa</option><option value="confirm">Da confermare</option><option value="none">Senza posizione</option>
+          </select>
           <button type="button" class="secondary-button" data-list-reset hidden>Azzera filtri</button>
         </div>
         <div class="table-wrap v361-table">
@@ -40,15 +46,19 @@
                 th:with="organization=${@organizationManagementService.findById(summary.id())},
                          account=${@optAccountManagementService.findAccount(organization.id()).orElse(null)},
                          territory=${@territoryService.getForBanco(organization.id()).orElse(null)},
+                         place=${geo[organization.id()]},
                          missing=${(#strings.isEmpty(organization.address()) ? 1 : 0) + (#strings.isEmpty(organization.taxCode()) ? 1 : 0) + (#strings.isEmpty(organization.city()) ? 1 : 0) + (#strings.isEmpty(organization.facilityCode()) ? 1 : 0) + (organization.assistedCount() == null ? 1 : 0) + (#strings.isEmpty(organization.activityType()) ? 1 : 0)}"
                 data-list-row
                 th:attr="data-account=${account == null ? 'none' : (account.enabled() ? 'active' : 'disabled')},
+                         data-origin=${place.official() ? 'official' : 'other'},
+                         data-precision=${place.precision()},
                          data-profile=${missing == 0 ? 'complete' : 'incomplete'},
                          data-municipality=${territory == null ? '-' : territory.municipalityCode()},
-                         data-search=|${organization.name()} ${organization.id()} ${organization.city()} ${organization.activityType()} ${organization.taxCode()} ${organization.facilityCode()} ${account == null ? '' : account.username()}|">
+                         data-search=|${organization.name()} ${organization.id()} ${organization.address()} ${organization.city()} ${place.province()} ${organization.activityType()} ${organization.taxCode()} ${organization.facilityCode()} ${account == null ? '' : account.username()}|">
               <td class="v361-primary">
                 <a class="v361-name" th:href="@{/banco/organizations/registry/{id}(id=${organization.id()})}" th:text="${organization.name()}"></a>
-                <span class="v361-sub" th:text="${(#strings.isEmpty(organization.activityType()) ? 'Attività non indicata' : organization.activityType()) + (#strings.isEmpty(organization.city()) ? '' : ' · ' + organization.city())}"></span>
+                <span class="v361-sub" th:text="${(#strings.isEmpty(organization.address()) ? 'Indirizzo non indicato' : organization.address()) + (#strings.isEmpty(organization.city()) ? '' : ', ' + organization.city()) + (place.province() == '' ? '' : ' (' + place.province() + ')')}"></span>
+                <span class="v361-sub" th:text="${(place.official() ? 'Elenco ufficiale. ' : 'Demo o inserita. ') + place.precisionLabel()}"></span>
               </td>
               <td data-label="Comune operativo">
                 <th:block th:if="${territory != null}"><th:block th:each="m : ${municipalities}" th:if="${m.code == territory.municipalityCode()}" th:text="${picusUi.municipality(m.name)}"></th:block></th:block>
@@ -68,6 +78,11 @@
             </tbody>
           </table>
         </div>
+        <nav class="v361-actions v366-pager" data-list-pager aria-label="Pagine del registro" hidden>
+          <button type="button" class="secondary-button" data-page-prev>Precedente</button>
+          <span data-page-label aria-live="polite"></span>
+          <button type="button" class="secondary-button" data-page-next>Successiva</button>
+        </nav>
         <p class="g3-empty g3-muted" data-list-empty hidden>Nessuna organizzazione corrisponde ai filtri.</p>
       </th:block>
       <p class="g3-empty g3-muted" th:if="${#lists.isEmpty(organizations)}">Nessuna organizzazione registrata. Usa «Nuova OPT» per aggiungere la prima.</p>

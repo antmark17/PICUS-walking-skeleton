@@ -13,43 +13,91 @@
             <nav th:replace="~{fragments/registry :: tabs('territory')}"></nav>
             <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
 
-            <section class="dashboard-panel v361-panel" data-registry-list>
+            <section class="dashboard-panel v361-panel v366-territory" data-registry-list data-territory
+                th:attr="data-boundaries=@{/assets/picus-geo/campania-municipalities-2023.geojson}">
                 <div class="v361-panel-head">
                     <div class="v361-title">
-                        <h2>Comune operativo delle OPT</h2>
-                        <p class="v361-total">È il comune usato per cercare gli erogatori di ogni organizzazione.</p>
+                        <h2>Organizzazioni sul territorio</h2>
+                        <p class="v361-total" data-list-total data-noun="organizzazioni" th:text="|${#lists.size(organizations)} organizzazioni|"></p>
                     </div>
-                    <p class="v361-total" data-list-total th:text="|${#lists.size(organizations)} organizzazioni|"></p>
+                    <p class="v361-total" th:if="${unassigned > 0}" th:text="|${unassigned} senza comune operativo|"></p>
                 </div>
                 <th:block th:unless="${#lists.isEmpty(organizations)}">
-                    <div class="v361-chips" role="group" aria-label="Filtra per assegnazione">
-                        <button type="button" class="v361-chip" data-list-chip="assigned" data-value="" aria-pressed="true">Tutte <span data-chip-count></span></button>
-                        <button type="button" class="v361-chip" data-list-chip="assigned" data-value="no" aria-pressed="false">Da assegnare <span data-chip-count></span></button>
-                        <button type="button" class="v361-chip" data-list-chip="assigned" data-value="yes" aria-pressed="false">Assegnato <span data-chip-count></span></button>
+                    <div class="v361-chips" role="group" aria-label="Filtra per precisione geografica">
+                        <button type="button" class="v361-chip" data-list-chip="precision" data-value="" aria-pressed="true">Tutte <span data-chip-count></span></button>
+                        <button type="button" class="v361-chip" data-list-chip="precision" data-value="precise" aria-pressed="false">Posizione precisa <span data-chip-count></span></button>
+                        <button type="button" class="v361-chip" data-list-chip="precision" data-value="approx" aria-pressed="false">Approssimativa <span data-chip-count></span></button>
+                        <button type="button" class="v361-chip" data-list-chip="precision" data-value="confirm" aria-pressed="false">Da confermare <span data-chip-count></span></button>
+                        <button type="button" class="v361-chip" data-list-chip="precision" data-value="none" aria-pressed="false">Senza posizione <span data-chip-count></span></button>
                     </div>
                     <div class="v361-filters">
-                        <input class="g3-input" type="search" data-list-search placeholder="Cerca organizzazione o comune..." aria-label="Cerca organizzazione o comune">
+                        <input class="g3-input" type="search" data-list-search placeholder="Cerca denominazione o indirizzo..." aria-label="Cerca per denominazione o indirizzo">
+                        <select class="g3-input" data-list-filter="province" aria-label="Provincia">
+                            <option value="">Provincia: tutte</option>
+                            <option th:each="p : ${provinces}" th:value="${p}" th:text="${p}"></option>
+                        </select>
+                        <select class="g3-input" data-list-filter="municipality" aria-label="Comune operativo">
+                            <option value="">Comune: tutti</option><option value="-">Da assegnare</option>
+                            <option th:each="m : ${municipalities}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
+                        </select>
+                        <select class="g3-input" data-list-filter="origin" aria-label="Origine">
+                            <option value="">Ufficiali e demo</option><option value="official">Elenco ufficiale</option><option value="other">Demo e inserite</option>
+                        </select>
                         <button type="button" class="secondary-button" data-list-reset hidden>Azzera filtri</button>
                     </div>
-                    <p class="v361-note" th:if="${#lists.isEmpty(municipalities)}">Registra almeno un comune per poterlo assegnare.</p>
-                    <ul class="v361-rows">
-                        <li class="v361-territory-row g3-org-territory-row" th:each="o : ${organizations}" th:id="${'opt-' + o.id}" data-list-row
-                            th:attr="data-assigned=${o.municipalityCode == '' ? 'no' : 'yes'},data-search=|${o.name} ${o.municipality}|">
-                            <div class="v361-territory-name">
-                                <a class="v361-name" th:href="@{/banco/organizations/registry/{id}(id=${o.id})}" th:text="${o.name}"></a>
-                                <span class="dashboard-status" th:attr="data-tone=${o.municipalityCode == '' ? 'warn' : 'ok'}" th:text="${o.municipalityCode == '' ? 'Da assegnare' : 'Assegnato'}"></span>
-                            </div>
-                            <form class="g3-form v361-inline-form" method="post" data-registry-form th:action="@{/banco/organizations/{id}/territory(id=${o.id})}">
-                                <input type="hidden" name="version" th:value="${o.version}">
-                                <label><span class="sr-only" th:text="|Comune operativo di ${o.name}|"></span><select name="municipalityCode" required>
-                                        <option value="">Seleziona comune</option>
-                                        <option th:each="m : ${municipalities}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}" th:selected="${m.code == o.municipalityCode}"></option>
-                                    </select></label>
-                                <button type="submit" class="secondary-button" th:disabled="${#lists.isEmpty(municipalities)}">Salva</button>
-                            </form>
-                        </li>
-                    </ul>
-                    <p class="g3-empty g3-muted" data-list-empty hidden>Nessuna organizzazione corrisponde ai filtri.</p>
+                    <div class="v366-layout">
+                        <div class="v366-map-column">
+                            <div class="v366-map" data-map role="region" aria-label="Mappa delle organizzazioni"></div>
+                            <ul class="v366-legend" aria-label="Legenda">
+                                <li><i class="v366-dot" data-kind="precise"></i>Posizione precisa</li>
+                                <li><i class="v366-dot" data-kind="approx"></i>Posizione approssimativa</li>
+                                <li><i class="v366-dot" data-kind="cluster">3</i>Più sedi vicine</li>
+                                <li><i class="v366-dot" data-kind="selected"></i>Selezionata</li>
+                                <li><i class="v366-line"></i>Confini comunali ISTAT</li>
+                            </ul>
+                            <p class="v361-note" data-map-note role="status"></p>
+                        </div>
+                        <div class="v366-side">
+                            <article class="v366-detail" data-detail hidden aria-labelledby="v366-detail-name">
+                                <div class="v366-detail-head">
+                                    <h3 id="v366-detail-name" data-detail-name tabindex="-1"></h3>
+                                    <button type="button" class="secondary-button" data-detail-close>Chiudi</button>
+                                </div>
+                                <p data-detail-address></p>
+                                <p><span class="dashboard-status" data-detail-precision></span></p>
+                                <form class="g3-form v361-inline-form" method="post" data-registry-form data-detail-form
+                                      th:action="@{/banco/organizations/{id}/territory(id='00000000-0000-0000-0000-000000000000')}">
+                                    <input type="hidden" name="version">
+                                    <label>Comune operativo<select name="municipalityCode" required>
+                                            <option value="">Seleziona comune</option>
+                                            <option th:each="m : ${municipalities}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
+                                        </select></label>
+                                    <button type="submit" class="secondary-button">Salva</button>
+                                </form>
+                                <a class="primary-button" data-detail-link th:attr="data-base=@{/banco/organizations/registry}">Apri anagrafica</a>
+                            </article>
+                            <ul class="v366-list" aria-label="Elenco organizzazioni">
+                                <li th:each="o : ${organizations}" th:id="${'opt-' + o.id}" data-list-row
+                                    th:attr="data-id=${o.id},data-name=${o.name},data-version=${o.version},data-code=${o.municipalityCode},
+                                             data-municipality=${o.municipalityCode == '' ? '-' : o.municipalityCode},
+                                             data-province=${o.geo.province},data-origin=${o.geo.official ? 'official' : 'other'},
+                                             data-precision=${o.geo.precision},data-lat=${o.geo.latitude},data-lon=${o.geo.longitude},
+                                             data-address=${(o.geo.address == '' ? 'Indirizzo non indicato' : o.geo.address) + (o.geo.city == '' ? '' : ', ' + o.geo.city) + (o.geo.province == '' ? '' : ' (' + o.geo.province + ')')},
+                                             data-precision-label=${o.geo.precisionLabel()},
+                                             data-search=|${o.name} ${o.geo.address} ${o.geo.city}|">
+                                    <button type="button" class="v366-item" data-select>
+                                        <i class="v366-dot" th:attr="data-kind=${o.geo.precision}" aria-hidden="true"></i>
+                                        <span class="v366-item-text">
+                                            <strong th:text="${o.name}"></strong>
+                                            <span th:text="${(o.geo.city == '' ? 'Comune non indicato' : o.geo.city) + (o.geo.address == '' ? '' : ', ' + o.geo.address)}"></span>
+                                            <span class="v366-item-meta" th:text="${o.geo.precisionLabel() + (o.geo.official ? '' : '. Demo o inserita') + (o.municipalityCode == '' ? '. Comune da assegnare' : '')}"></span>
+                                        </span>
+                                    </button>
+                                </li>
+                            </ul>
+                            <p class="g3-empty g3-muted" data-list-empty hidden>Nessuna organizzazione corrisponde ai filtri.</p>
+                        </div>
+                    </div>
                 </th:block>
                 <p class="g3-empty g3-muted" th:if="${#lists.isEmpty(organizations)}">Nessuna OPT disponibile.</p>
             </section>

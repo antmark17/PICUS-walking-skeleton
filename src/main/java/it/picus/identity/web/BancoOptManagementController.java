@@ -1,5 +1,7 @@
 package it.picus.identity.web;
 
+import it.picus.integration.OrganizationGeography;
+import it.picus.integration.OperationalMunicipalityInitializer;
 import it.picus.identity.application.OptAccountManagementService;
 import it.picus.identity.application.OptRegistrationService;
 import it.picus.organizations.application.OrganizationManagementService;
@@ -30,13 +32,21 @@ public class BancoOptManagementController {
     private final OptRegistrationService registration;
     private final OrganizationLocationService locations;
 
+    private final OperationalMunicipalityInitializer operationalMunicipalities;
+
+    private final OrganizationGeography geography;
+
     public BancoOptManagementController(
+            OperationalMunicipalityInitializer operationalMunicipalities,
+            OrganizationGeography geography,
             OrganizationManagementService organizations,
             OptAccountManagementService accounts,
             OptRegistrationService registration,
             OrganizationLocationService locations
     ) {
 
+        this.operationalMunicipalities = operationalMunicipalities;
+        this.geography = geography;
         this.organizations = organizations;
         this.accounts = accounts;
         this.registration = registration;
@@ -51,6 +61,7 @@ public class BancoOptManagementController {
                 organizations.listOrganizations()
         );
 
+        model.addAttribute("geo", geography.profiles());
         model.addAttribute("accountName", "Banco");
 
         return "banco/opt-registry/index";
@@ -65,6 +76,7 @@ public class BancoOptManagementController {
         var snapshot = organizations.findVersionedById(id);
         model.addAttribute("organization", snapshot.organization());
         model.addAttribute("organizationVersion", snapshot.version());
+        model.addAttribute("geoProfile", geography.profiles().getOrDefault(id, OrganizationGeography.Profile.EMPTY));
 
         // Stato dell'indirizzo gia' verificato dal server; assente se l'indirizzo e' cambiato dopo l'ultima verifica.
         locations.current(id, snapshot.organization().city(), snapshot.organization().address())
@@ -118,6 +130,7 @@ public class BancoOptManagementController {
 
             // Dopo il commit e fuori da ogni transazione: la geocodifica non blocca ne' invalida la registrazione.
             locations.refresh(organization.id(), organization.city(), organization.address(), cityProvince);
+            operationalMunicipalities.initialize(organization.id());
 
             flash.addFlashAttribute(
                     "workflowSuccess",
@@ -171,6 +184,7 @@ public class BancoOptManagementController {
             );
             // Invariata -> posizione conservata; modificata -> ricalcolata. Mai bloccante.
             locations.refresh(updated.id(), updated.city(), updated.address(), cityProvince);
+            operationalMunicipalities.initialize(updated.id());
         });
     }
 
