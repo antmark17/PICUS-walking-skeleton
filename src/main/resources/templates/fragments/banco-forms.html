@@ -25,7 +25,7 @@
   <input type="hidden" name="latitude" th:value="${values == null ? '' : (retry ? values.latitude : values.position?.latitude)}">
   <input type="hidden" name="longitude" th:value="${values == null ? '' : (retry ? values.longitude : values.position?.longitude)}">
   <input type="hidden" name="positionApproximate" th:value="${values == null ? '' : (retry ? values.positionApproximate : values.position?.approximate)}">
-  <div class="appt-map appt-map--picker" data-appt-canvas></div>
+  <div class="v366-map appt-map" data-appt-canvas></div>
   <p class="appt-precision" data-appt-status role="status">Scegli un suggerimento o tocca la mappa.</p>
   <div class="appt-picker-actions"><button type="button" class="secondary-button" data-appt-propose hidden></button><button type="button" class="secondary-button" data-appt-clear hidden>Rimuovi posizione</button></div>
  </div></fieldset>

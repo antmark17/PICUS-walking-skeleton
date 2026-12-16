@@ -1,7 +1,6 @@
 /* US-INT-01/02: luogo dell'appuntamento. La mappa e un aiuto: l'indirizzo scritto resta sempre il dato di riferimento. */
 (() => {
   'use strict';
-  const CAMPANIA = [40.85, 14.9];
 
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
@@ -10,38 +9,116 @@
     return node;
   };
   const coordinate = value => value === undefined || value === null || value === '' ? null : Number(value);
-  const marker = approximate => window.L.divIcon({
-    className: 'appt-marker' + (approximate ? ' appt-marker--approx' : ''), iconSize: [28, 28], iconAnchor: [14, 28],
-    html: '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 22s7-6.200 7-12a7 7 0 1 0-14 0c0 5.800 7 12 7 12z"/><circle cx="12" cy="10" r="2.600"/></svg>'
-  });
+  // The Banco drawer replaces its contents when a different row is opened.
+  const activeMaps = new Set();
 
-  /* Stesso fondo cartografico della mappa dei candidati (PicusMap.tiles). */
-  function createMap(holder, center, zoom, onTileError) {
-    const map = window.L.map(holder, { scrollWheelZoom: false, minZoom: 8, maxZoom: 17 }).setView(center, zoom);
-    window.PicusMap.tiles(map, onTileError);
-    const tools = window.L.control({position: 'topright'});
-    tools.onAdd = () => {
-      const bar = el('div', 'leaflet-bar appt-tools');
-      window.L.DomEvent.disableClickPropagation(bar);
-      function action(label, symbol, run) {
-        const button = el('button', '', symbol);
-        button.type = 'button';
-        button.title = label;
-        button.setAttribute('aria-label', label);
-        button.addEventListener('click', run);
-        bar.append(button);
+  // Appointment behaviour on the same frame, municipality layer and markers as the candidate board.
+  function locationMap(holder, { townCode, address, onPick }) {
+    const P = window.PicusMap;
+    const frame = el('div', 'v366-frame appt-frame');
+    const legend = el('ul', 'v366-legend');
+    legend.setAttribute('aria-label', 'Legenda della mappa');
+    const townKey = el('li');
+    const precisionKey = el('li');
+    const street = el('button', 'appt-street', 'Dettaglio strada');
+    street.type = 'button';
+    const streetItem = el('li');
+    streetItem.append(street);
+    legend.append(townKey, precisionKey, streetItem);
+    const note = el('p', 'appt-precision');
+    note.setAttribute('role', 'status');
+    holder.before(frame);
+    frame.append(holder, legend);
+    frame.after(note);
+    holder.classList.add('v366-map');
+    holder.setAttribute('role', 'region');
+    holder.setAttribute('aria-label', onPick ? 'Scegli il luogo dell’appuntamento' : 'Luogo dell’appuntamento');
+
+    let pin = null, approximate = false, feature = null;
+    const map = P.create(holder, {
+      note, recenter: overview, zoomSnap: 0.25,
+      tileError: 'Sfondo cartografico non disponibile.',
+      style: f => f.properties.com_istat_code === townCode() ? P.selectedTown() : {}
+    });
+
+    activeMaps.add(map);
+    const region = map.getCenter();
+    let showingTown = true;
+    map.on('zoomstart dragstart', () => { showingTown = false; });
+    map.on('resize', () => {
+      if (showingTown && holder.clientWidth) overview();
+    });
+    function overview() {
+      map.closePopup();
+      const bounds = feature ? L.geoJSON(feature).getBounds() : L.latLngBounds([]);
+      if (pin) bounds.extend(pin.getLatLng());
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [30, 30], maxZoom: feature ? 14 : 15, animate: false });
+      } else {
+        map.setView(region, 9, { animate: false });
       }
-      action('Ricentra la mappa', '◎', () => map.setView(holder.picusCenter || center, zoom));
-      if (document.fullscreenEnabled) {
-        action('Attiva o disattiva lo schermo intero', '⛶', () =>
-          document.fullscreenElement === holder ? document.exitFullscreen() : holder.requestFullscreen());
+      showingTown = true;
+    }
+
+    async function municipality() {
+      const code = townCode();
+      feature = null;
+      note.textContent = '';
+      townKey.replaceChildren();
+      map.restyle();
+      try {
+        const geo = await P.boundaries();
+        if (code !== townCode() || !activeMaps.has(map)) return;
+        feature = geo.features.find(f => f.properties.com_istat_code === code);
+        if (feature) townKey.append(el('i', 'appt-area'), feature.properties.name);
+        else if (code) note.textContent = 'Confine del comune non disponibile.';
+      } catch {
+        note.textContent = 'Confini comunali non disponibili.';
       }
-      return bar;
-    };
-    tools.addTo(map);
-    // Il contenitore puo essere stato appena mostrato in un pannello o in un dettaglio.
-    new ResizeObserver(() => { if (holder.clientWidth) map.invalidateSize({ pan: false }); }).observe(holder);
-    return map;
+      overview();
+    }
+
+    const precision = () => !pin ? 'Posizione non disponibile' :
+      approximate ? 'Posizione approssimativa' : 'Posizione precisa';
+
+    function popup() {
+      const box = el('div', 'appt-popup');
+      box.append(el('strong', '', address()), el('span', '', precision()));
+      L.popup({ offset: [0, -16], maxWidth: 225 }).setLatLng(pin.getLatLng()).setContent(box).openOn(map);
+    }
+
+    function update(point, isApproximate) {
+      map.closePopup();
+      approximate = isApproximate;
+      const kind = !point ? 'none' : approximate ? 'approx' : 'precise';
+      const key = el('i', 'v366-dot');
+      key.dataset.kind = kind;
+      streetItem.hidden = !point;
+      if (!point) {
+        pin?.remove();
+        pin = null;
+      } else {
+        const glyph = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+        const icon = P.icon(kind, glyph);
+        if (pin) pin.setLatLng(point).setIcon(icon);
+        else {
+          pin = P.marker(map, point, { icon, draggable: !!onPick, bubblingMouseEvents: false }, popup);
+          if (onPick) pin.on('dragend', () => onPick(pin.getLatLng()));
+        }
+        pin.getElement().setAttribute('aria-label', 'Luogo dell’appuntamento. ' + precision());
+      }
+      precisionKey.replaceChildren(key, precision());
+    }
+
+    street.addEventListener('click', () => {
+      if (pin) {
+        map.closePopup();
+        map.setView(pin.getLatLng(), 16);
+      }
+    });
+    if (onPick) map.on('click', event => onPick(event.latlng));
+    municipality();
+    return { update, municipality, overview };
   }
 
   /* ------------------------------------------------------------ consultazione ---- */
@@ -49,13 +126,14 @@
 
   function showPlace(host) {
     rendered.add(host);
+    visibility.unobserve(host);
     host.replaceChildren();
     const latitude = coordinate(host.dataset.lat), longitude = coordinate(host.dataset.lon);
     const approximate = host.dataset.approx === 'true';
     const link = el('a', 'secondary-button appt-external', 'Apri in Google Maps');
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    const located = latitude !== null && longitude !== null;
+    const located = Number.isFinite(latitude) && Number.isFinite(longitude);
     const query = located && !approximate ? `${latitude},${longitude}` : host.dataset.label;
     link.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query || '');
     const actions = el('div', 'appt-actions');
@@ -64,23 +142,19 @@
     const calendar = drawer?.querySelector('[data-drawer-actions] .appt-ics') || (host.nextElementSibling?.matches('.appt-ics') ? host.nextElementSibling
       : host.parentElement.nextElementSibling?.matches('.appt-ics') ? host.parentElement.nextElementSibling : null);
     if (calendar) actions.append(calendar);
-    if (!located) {
-      host.append(el('p', 'appt-precision', 'Posizione non verificata. Cerca per indirizzo.'), actions);
+    const note = el('p', 'appt-precision', !located ? 'Cerca il luogo per indirizzo.'
+      : approximate ? 'Fa fede l’indirizzo indicato.' : '');
+    if (!window.L || !window.PicusMap || (!located && !host.dataset.townCode)) {
+      if (approximate) note.textContent = 'Posizione approssimativa. Fa fede l’indirizzo.';
+      host.append(note, actions);
       return;
     }
-    const note = el('p', 'appt-precision', approximate ? 'Posizione approssimativa: fa fede l’indirizzo.' : '');
-    if (!window.L || !window.PicusMap) { host.append(note, actions); return; }
     const holder = el('div', 'appt-map');
-    holder.setAttribute('role', 'region');
-    holder.setAttribute('aria-label', 'Mappa del luogo: ' + (host.dataset.label || ''));
     host.append(holder, note, actions);
-    const map = createMap(holder, [latitude, longitude], approximate ? 15 : 16,
-      () => {
-        note.textContent = approximate
-          ? 'Posizione approssimativa. Cartografia non disponibile. Fa fede l’indirizzo.'
-          : 'Cartografia non disponibile. Fa fede l’indirizzo.';
-      });
-    window.L.marker([latitude, longitude], { icon: marker(approximate), keyboard: false }).addTo(map);
+    const view = locationMap(holder, {
+      townCode: () => host.dataset.townCode, address: () => host.dataset.label
+    });
+    view.update(located ? [latitude, longitude] : null, approximate);
   }
 
   const visibility = new IntersectionObserver(entries => entries.forEach(entry => {
@@ -104,7 +178,7 @@
     const status = picker.querySelector('[data-appt-status]');
     const clear = picker.querySelector('[data-appt-clear]');
     const propose = picker.querySelector('[data-appt-propose]');
-    let map = null, pin = null, ticket = 0, timer = 0, active = -1;
+    let view = null, ticket = 0, timer = 0, active = -1;
     /* Testo a cui il punto e legato quando viene da un suggerimento o dalla sede; null se indicato a mano. */
     let anchor = null;
 
@@ -115,32 +189,21 @@
     };
     const current = () => lat.value && lon.value ? [Number(lat.value), Number(lon.value)] : null;
 
-    function drawPin(point, approximate) {
-      if (!map) return;
-      if (!pin) {
-        map.getContainer().picusCenter = point;
-        pin = window.L.marker(point, { draggable: true, icon: marker(approximate), title: 'Trascina per correggere' }).addTo(map);
-        pin.on('dragend', () => pick(pin.getLatLng()));
-      } else {
-        map.getContainer().picusCenter = point;
-        pin.setLatLng(point).setIcon(marker(approximate));
-      }
-    }
-
     function place(point, approximate, move = true) {
       lat.value = point[0].toFixed(6);
       lon.value = point[1].toFixed(6);
       approx.value = String(approximate);
       clear.hidden = false;
-      drawPin(point, approximate);
-      if (map && move) map.setView(point, approximate ? 15 : 16);
+      view?.update(point, approximate);
+      if (move) view?.overview();
       say(approximate ? 'Posizione approssimativa: trascina il punto sull’ingresso.' : 'Posizione sulla mappa impostata.');
     }
 
     function removePoint(message) {
       lat.value = lon.value = approx.value = '';
       anchor = null;
-      if (pin) { pin.remove(); pin = null; }
+      ++ticket;
+      view?.update(null, false);
       clear.hidden = true;
       offer('');
       say(message);
@@ -222,9 +285,10 @@
     }
 
     venue.addEventListener('input', () => {
+      ++ticket;
+      close();
       offer('');
-      if (anchor && !venue.value.toLowerCase().startsWith(anchor.toLowerCase())) removePoint('');
-      clearTimeout(timer);
+      if (anchor && venue.value.trim().toLowerCase() !== anchor.toLowerCase()) removePoint('');
       timer = setTimeout(() => search(false), 250);
     });
     venue.addEventListener('keydown', event => {
@@ -241,23 +305,14 @@
     venue.addEventListener('blur', close);
 
     /* ---- mappa ---- */
-    async function centreOnTown() {
-      if (!map || !town.value || current()) return;
-      try {
-        const geo = await window.PicusMap.boundaries();
-        const feature = geo.features.find(f => f.properties.com_istat_code === town.value);
-        if (feature && !current()) map.fitBounds(window.L.geoJSON(feature).getBounds(), { maxZoom: 15 });
-      } catch (_) { /* la mappa resta sulla regione */ }
-    }
-
     function build() {
-      if (map || !window.L || !window.PicusMap) return;
-      const point = current();
-      map = createMap(holder, point || CAMPANIA, point ? 16 : 9,
-        () => say('Cartografia non disponibile: fa fede l’indirizzo scritto.'));
-      map.on('click', event => pick(event.latlng));
-      if (point) drawPin(point, approx.value === 'true');
-      else centreOnTown();
+      if (view || !window.L || !window.PicusMap) return;
+      view = locationMap(holder, {
+        townCode: () => town.value,
+        address: () => [venue.value, town.selectedOptions[0]?.textContent].filter(Boolean).join(', '),
+        onPick: pick
+      });
+      view.update(current(), approx.value === 'true');
     }
 
     /* Nuovo appuntamento: si parte dalla sede dichiarata da chi eroga, se c'e. */
@@ -284,15 +339,29 @@
     town.addEventListener('change', () => {
       close();
       if (current()) removePoint('Comune cambiato: indica di nuovo il punto.');
-      centreOnTown();
+      ++ticket;
+      view?.municipality();
     });
+    if (current()) anchor = venue.value;
     prefillFromSeat();
-    if (!window.L) { say('Mappa non disponibile: fa fede l’indirizzo scritto.'); return; }
-    new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) build(); })).observe(holder);
+    if (!window.L || !window.PicusMap) { holder.hidden = true; say('Mappa non disponibile: fa fede l’indirizzo scritto.'); return; }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        build();
+      }
+    });
+    observer.observe(holder);
   }
 
   /* I pannelli laterali creano i contenuti dopo il caricamento: si osservano anche quelli. */
   function scan(root) {
+    for (const map of activeMaps) {
+      if (!map.getContainer().isConnected) {
+        map.remove();
+        activeMaps.delete(map);
+      }
+    }
     root.querySelectorAll('[data-appt-place]').forEach(node => {
       if (rendered.has(node)) return;
       if (node.closest('[data-appointment-drawer][open]')) showPlace(node);

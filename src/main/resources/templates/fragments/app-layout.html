@@ -39,7 +39,7 @@
   <link rel="stylesheet" th:if="${activePage == 'appointments' or activePage == 'requests'}" th:href="@{/css/picus-appointment-map.css}">
   <script defer th:if="${activePage == 'appointments' or activePage == 'requests'}" th:src="@{/js/picus-appointment-map.js}"></script>
   <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-territory-v35.css}" href="/css/picus-territory-v35.css">
-  <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-territory-map-v366.css}">
+  <link rel="stylesheet" th:if="${area == 'BANCO' or activePage == 'appointments' or activePage == 'requests'}" th:href="@{/css/picus-territory-map-v366.css}">
   <script defer th:if="${area == 'BANCO'}" th:src="@{/js/picus-territory-v35.js}" src="/js/picus-territory-v35.js"></script>
   <link rel="stylesheet" th:href="@{/css/picus-shared-v35.css}" href="/css/picus-shared-v35.css">
   <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-ux-v359.css}">

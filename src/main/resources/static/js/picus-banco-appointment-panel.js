@@ -52,7 +52,15 @@
           if(label==='Luogo e referente'&&(card.dataset.panelVenue||card.dataset.panelContact||card.dataset.panelPhone)){
             field('Luogo',[card.dataset.panelTown,card.dataset.panelVenue].filter(Boolean).join(' · '));
             const phone=card.dataset.panelPhone,dd=field('Referente',card.dataset.panelContact||phone||'');
-            const place=el('div','appt-place');place.dataset.apptPlace='';place.dataset.label=[card.dataset.panelVenue,card.dataset.panelTown].filter(Boolean).join(', ');for(const [k,v] of [['lat',card.dataset.panelLat],['lon',card.dataset.panelLon],['approx',card.dataset.panelApprox]])if(v)place.dataset[k]=v;facts.append(place);if(phone&&dd){const clean=phone.replace(/[\s().-]/g,'');const a=el('a','',phone);if(/^\+?\d{3,20}$/.test(clean))a.href='tel:'+clean;if(!card.dataset.panelContact)dd.replaceChildren(a);else dd.append(document.createTextNode(' · '),a);}continue;
+            const place = el('div', 'appt-place');
+            place.dataset.apptPlace = '';
+            place.dataset.townCode = card.dataset.panelTownCode || '';
+            place.dataset.label = [card.dataset.panelVenue, card.dataset.panelTown].filter(Boolean).join(', ');
+            for (const [key, value] of [['lat', card.dataset.panelLat], ['lon', card.dataset.panelLon], ['approx', card.dataset.panelApprox]]) {
+              if (value) place.dataset[key] = value;
+            }
+            facts.append(place);
+            if(phone&&dd){const clean=phone.replace(/[\s().-]/g,'');const a=el('a','',phone);if(/^\+?\d{3,20}$/.test(clean))a.href='tel:'+clean;if(!card.dataset.panelContact)dd.replaceChildren(a);else dd.append(document.createTextNode(' · '),a);}continue;
           }
           if(label==='Link video'){try{const u=new URL(value);if(['http:','https:'].includes(u.protocol)){const a=el('a','','Apri videochiamata');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';if(modeField)modeField.append(document.createTextNode(' · '),a);else field(label,'Videochiamata').replaceChildren(a);continue;}}catch(_){}}
           field(label,value);

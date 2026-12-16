@@ -91,7 +91,7 @@
   map = P?.create(holder, {
     note,
     recenter: () => { fitted = ''; fit(); },
-    style: feature => feature.properties.com_istat_code === town ? { weight: 2.5, opacity: 1, fill: true, fillOpacity: 0.25 } : {}
+    style: feature => feature.properties.com_istat_code === town ? P.selectedTown(2.5) : {}
   });
   if (!map) return fromHash();
   layer = L.layerGroup().addTo(map);

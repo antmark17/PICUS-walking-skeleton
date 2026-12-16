@@ -104,7 +104,7 @@
         recenter: fit,
         style: feature => {
           const code = feature.properties.com_istat_code;
-          if (code === requestCode()) return { weight: 3, opacity: 1, fill: true, fillOpacity: 0.25 };
+          if (code === requestCode()) return P.selectedTown();
           if (cards.some(c => c.dataset.mapRemote !== 'true' && c.dataset.mapCode === code)) {
             const green = getComputedStyle(holder).getPropertyValue('--primary').trim() || 'green';
             const chosen = code === selected.dataset.mapCode;

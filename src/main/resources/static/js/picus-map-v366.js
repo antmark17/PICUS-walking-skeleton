@@ -24,15 +24,18 @@ window.PicusMap = (() => {
     esri('World_Light_Gray_Reference').addTo(map);
   }
 
+  // The selected municipality inherits the orange outline from the ISTAT layer.
+  const selectedTown = (weight = 3) => ({ weight, opacity: 1, fill: true, fillOpacity: 0.25 });
+
   /** Returns null when Leaflet is missing: the caller keeps its list usable. */
-  function create(holder, { note, recenter, style }) {
+  function create(holder, { note, recenter, style, tileError, zoomSnap = 1 }) {
     if (!window.L) {
       holder.hidden = true;
       note.textContent = 'Cartografia non disponibile. L’elenco resta consultabile.';
       return null;
     }
-    const map = L.map(holder, { scrollWheelZoom: false, minZoom: 8, maxZoom: 17 }).setView([40.85, 14.9], 9);
-    tiles(map, () => { note.textContent = 'Cartografia Esri non disponibile: restano visibili confini, marker ed elenco.'; });
+    const map = L.map(holder, { zoomSnap, scrollWheelZoom: false, minZoom: 8, maxZoom: 17 }).setView([40.85, 14.9], 9);
+    tiles(map, () => { note.textContent = tileError || 'Cartografia Esri non disponibile: restano visibili confini, marker ed elenco.'; });
 
     const tools = L.control({ position: 'topright' });
     tools.onAdd = () => {
@@ -60,7 +63,11 @@ window.PicusMap = (() => {
       shapes = L.geoJSON(geo, { interactive: false, renderer: L.canvas(), style: f => ({ color: orange, weight: 0.8, opacity: 0.7, fill: false, ...style?.(f) }) }).addTo(map);
       map.attributionControl.addAttribution('Confini ISTAT 2023');
     }).catch(() => { note.textContent = 'Confini comunali non disponibili.'; });
-    new ResizeObserver(() => { if (holder.clientWidth) map.invalidateSize({ pan: false }); }).observe(holder);
+    const resize = new ResizeObserver(() => {
+      if (holder.clientWidth) map.invalidateSize({ pan: false });
+    });
+    resize.observe(holder);
+    map.once('unload', () => resize.disconnect());
     map.restyle = () => shapes?.eachLayer(layer => layer.setStyle({ color: orange, weight: 0.8, opacity: 0.7, fill: false, ...style?.(layer.feature) }));
     return map;
   }
@@ -128,5 +135,5 @@ window.PicusMap = (() => {
     return [lat, (best[0] + best[1]) / 2];
   }
 
-  return { boundaries, tiles, create, icon, marker, cluster, representative };
+  return { boundaries, tiles, selectedTown, create, icon, marker, cluster, representative };
 })();
