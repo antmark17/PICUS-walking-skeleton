@@ -85,14 +85,14 @@
     const fields=optForm.querySelector('.v364-editor-fields'), nav=root.querySelector('.v364-step-nav'), bar=optForm.querySelector('.v364-bottom-actions');
     const groups=[0,1,2,3,4,5].map(i=>fields?.querySelector(`#opt-count-${i}`));
     const context=fields?.querySelector('.v364b-context'), rules=fields?.querySelector('#count-rules');
-    if(fields&&nav&&bar&&context&&rules&&groups.every(Boolean)){
+    if(fields&&nav&&bar&&context&&rules&&groups.every((node,i)=>i===4||node)){
       const primary=bar.querySelector('button'),cancel=bar.querySelector('a');
       const readOnly=fields.disabled;
       // Optional historical section is omitted only if the server provided no historical fields.
-      if(!groups[4].querySelector('input'))groups[4].hidden=true;
+      if(groups[4]&&!groups[4].querySelector('input'))groups[4].hidden=true;
       const stage0=group(fields,[context,groups[0]],'Periodo e totale');
       const stage1=group(fields,[groups[1],groups[5]],'Categorie e nuclei');
-      const stage2=group(fields,[groups[2],groups[3],groups[4]],'Genere ed età');
+      const stage2=group(fields,[groups[2],groups[3],groups[4]].filter(Boolean),'Genere ed età');
       const stage3=group(fields,[rules],'Controlla i conteggi');
       const summary=make('div','v364b-recap');stage3.insertBefore(summary,rules);
       const editor=root.querySelector('#opt-stat-editor'); editor.classList.add('v364b-editor');
@@ -108,14 +108,14 @@
   if(saveForm){
     const nav=root.querySelector('.v3521-report-nav'),bar=root.querySelector('.v364-bottom-actions');
     const activities=saveForm.querySelector('#report-activities'), counts=saveForm.querySelector('#report-counts'), summary=root.querySelector('#report-summary'), history=root.querySelector('#report-history');
-    const groups=[0,1,2,3,4,5].map(i=>counts?.querySelector(`#report-count-${i}`));
-    if(nav&&bar&&activities&&counts&&summary&&history&&groups.every(Boolean)){
+    const sheet=saveForm.querySelector("#report-sheet");
+    if(nav&&bar&&activities&&counts&&summary&&history&&sheet){
       const save=bar.querySelector('button[form="report-save-form"]');
       const submit=root.querySelector('#report-submit'), confirmForm=root.querySelector('#report-submit-form');
       const historyTools=history.nextElementSibling;
       const countHeader=counts.querySelector('.g3-section-heading');
       const professional=make('section','dashboard-panel v364b-stage');
-      professional.append(make('h2','v364b-stage-title','Dati professionali'),saveForm.querySelector('#report-sheet'));
+      professional.append(make('h2','v364b-stage-title','Dati professionali'),sheet);
       activities.before(professional);
       if(countHeader)countHeader.querySelector('h2').textContent='Beneficiari e conteggi';
       activities.querySelector('h2').textContent='Attività svolte';

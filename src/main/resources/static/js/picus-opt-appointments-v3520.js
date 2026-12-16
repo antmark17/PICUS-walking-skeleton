@@ -47,7 +47,9 @@
     const tbody=$('[data-opt-rows]'), list=$('[data-list-panel]'), calendar=$('[data-v352-calendar]');
     let current=null;
     const panel=window.PicusAppointmentPanel(root,drawer,{onClose:restore});
-    function restore(){if(current){current.article.classList.remove('v3520-in-drawer');current.article.querySelector('.g3-appointment-summary')?.removeAttribute('hidden');if(current.actions)current.article.insertBefore(current.actions,current.article.querySelector('.g3-opt-change-note'));current.group.append(current.article);}current=null;}
+    function restore(){if(current){
+        if(current.place)current.origin.append(current.place);
+        current.article.classList.remove('v3520-in-drawer');current.article.querySelector('.g3-appointment-summary')?.removeAttribute('hidden');if(current.actions)current.article.insertBefore(current.actions,current.article.querySelector('.g3-opt-change-note'));current.group.append(current.article);}current=null;}
     function urlFor(rec){const url=new URL(location.href);url.searchParams.set('appointment',rec.id);url.searchParams.set('appointmentRole',rec.kind);url.searchParams.delete('appointmentClosed');url.hash=rec.article.id;return url;}
     const times=r=>r.time+(r.end?'–'+r.end:'');
     function rowFor(r){const tr=el('tr');Object.assign(tr.dataset,{row:'',appointmentStatus:r.state,appointmentDate:r.date,appointmentTime:r.time,v352Date:r.date,v352Time:r.time,appointmentKey:r.key,role:r.kind});
@@ -84,6 +86,11 @@
       if(r.mode==='Da remoto'){const original=r.article.querySelector('.g3-appointment-facts a[href]');if(original){try{const u=new URL(original.href,location.href);if(['https:','http:'].includes(u.protocol)){const dd=[...dl.querySelectorAll('dd')].find(x=>x.textContent==='Da remoto');if(!dd)throw Error('Modalità non disponibile');const a=el('a','', 'Apri videochiamata');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';dd.append(document.createTextNode(' · '),a);}}catch(_){}}}
       if(operator){const kind=r.article.querySelector('.v3521-appointment-kind > span');if(kind)field(dl,'Tipologia',kind.textContent.trim());const progress=r.article.querySelector('.v354-appointment-progress');if(progress)field(dl,'Avanzamento',progress.textContent.trim());}
       const dd=field(dl,'Codice richiesta',r.request?ref(r.request):'');if(dd){dd.title=r.request;panel.copy(dd,r.request);}body.append(dl);
+      r.place = r.mode === 'In presenza' ? r.article.querySelector('[data-appt-place]') : null;
+      if (r.place) {
+        r.origin = r.place.parentElement;
+        body.append(r.place);
+      }
       // Move the existing authorized DOM, not a clone: form fields, CSRF, versions and actions stay intact.
       body.append(r.article);r.article.classList.add('v3520-in-drawer');r.article.querySelector('.g3-appointment-summary')?.setAttribute('hidden','');
       const signal=r.article.querySelector('details.g3-opt-signal');if(signal)signal.open=false;

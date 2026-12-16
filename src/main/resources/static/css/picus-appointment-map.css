@@ -30,3 +30,10 @@
 .appt-tools button{display:block;width:34px;height:34px;background:white;color:#232925;font:21px sans-serif;padding:0;border:0;cursor:pointer}
 .appt-tools button:hover{background:#edf4ef}
 .appt-actions{display:flex;flex-wrap:wrap;gap:.625rem;align-items:center}
+
+.picus-app .v3520b-panel .appt-map{height:clamp(14rem,30vh,19rem)}
+.picus-app .v3520b-panel .appt-marker svg{fill:initial;stroke:none}
+.picus-app .v3520b-panel .appt-actions a{font-size:.8125rem;padding-inline:.5rem}
+
+.picus-app .v3520b-panel .appt-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.picus-app .v3520b-panel .appt-actions a{width:100%;min-width:0;white-space:normal;text-align:center;line-height:1.3;min-height:48px}

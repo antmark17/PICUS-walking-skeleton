@@ -60,8 +60,9 @@
     link.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query || '');
     const actions = el('div', 'appt-actions');
     if (query) actions.append(link);
-    const calendar = host.nextElementSibling?.matches('.appt-ics') ? host.nextElementSibling
-      : host.parentElement.nextElementSibling?.matches('.appt-ics') ? host.parentElement.nextElementSibling : null;
+    const drawer = host.closest('[data-appointment-drawer]');
+    const calendar = drawer?.querySelector('[data-drawer-actions] .appt-ics') || (host.nextElementSibling?.matches('.appt-ics') ? host.nextElementSibling
+      : host.parentElement.nextElementSibling?.matches('.appt-ics') ? host.parentElement.nextElementSibling : null);
     if (calendar) actions.append(calendar);
     if (!located) {
       host.append(el('p', 'appt-precision', 'Posizione non verificata. Cerca per indirizzo.'), actions);
@@ -74,7 +75,11 @@
     holder.setAttribute('aria-label', 'Mappa del luogo: ' + (host.dataset.label || ''));
     host.append(holder, note, actions);
     const map = createMap(holder, [latitude, longitude], approximate ? 15 : 16,
-      () => { note.textContent = 'Cartografia non disponibile: fa fede l’indirizzo.'; });
+      () => {
+        note.textContent = approximate
+          ? 'Posizione approssimativa. Cartografia non disponibile. Fa fede l’indirizzo.'
+          : 'Cartografia non disponibile. Fa fede l’indirizzo.';
+      });
     window.L.marker([latitude, longitude], { icon: marker(approximate), keyboard: false }).addTo(map);
   }
 
@@ -288,7 +293,11 @@
 
   /* I pannelli laterali creano i contenuti dopo il caricamento: si osservano anche quelli. */
   function scan(root) {
-    root.querySelectorAll('[data-appt-place]').forEach(node => visibility.observe(node));
+    root.querySelectorAll('[data-appt-place]').forEach(node => {
+      if (rendered.has(node)) return;
+      if (node.closest('[data-appointment-drawer][open]')) showPlace(node);
+      else visibility.observe(node);
+    });
     root.querySelectorAll('[data-appt-picker]').forEach(node => { if (!prepared.has(node)) setupPicker(node); });
   }
   const start = () => {

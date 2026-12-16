@@ -33,6 +33,9 @@
       workspace.dataset.panelOpen='true';
       if(!dialog.open){desktop.matches?dialog.show():dialog.showModal();}
       if(!desktop.matches||!from||from.matches(':focus-visible'))title.focus({preventScroll:true});
+      if (desktop.matches && workspace.getBoundingClientRect().top > 120) {
+        workspace.scrollIntoView({block:'start',behavior:'instant'});
+      }
       fit();body.scrollTop=0;actions.scrollTop=0;
     }
     function close(){if(dialog.open){dialog.querySelectorAll('dialog[open]').forEach(d=>d.close());dialog.close();}}
