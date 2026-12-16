@@ -1,5 +1,6 @@
 package it.picus.requests.web;
 
+import it.picus.matching.domain.ProviderRankingPolicy;
 import it.picus.integration.OrganizationGeography;
 import it.picus.territory.api.TerritoryLookup;
 import it.picus.requests.api.*;
@@ -110,6 +111,7 @@ public class BancoWorkflowController {
                 model.addAttribute("requesterSeat",profiles.getOrDefault(requester,OrganizationGeography.Profile.EMPTY));
                 model.addAttribute("requesterCode",places.findOptMunicipalityCode(requester).map(places::canonicalCode).orElse(""));
                 model.addAttribute("candidates",candidates);
+                model.addAttribute("rankWhy",rankReasons(candidates,result.complete()));
                 model.addAttribute("candidateGroups", List.of(
                     new CandidateGroup("Candidati territoriali", result.candidates()),
                     new CandidateGroup("Alternativa da remoto", result.remoteFallback())));
@@ -159,6 +161,36 @@ public class BancoWorkflowController {
         weekly.forEach(w -> slots.add(w.day().getDisplayName(TextStyle.FULL, Locale.ITALIAN) + " · " + w.start().format(time) + "–" + w.end().format(time)));
         unavailable.forEach(u -> exceptions.add(u.from().format(date) + " – " + u.to().format(date)));
         modeRows.addAll(modes);
+    }
+    /** One sentence per candidate, from the same criteria the policy applies: the first against the second, the others against the first. */
+    static Map<UUID,String> rankReasons(List<ProviderCandidateDto> candidates, boolean loadsComplete) {
+        var reasons = new HashMap<UUID,String>();
+        for (int i = 0; i < candidates.size(); i++) {
+            var c = candidates.get(i);
+            if (candidates.size() == 1) { reasons.put(c.offerId(), "È l’unico erogatore idoneo per questa richiesta."); continue; }
+            var higher = i == 0 ? c : candidates.getFirst();
+            var lower = i == 0 ? candidates.get(1) : c;
+            var criterion = ProviderRankingPolicy.decidedBy(higher, lower, loadsComplete);
+            String why = switch (criterion) {
+                case TERRITORY -> i == 0 ? "È il più vicino: " + area(c) + "." : "È più lontano: " + area(c) + ".";
+                case PROVIDER_TYPE -> i == 0 ? "A parità di territorio, l’operatore del programma precede le OPT."
+                        : "Stesso territorio, ma gli operatori del programma precedono le OPT.";
+                case WORKLOAD -> "A parità di territorio e tipo, " + (i == 0 ? "ha meno" : "ha più") + " appuntamenti attivi ("
+                        + c.activeAppointmentLoad().orElseThrow() + " contro "
+                        + (i == 0 ? lower : higher).activeAppointmentLoad().orElseThrow() + ").";
+                case STABLE_ORDER -> "Pari per territorio, tipo e carico: vale un ordine fisso.";
+            };
+            reasons.put(c.offerId(), why);
+        }
+        return reasons;
+    }
+    private static String area(ProviderCandidateDto c) {
+        return switch (c.area()) {
+            case SAME_MUNICIPALITY -> "stesso comune della OPT richiedente";
+            case ADJACENT_MUNICIPALITY -> "comune confinante";
+            case OTHER_MUNICIPALITY -> "comune non confinante";
+            case REMOTE -> "servizio da remoto";
+        };
     }
     public record CandidateGroup(String label, List<ProviderCandidateDto> rows) {}
     private String name(ProviderKey key) {

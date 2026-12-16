@@ -1,5 +1,8 @@
 package it.picus.integration;
 
+import it.picus.matching.api.*;
+import it.picus.requests.api.RequestUseCases;
+import it.picus.catalog.application.DemoCatalogSeed;
 import it.picus.organizations.official.OfficialOptDataset;
 import it.picus.organizations.official.OfficialOptImporter;
 import org.springframework.core.io.ClassPathResource;
@@ -36,6 +39,8 @@ class SyntheticDemoDatasetIntegrationTest {
     @Autowired OperationalMunicipalityInitializer initializer;
     @Autowired ProviderOfferUseCases offers;
     @Autowired UserDetailsService users;
+    @Autowired RequestUseCases requests;
+    @Autowired MatchingUseCases matching;
 
     @Test void populatesAcrossFiveProvincesThroughTheApprovalWorkflowOnlyOnce() throws Exception {
         try (var in = new ClassPathResource("data/official-opt/opt-campania-2026-12-15.json").getInputStream()) {
@@ -54,7 +59,35 @@ class SyntheticDemoDatasetIntegrationTest {
         assertTrue(synthetic.stream().allMatch(o -> o.status() == ProviderOfferStatus.APPROVED));
         long organizations = synthetic.stream().map(o -> o.organizationId()).distinct().count();
         assertTrue(organizations >= 35 && organizations <= 40, "OPT: " + organizations);
+        assertTrue(dataset.rankingScenario());
+        assertFalse(dataset.rankingScenario());
+        assertSameTownOperatorBeatsBusierNeighbouringOpt();
         System.out.println("SIMULATO opt=" + organizations + " offerte=" + added
                 + " misure=" + synthetic.stream().map(o -> o.measureId()).distinct().count());
+    }
+
+    /** The committee's case: a same-town programme operator with 1 appointment comes before a neighbouring OPT with 5. */
+    private void assertSameTownOperatorBeatsBusierNeighbouringOpt() {
+        as("opt_demo_01");
+        var request = requests.submitRequestForMeasure(DemoCatalogSeed.FOOD_EDUCATION);
+        as("banco");
+        requests.startProcessing(request);
+        var candidates = matching.findCandidates(request).candidates();
+        SecurityContextHolder.clearContext();
+        var first = candidates.getFirst();
+        assertEquals(ProviderKind.PROGRAM_OPERATOR, first.provider().kind());
+        assertEquals(GeographicArea.SAME_MUNICIPALITY, first.area());
+        var busy = candidates.stream().filter(c -> c.activeAppointmentLoad().orElse(0) >= SyntheticDemoDataset.NEIGHBOR_LOAD
+                && c.provider().kind() == ProviderKind.OPT && c.area() == GeographicArea.ADJACENT_MUNICIPALITY).findFirst().orElseThrow();
+        assertTrue(first.activeAppointmentLoad().orElseThrow() < busy.activeAppointmentLoad().orElseThrow());
+        for (int i = 1; i < candidates.size(); i++) {
+            assertTrue(candidates.get(i - 1).area().ordinal() <= candidates.get(i).area().ordinal(), "territorio prima di tutto");
+        }
+    }
+
+    private void as(String name) {
+        var user = users.loadUserByUsername(name);
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
     }
 }

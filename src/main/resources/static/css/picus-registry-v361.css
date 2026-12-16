@@ -31,6 +31,8 @@
 .picus-app .main .content.v361-registry .v361-filters > input {flex:1 1 240px;max-width:420px;min-width:0;}
 .picus-app .v361-filters > :is(.g3-select,select) {flex:0 1 220px;min-width:0;}
 .picus-app .v361-filters [hidden] {display:none!important;}
+.picus-app .main .content.v361-registry .v367-filters > input {flex-basis:200px;}
+.picus-app .v367-filters > :is(.g3-select,select) {flex:1 1 150px;max-width:220px;}
 
 /* Tabelle */
 .picus-app .v361-table {display:block;position:relative;max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:6px;}

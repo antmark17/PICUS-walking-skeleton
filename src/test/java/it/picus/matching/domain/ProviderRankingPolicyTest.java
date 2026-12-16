@@ -29,6 +29,27 @@ class ProviderRankingPolicyTest {
         assertEquals(RankingTier.PICUS_REMOTE, result.remoteFallback().getFirst().tier());
         assertTrue(result.loadOrderingComplete());
     }
+    @Test void sameTownOperatorWithOneAppointmentBeatsNeighbouringOptWithFive() {
+        var neighbourOpt = candidate(1, ProviderKind.OPT, "NEIGHBOR", 5);
+        var homeOperator = candidate(2, ProviderKind.PROGRAM_OPERATOR, "HOME", 1);
+        var result = rank(List.of(neighbourOpt, homeOperator), Set.of()).candidates();
+        assertEquals(homeOperator.supply().provider(), result.getFirst().provider());
+        assertEquals(RankingTier.LOCAL_PROGRAM_OPERATOR, result.getFirst().tier());
+        assertEquals(ProviderRankingPolicy.Criterion.TERRITORY, ProviderRankingPolicy.decidedBy(result.get(0), result.get(1), true));
+    }
+    @Test void typeThenWorkloadNeverOvertakeTerritory() {
+        var homeOptBusy = candidate(1, ProviderKind.OPT, "HOME", 50);
+        var homeOperatorBusy = candidate(2, ProviderKind.PROGRAM_OPERATOR, "HOME", 60);
+        var neighbourOperatorFree = candidate(3, ProviderKind.PROGRAM_OPERATOR, "NEIGHBOR", 0);
+        var homeOptFree = candidate(4, ProviderKind.OPT, "HOME", 2);
+        var result = rank(List.of(neighbourOperatorFree, homeOptBusy, homeOptFree, homeOperatorBusy), Set.of()).candidates();
+        assertEquals(List.of(homeOperatorBusy.supply().provider(), homeOptFree.supply().provider(),
+                        homeOptBusy.supply().provider(), neighbourOperatorFree.supply().provider()),
+                result.stream().map(ProviderCandidateDto::provider).toList());
+        assertEquals(ProviderRankingPolicy.Criterion.PROVIDER_TYPE, ProviderRankingPolicy.decidedBy(result.get(0), result.get(1), true));
+        assertEquals(ProviderRankingPolicy.Criterion.WORKLOAD, ProviderRankingPolicy.decidedBy(result.get(1), result.get(2), true));
+        assertTrue(RankingTier.LOCAL_PROGRAM_OPERATOR.priority() < RankingTier.LOCAL_OPT.priority());
+    }
     @Test void sameMunicipalityPrecedesNeighborThenLoadAndStableIdBreakTies() {
         var sameHighLoad = candidate(4, ProviderKind.OPT, "HOME", 99);
         var neighbor = candidate(1, ProviderKind.OPT, "NEIGHBOR", 0);

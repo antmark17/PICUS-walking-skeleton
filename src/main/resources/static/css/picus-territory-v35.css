@@ -14,3 +14,60 @@
 .picus-app .v356-recommended-label{font-weight:600;color:var(--brand-green-ink)}
 .picus-app .v565-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
 @container (max-width:760px){.picus-app .v356-territory .v366-layout{grid-template-columns:minmax(0,1fr)}.picus-app .v356-territory .v366-map{height:320px}}
+
+/* V36.7 - candidate board: map first, selected candidate beside it, compact ranked list. */
+.picus-app .v367-rule{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;padding:0;list-style:none;counter-reset:rule}
+.picus-app .v367-rule li{display:flex;align-items:baseline;gap:6px;padding:6px 10px;border-radius:6px;background:var(--brand-green-soft);font-size:12px;counter-increment:rule}
+.picus-app .v367-rule li::before{content:counter(rule) ".";font-weight:700;color:var(--brand-green-ink)}
+.picus-app .v367-rule strong{color:var(--brand-green-ink)}
+.picus-app .v367-rule span{color:var(--muted-foreground)}
+.picus-app .v367-board{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.picus-app #g3-workflow-content .v359-matching{container:matching / inline-size}
+.picus-app .v367-board.is-enhanced{grid-template-areas:"detail" "map" "rank"}
+.picus-app .is-enhanced .v367-map-column{grid-area:map;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;min-width:0}
+.picus-app .is-enhanced .v367-details{grid-area:detail}
+.picus-app .is-enhanced .v367-rank{grid-area:rank}
+.picus-app .v367-board .v366-map{height:360px}
+.picus-app .v367-board .v366-marker .v366-dot{width:26px;height:26px;font-size:12px;border-style:solid}
+.picus-app .v367-board .v366-marker .v366-dot[data-kind=approx]{border-style:dashed;color:var(--brand-green-ink)}
+.picus-app .v367-board .v366-marker .v366-dot[data-kind=indicative]{border-style:dotted;color:var(--foreground)}
+.picus-app .v367-board .v366-marker .v366-dot[data-kind=selected]{width:34px;height:34px;font-size:14px;color:var(--foreground)}
+.picus-app .v367-board .v366-legend .v366-dot[data-kind=selected]{color:var(--foreground)}
+.picus-app .v367-details{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.picus-app .v367-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--card);overflow-wrap:anywhere}
+.picus-app .v367-detail[hidden]{display:none}
+.picus-app .v367-detail--first{border:2px solid var(--primary)}
+.picus-app .v367-detail p,.picus-app .v367-detail ul,.picus-app .v367-detail dl,.picus-app .v367-detail dd{margin:0;padding:0}
+.picus-app .v367-position{font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.picus-app .v367-position .g3-recommended{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--primary);color:var(--card)}
+.picus-app .main .v367-detail h3{margin:0;font:700 18px/1.3 var(--font);color:var(--foreground)}
+.picus-app .v367-why{padding:8px 10px;border-radius:6px;background:var(--brand-green-soft);color:var(--brand-green-ink);font-size:13px;line-height:19px}
+.picus-app .v367-facts{display:grid;gap:6px;font-size:13px}
+.picus-app .v367-facts div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.picus-app .v367-facts dt{color:var(--muted-foreground)}
+.picus-app .v367-facts dd{font-weight:600;text-align:right}
+.picus-app .v367-area{display:block;font-weight:500;color:var(--muted-foreground)}
+.picus-app .v367-area[data-area=SAME_MUNICIPALITY]{color:var(--brand-green-ink)}
+.picus-app .v367-hours{display:grid;gap:4px;font-size:13px}
+.picus-app .v367-hours>p{color:var(--muted-foreground)}
+.picus-app .v367-hours ul{display:flex;flex-wrap:wrap;gap:4px;list-style:none;max-height:96px;overflow:auto}
+.picus-app .v367-hours li{padding:2px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px}
+.picus-app .main .v367-detail .g3-choose{width:100%;min-height:44px}
+.picus-app .main .v367-detail .g3-choose[hidden]{display:none}
+.picus-app .v367-rank{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;min-width:0}
+.picus-app .main .v367-rank h3{margin:0;font:600 14px/20px var(--font)}
+.picus-app .v367-rank ol{margin:0;padding:0;list-style:none;border:1px solid var(--border);border-radius:8px;max-height:264px;overflow:auto}
+.picus-app .v367-rank li+li{border-top:1px solid var(--border)}
+.picus-app .main .v367-rank a{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 10px;color:var(--foreground);text-decoration:none}
+.picus-app .main .v367-rank a:hover{background:var(--muted)}
+.picus-app .main .v367-rank a:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.picus-app .main .v367-rank a[aria-current=true]{background:var(--brand-orange-soft)}
+.picus-app .v367-number{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--muted);font:700 12px/1 var(--font)}
+.picus-app .v367-rank a[aria-current=true] .v367-number{background:var(--brand-orange);color:var(--foreground)}
+.picus-app .v367-rank-copy{display:grid;gap:1px;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.picus-app .v367-rank-meta{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;color:var(--muted-foreground)}
+@container matching (min-width:820px){
+  .picus-app .v367-board.is-enhanced{grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"map detail" "map rank";grid-template-rows:auto 1fr;align-items:start}
+  .picus-app .v367-board .v366-map{height:680px}
+}
+.picus-app .v367-board .v366-frame:fullscreen .v366-map{height:100vh}

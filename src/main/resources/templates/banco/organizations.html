@@ -20,7 +20,7 @@
                         <h2>Organizzazioni sul territorio</h2>
                         <p class="v361-total" data-list-total data-noun="organizzazioni" th:text="|${#lists.size(organizations)} organizzazioni|"></p>
                     </div>
-                    <p class="v361-total" th:if="${unassigned > 0}" th:text="|${unassigned} senza comune operativo|"></p>
+                    <p class="v361-total" th:if="${unassigned > 0}" th:text="|${unassigned} fuori Campania, senza comune operativo|"></p>
                 </div>
                 <th:block th:unless="${#lists.isEmpty(organizations)}">
                     <div class="v361-chips" role="group" aria-label="Filtra per precisione geografica">
@@ -102,13 +102,13 @@
                 <p class="g3-empty g3-muted" th:if="${#lists.isEmpty(organizations)}">Nessuna OPT disponibile.</p>
             </section>
 
-            <section class="dashboard-panel v361-panel" data-registry-list data-page-size="15" data-towns aria-labelledby="v366-towns">
+            <section class="dashboard-panel v361-panel" data-registry-list data-page-size="8" data-towns aria-labelledby="v366-towns">
                 <div class="v361-panel-head">
                     <div class="v361-title">
                         <h2 id="v366-towns">Comuni e confini</h2>
                         <p class="v361-total" data-list-total data-noun="comuni" th:text="|${#lists.size(towns)} comuni|"></p>
                     </div>
-                    <p class="v361-total">Dati ISTAT, in sola consultazione</p>
+                    <p class="v361-total">Calcolati dai confini ISTAT, in sola consultazione</p>
                 </div>
                 <div class="v361-filters">
                     <input class="g3-input" type="search" data-list-search placeholder="Cerca comune o codice ISTAT..." aria-label="Cerca comune o codice ISTAT">

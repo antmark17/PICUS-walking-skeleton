@@ -395,8 +395,8 @@ function g3InitCandidates(scope){
    buttons.forEach(b=>{
     const chosen=selected!==null && b.dataset.candidateChoose===selected;
     b.setAttribute('aria-pressed',String(chosen));
-    b.classList.remove('primary-button');
-    b.classList.add('secondary-button');
+    
+    
     b.textContent=chosen?'Selezionato':'Scegli erogatore';
     b.closest('[data-candidate-row]')?.classList.toggle('g3-candidate-selected',chosen);
    });

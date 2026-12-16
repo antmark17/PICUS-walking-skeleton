@@ -21,7 +21,7 @@
           <button type="button" class="v361-chip" data-list-chip="account" data-value="none" aria-pressed="false">Senza account <span data-chip-count></span></button>
           <button type="button" class="v361-chip" data-list-chip="account" data-value="disabled" aria-pressed="false">Disabilitato <span data-chip-count></span></button>
         </div>
-        <div class="v361-filters">
+        <div class="v361-filters v367-filters">
           <input class="g3-input" type="search" data-list-search placeholder="Cerca nome, username, città..." aria-label="Cerca organizzazione">
           <select class="g3-input" data-list-filter="profile" aria-label="Completezza anagrafica">
             <option value="">Anagrafica: tutte</option><option value="incomplete">Da completare</option><option value="complete">Completa</option>
@@ -40,7 +40,7 @@
         </div>
         <div class="table-wrap v361-table">
           <table class="requests-table v361-stack">
-            <thead><tr><th scope="col">Organizzazione</th><th scope="col">Comune operativo</th><th scope="col" class="v361-num">Assistiti</th><th scope="col">Anagrafica</th><th scope="col">Account</th><th scope="col"><span class="sr-only">Azioni</span></th></tr></thead>
+            <thead><tr><th scope="col">Organizzazione</th><th scope="col">Comune operativo</th><th scope="col">Anagrafica</th><th scope="col">Account</th><th scope="col"><span class="sr-only">Azioni</span></th></tr></thead>
             <tbody>
             <tr th:each="summary : ${organizations}"
                 th:with="organization=${@organizationManagementService.findById(summary.id())},
@@ -65,10 +65,8 @@
                 <th:block th:if="${territory != null}" th:with="m=${@territoryService.findMunicipality(territory.municipalityCode()).orElse(null)}"><th:block th:if="${m != null}" th:text="${picusUi.municipality(m.name)}"></th:block></th:block>
                 <a class="v361-todo" th:if="${territory == null}" th:href="@{|/banco/organizations#opt-${organization.id()}|}">Da assegnare</a>
               </td>
-              <td data-label="Assistiti" class="v361-num" th:text="${organization.assistedCount() == null ? '—' : organization.assistedCount()}"></td>
               <td data-label="Anagrafica">
-                <span class="dashboard-status" th:attr="data-tone=${missing == 0 ? 'ok' : 'warn'}" th:text="${missing == 0 ? 'Completa' : (missing == 1 ? '1 dato mancante' : missing + ' dati mancanti')}"></span>
-                <progress class="v361-progress" max="6" th:value="${6 - missing}" th:attr="aria-label=|${6 - missing} dati su 6 registrati|"></progress>
+                <span class="dashboard-status" th:attr="data-tone=${missing == 0 ? 'ok' : 'neutral'}" th:text="${missing == 0 ? 'Completa' : (missing == 1 ? '1 campo da completare' : missing + ' campi da completare')}"></span>
               </td>
               <td data-label="Account">
                 <span class="dashboard-status" th:attr="data-tone=${account == null ? 'neutral' : (account.enabled() ? 'ok' : 'off')}" th:text="${account == null ? 'Nessun account' : (account.enabled() ? 'Attivo' : 'Disabilitato')}"></span>

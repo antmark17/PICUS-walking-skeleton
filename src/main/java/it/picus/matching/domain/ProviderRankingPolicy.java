@@ -15,11 +15,7 @@ public final class ProviderRankingPolicy {
         var eligible = providers.stream().filter(candidate -> eligible(measureId, remoteAllowed, candidate.supply(), excluded)).toList();
         boolean allLoadsKnown = eligible.stream().allMatch(candidate -> candidate.activeAppointmentLoad().isPresent());
         var ranked = eligible.stream().map(candidate -> toDto(candidate, requesterMunicipality, directNeighbors, allLoadsKnown)).toList();
-        // Il requisito privilegia prima la prossimita geografica e, soltanto a
-        // parita di area, gli operatori di programma rispetto alle OPT.
-        Comparator<ProviderCandidateDto> order = Comparator
-                .comparingInt((ProviderCandidateDto value) -> value.area().ordinal())
-                .thenComparingInt(value -> providerTypePriority(value.provider().kind()));
+        Comparator<ProviderCandidateDto> order = territoryThenType();
         // Con un dato mancante il carico non viene confrontato a coppie: si evita un ordine non transitivo.
         if (allLoadsKnown) order = order.thenComparingLong(value -> value.activeAppointmentLoad().orElseThrow());
         order = order.thenComparing(value -> value.provider().id().toString()).thenComparing(value -> value.offerId().toString());
@@ -28,7 +24,30 @@ public final class ProviderRankingPolicy {
                 sorted.stream().filter(value -> value.tier() == RankingTier.PICUS_REMOTE).toList(), allLoadsKnown);
     }
 
-    private int providerTypePriority(ProviderKind kind) {
+    /**
+     * Ordine di priorita dei candidati, nell'ordine in cui decide:
+     * 1. territorio: stesso comune, comune confinante, altro comune, da remoto;
+     * 2. a parita di territorio: operatore del programma (interno), poi OPT;
+     * 3. a parita di territorio e tipo: meno appuntamenti attivi (solo se il carico e noto per tutti);
+     * 4. identificativo stabile, per avere sempre lo stesso ordine.
+     * Il tipo o il carico non fanno mai scavalcare un candidato territorialmente piu vicino.
+     */
+    public enum Criterion { TERRITORY, PROVIDER_TYPE, WORKLOAD, STABLE_ORDER }
+
+    private static Comparator<ProviderCandidateDto> territoryThenType() {
+        return Comparator.comparingInt((ProviderCandidateDto value) -> value.area().ordinal())
+                .thenComparingInt(value -> providerTypePriority(value.provider().kind()));
+    }
+
+    /** Il criterio che mette {@code higher} davanti a {@code lower}: usato per spiegare l'ordine, non per calcolarlo. */
+    public static Criterion decidedBy(ProviderCandidateDto higher, ProviderCandidateDto lower, boolean loadsComplete) {
+        if (higher.area() != lower.area()) return Criterion.TERRITORY;
+        if (higher.provider().kind() != lower.provider().kind()) return Criterion.PROVIDER_TYPE;
+        if (loadsComplete && !higher.activeAppointmentLoad().equals(lower.activeAppointmentLoad())) return Criterion.WORKLOAD;
+        return Criterion.STABLE_ORDER;
+    }
+
+    private static int providerTypePriority(ProviderKind kind) {
         return switch (kind) {
             case PROGRAM_OPERATOR -> 0;
             case OPT -> 1;

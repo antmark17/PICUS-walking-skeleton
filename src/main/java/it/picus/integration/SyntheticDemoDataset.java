@@ -2,6 +2,8 @@ package it.picus.integration;
 
 import it.picus.catalog.application.DemoCatalogSeed;
 import it.picus.identity.application.OptAccountManagementService;
+import it.picus.operators.api.DemoOperatorIds;
+import it.picus.requests.api.*;
 import it.picus.organizations.domain.Organization;
 import it.picus.organizations.domain.OrganizationRepository;
 import it.picus.organizations.official.OrganizationOriginRepository;
@@ -9,6 +11,7 @@ import it.picus.providers.api.*;
 import it.picus.territory.application.IstatMunicipalities;
 import it.picus.territory.domain.TerritoryRepository;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
 import org.slf4j.Logger;
@@ -42,12 +45,22 @@ public class SyntheticDemoDataset {
     /** Guaranteed scenarios: several providers in one town and more next to it. ISTAT code to organisations. */
     private static final Map<String, Integer> CLUSTERS = new LinkedHashMap<>();
     static { CLUSTERS.put("065116", 4); CLUSTERS.put("065099", 2); CLUSTERS.put("063049", 4); }
-    private static final List<UUID> SHARED = List.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT, DemoCatalogSeed.SCHOOL_SUPPORT);
+    private static final List<UUID> SHARED = List.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT, DemoCatalogSeed.SCHOOL_SUPPORT,
+            DemoCatalogSeed.FOOD_EDUCATION);
     private static final List<UUID> MEASURES = List.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT, DemoCatalogSeed.SCHOOL_SUPPORT,
             DemoCatalogSeed.SERVICE_GUIDANCE, DemoCatalogSeed.WELCOME_AND_LISTENING, DemoCatalogSeed.SERVICE_ACCOMPANIMENT,
             DemoCatalogSeed.FOOD_EDUCATION, DemoCatalogSeed.FAMILY_BUDGET, DemoCatalogSeed.ADULT_EDUCATION,
             DemoCatalogSeed.JOB_SEARCH, DemoCatalogSeed.FIRST_MEDICAL_ASSISTANCE, DemoCatalogSeed.LEGAL_PROTECTION);
 
+    /** Ranking scenario (food education, a measure no existing professional offers; requester in Salerno, requester in Salerno): same-town programme operator against a busier neighbouring OPT. */
+    private static final String REQUESTER_TOWN = "065116", NEIGHBOR_TOWN = "065099", EXTERNAL_TOWN = "065037", REQUESTERS_TOWN = "063049";
+    static final int NEIGHBOR_LOAD = 5;
+
+    private final RequestUseCases requests;
+    private final RequestReadUseCases reads;
+    private final ProposalUseCases proposals;
+    private final AppointmentUseCases appointments;
+    private final ProfessionalOfferUseCases professionals;
     private final OrganizationRepository organizations;
     private final OrganizationOriginRepository origins;
     private final TerritoryRepository territories;
@@ -60,11 +73,14 @@ public class SyntheticDemoDataset {
 
     public SyntheticDemoDataset(OrganizationRepository organizations, OrganizationOriginRepository origins,
             TerritoryRepository territories, OrganizationGeography geography, OptAccountManagementService accounts,
-            ProviderOfferUseCases offers, UserDetailsService users, @Value("${spring.datasource.url}") String url,
+            ProviderOfferUseCases offers, ProfessionalOfferUseCases professionals, RequestUseCases requests,
+            RequestReadUseCases reads, ProposalUseCases proposals, AppointmentUseCases appointments, UserDetailsService users, @Value("${spring.datasource.url}") String url,
             @Value("${PICUS_DEMO_PASSWORD:}") String password) {
         this.organizations = organizations; this.origins = origins; this.territories = territories;
         this.geography = geography; this.accounts = accounts; this.offers = offers; this.users = users;
         this.url = url; this.password = password;
+        this.professionals = professionals; this.requests = requests; this.reads = reads;
+        this.proposals = proposals; this.appointments = appointments;
     }
 
     @Order(3)
@@ -72,6 +88,11 @@ public class SyntheticDemoDataset {
     public void onReady() {
         int added = populate();
         LOG.info("DATASET SIMULATO: {} offerte dimostrative aggiunte", added);
+        try {
+            if (rankingScenario()) LOG.info("DATASET SIMULATO: scenario di ordinamento candidati preparato");
+        } catch (RuntimeException e) {
+            LOG.warn("DATASET SIMULATO: scenario di ordinamento non preparato ({}). Ricreare la copia con -Reset.", e.getMessage());
+        }
     }
 
     static boolean dedicated(String url) { return url.startsWith("jdbc:h2:mem:") || url.contains("picus-video"); }
@@ -98,7 +119,7 @@ public class SyntheticDemoDataset {
                 for (UUID measure : chosen) {
                     as(username);
                     var offer = offers.submitOffer(new ProviderOfferCommand(measure, Set.of(DeliveryMode.IN_PERSON),
-                            venue(o), availability(random), List.of()));
+                            venue(o), s.scenario() ? weekdays() : availability(random), List.of()));
                     as("banco");
                     offers.approve(offer.id(), offer.version());
                     added++;
@@ -106,6 +127,70 @@ public class SyntheticDemoDataset {
             }
             return added;
         } finally { SecurityContextHolder.setContext(previous); }
+    }
+
+    /**
+     * Adds two programme operators (one in the requester's town with one active appointment) and gives a neighbouring OPT
+     * five active appointments, so the ranking rule is visible: territory first, then provider type, then workload.
+     * Everything goes through the public use cases. Returns false when already present or not applicable.
+     */
+    public boolean rankingScenario() {
+        if (!dedicated(url)) throw new IllegalStateException("Dataset simulato: usare solo un database dedicato (picus-video)");
+        var previous = SecurityContextHolder.getContext();
+        try {
+            UUID measure = DemoCatalogSeed.FOOD_EDUCATION;
+            as("banco");
+            if (professionals.listForBanco().stream().anyMatch(o -> o.operatorId().equals(DemoOperatorIds.INTERNAL)
+                    && o.measureId().equals(measure))) return false;
+            var synthetic = offers.listForBanco().stream().filter(o -> o.measureId().equals(measure)
+                    && o.venue().orElse("").startsWith(VENUE_PREFIX)).toList();
+            var neighbor = synthetic.stream().filter(o -> o.municipalityCode().filter(NEIGHBOR_TOWN::equals).isPresent()).findFirst();
+            var requesters = synthetic.stream().filter(o -> o.municipalityCode().filter(REQUESTERS_TOWN::equals).isPresent())
+                    .map(o -> accounts.findAccount(o.organizationId()).orElseThrow().username()).sorted().toList();
+            if (neighbor.isEmpty() || requesters.isEmpty()) return false;
+            var internal = professional("operator_internal", measure, REQUESTER_TOWN);
+            professional("operator_external", measure, EXTERNAL_TOWN);
+            String provider = accounts.findAccount(neighbor.get().organizationId()).orElseThrow().username();
+            var day = LocalDate.now().plusDays(1);
+            for (int i = 0; i <= NEIGHBOR_LOAD; i++) {
+                boolean operator = i == 0;
+                do day = day.plusDays(1); while (day.getDayOfWeek().getValue() > 5);
+                assign(requesters.get(i % requesters.size()), measure, operator ? internal.id() : neighbor.get().id(),
+                        operator ? "operator_internal" : provider, operator ? REQUESTER_TOWN : NEIGHBOR_TOWN, day);
+            }
+            return true;
+        } finally { SecurityContextHolder.setContext(previous); }
+    }
+
+    private ProfessionalOfferView professional(String username, UUID measure, String town) {
+        as(username);
+        var offer = professionals.submitMine(new ProfessionalOfferCommand(measure, town, Set.of(DeliveryMode.IN_PERSON),
+                VENUE_PREFIX + "sportello professionale", weekdays(), List.of()));
+        as("banco");
+        return professionals.approve(offer.id(), offer.version());
+    }
+
+    private void assign(String requester, UUID measure, UUID offerId, String provider, String town, LocalDate day) {
+        as(requester);
+        UUID request = requests.submitRequestForMeasure(measure);
+        as("banco");
+        requests.startProcessing(request);
+        long version = offers.listForBanco().stream().filter(o -> o.id().equals(offerId)).map(ProviderOfferView::version)
+                .findFirst().orElseGet(() -> professionals.listForBanco().stream().filter(o -> o.id().equals(offerId))
+                        .findFirst().orElseThrow().version());
+        var proposal = proposals.propose(request, new ProposeCommand(offerId, version, reads.getForBanco(request).currentSearchCycle(),
+                ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, true));
+        as(provider);
+        proposals.accept(proposal.id(), proposal.version());
+        as("banco");
+        appointments.create(request, new CreateAppointmentCommand(proposal.id(), new AppointmentDetails(day, LocalTime.of(10, 0),
+                LocalTime.of(11, 0), DeliveryMode.IN_PERSON, town, VENUE_PREFIX + "scenario dimostrativo",
+                "Referente dimostrativo", "0000000000", "")));
+    }
+
+    private static List<WeeklyAvailability> weekdays() {
+        return java.util.stream.IntStream.rangeClosed(1, 5)
+                .mapToObj(d -> new WeeklyAvailability(DayOfWeek.of(d), LocalTime.of(9, 0), LocalTime.of(18, 0))).toList();
     }
 
     private static String venue(Organization o) {
