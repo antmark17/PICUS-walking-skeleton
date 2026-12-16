@@ -53,3 +53,6 @@ body.picus-app #main-content h1{font:650 26px/32px var(--font);letter-spacing:-.
 body.picus-app #main-content :is(h2,h3,h4):not(.v352-action-panel h2),
 body.picus-app dialog :is(h1,h2,h3,h4){color:var(--foreground)}
 @media(max-width:720px){body.picus-app #main-content h1{font-size:22px;line-height:28px}}
+/* Data e orario di un appuntamento non si spezzano a meta intervallo. */
+body.picus-app #main-content .g3-agenda-date :is(strong,span){white-space:nowrap}
+body.picus-app #main-content .v363-measure .v363-actions>*{min-width:88px}

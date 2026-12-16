@@ -34,3 +34,11 @@
   .duty-day-label{display:inline;font-weight:600;text-transform:capitalize}
   .duty-filter label,.duty-filter button{width:100%}
 }
+/* V36.9: un giorno si sceglie dal calendario; l'elenco del mese occupa una riga per intervallo. */
+.duty-day{position:relative}
+.duty-add{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:#047857;font:600 18px/1 var(--font);cursor:pointer;opacity:0}
+.duty-day:hover .duty-add,.duty-add:focus-visible{opacity:1;background:#ecfdf5}
+.duty-list>li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:4px 0}
+.duty-list>li>details[open]{grid-column:1/-1}
+.duty-item{justify-content:flex-start}
+@media (hover:none){.duty-add{opacity:1}}

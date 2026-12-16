@@ -139,5 +139,14 @@
       collapseButton.setAttribute('aria-label', collapsed ? 'Espandi menu laterale' : 'Comprimi menu laterale');
     });
   }
+  // Reperibilita: scegliere un giorno nel calendario compila il form, senza digitare la data.
+  document.addEventListener('click', e => {
+    const add = e.target.closest('[data-duty-add]');
+    const date = add && document.querySelector('.duty-panel form input[name="date"]');
+    if (!date) return;
+    date.value = add.dataset.date;
+    date.closest('form').scrollIntoView({ block: 'nearest' });
+    date.form.querySelector('input[name="start"]').focus();
+  });
   document.addEventListener('DOMContentLoaded', init);
 })();
