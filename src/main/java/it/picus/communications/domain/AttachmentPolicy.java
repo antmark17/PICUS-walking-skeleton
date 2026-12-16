@@ -41,6 +41,6 @@ public final class AttachmentPolicy {
         return List.copyOf(files);
     }
     private static IllegalArgumentException invalid() {
-        return new IllegalArgumentException("Allegati non validi: PDF/TXT, nomi semplici, massimo 5 file, 5 MiB ciascuno e 15 MiB totali");
+        return new IllegalArgumentException("Allegati non validi: PDF/TXT, nomi semplici, massimo 5 file, 5 MB ciascuno e 15 MB totali");
     }
 }

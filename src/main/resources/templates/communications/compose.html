@@ -15,7 +15,7 @@
   <label>Oggetto<input name="subject" required maxlength="200" th:value="${subject}" placeholder="Un oggetto chiaro e riconoscibile" aria-describedby="subject-limit"></label><small class="comm-muted" id="subject-limit" data-subject-count>Massimo 200 caratteri</small>
   <label>Messaggio<textarea name="body" required maxlength="10000" rows="12" th:text="${body}" placeholder="Scrivi qui la comunicazione…" aria-describedby="body-limit"></textarea></label><small class="comm-muted" id="body-limit" data-body-count>Massimo 10.000 caratteri</small>
   <div class="comm-upload"><label for="comm-files"><svg th:replace="~{communications/ui :: icon('file')}"></svg>Allegati <span class="comm-muted">(facoltativi)</span></label><input id="comm-files" type="file" name="attachments" multiple accept=".pdf,.txt" aria-describedby="file-rules file-error">
-   <p class="comm-muted" id="file-rules">PDF o TXT · fino a 5 file · 5 MiB per file · 15 MiB in totale.<br>Nomi fino a 120 caratteri: lettere non accentate, numeri, spazi, punti, trattini e trattini bassi. Inizia con una lettera o un numero; evita due punti consecutivi e spazi finali.</p>
+   <p class="comm-muted" id="file-rules">PDF o TXT · fino a 5 file · 5 MB ciascuno, 15 MB in tutto.</p>
    <p id="file-error" class="comm-error" role="alert" hidden></p><ul class="comm-files" data-files></ul>
   </div>
   <p class="comm-notice">Non inserire dati identificativi degli assistiti, nemmeno negli allegati.</p>
@@ -29,6 +29,6 @@
 <aside class="comm-panel comm-recipient-panel" aria-labelledby="recipients-title"><h2 id="recipients-title"><svg th:replace="~{communications/ui :: icon('users')}"></svg>Destinatari</h2><p class="comm-target" th:text="${preview.targetLabel()}"></p><p class="comm-muted" th:text="|${preview.recipients().size()} account autorizzati|"></p>
 <p th:if="${preview.excludedMembers() > 0}" class="comm-notice" th:text="|${preview.excludedMembers()} membri non autorizzati esclusi dall’invio.|" role="status"></p>
 <details class="comm-recipient-details"><summary>Consulta gli account destinatari</summary><ul th:replace="~{communications/ui :: recipients(${preview.recipients()})}"></ul></details>
-<a class="secondary-button" th:href="@{/banco/communications(compose=1)}">Cambia destinatari</a><p class="comm-footnote">Cambiando i destinatari il testo viene conservato in questa scheda. Seleziona nuovamente gli allegati.</p>
+<a class="secondary-button" th:href="@{/banco/communications(compose=1)}">Cambia destinatari</a><p class="comm-footnote">Se cambi i destinatari il testo resta, ma dovrai riallegare i file.</p>
 </aside>
 </div></div></main></body></html>

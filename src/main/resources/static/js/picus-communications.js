@@ -90,14 +90,14 @@
   const counts = () => { $('[data-subject-count]').textContent = `${subject.value.length} / 200 caratteri`; $('[data-body-count]').textContent = `${body.value.length.toLocaleString('it')} / 10.000 caratteri`; };
   [subject, body].forEach(input => input.addEventListener('input', () => { input.setCustomValidity(''); counts(); save(); }));
   counts();
-  const sizeLabel = size => size < 1024 ? `${size} byte` : size < 1048576 ? `${(size / 1024).toFixed(1)} KiB` : `${(size / 1048576).toFixed(1)} MiB`;
+  const sizeLabel = size => size < 1024 ? `${size} byte` : size < 1048576 ? `${(size / 1024).toFixed(1)} KiB` : `${(size / 1048576).toFixed(1)} MB`;
   let files = [...filesInput.files];
   const validateFiles = () => {
     let message = '';
     if (files.length > 5) message = 'Puoi allegare al massimo 5 file. Rimuovi quelli in eccesso.';
-    else if (files.reduce((sum, file) => sum + file.size, 0) > 15 * 1048576) message = 'Gli allegati superano 15 MiB in totale. Rimuovi alcuni file.';
+    else if (files.reduce((sum, file) => sum + file.size, 0) > 15 * 1048576) message = 'Gli allegati superano 15 MB in totale. Rimuovi alcuni file.';
     else for (const file of files) {
-      if (file.size > 5 * 1048576) { message = `«${file.name}» supera 5 MiB. Rimuovilo e scegli un file più piccolo.`; break; }
+      if (file.size > 5 * 1048576) { message = `«${file.name}» supera 5 MB. Rimuovilo e scegli un file più piccolo.`; break; }
       if (!file.size) { message = `«${file.name}» è vuoto. Scegli un file con contenuto.`; break; }
       if (file.name.length > 120 || !/^[A-Za-z0-9][A-Za-z0-9._ -]*$/.test(file.name) || file.name.includes('..') || file.name.endsWith(' ')) { message = `Nome non ammesso: «${file.name}». Rinomina il file seguendo le indicazioni e selezionalo di nuovo.`; break; }
       if (!/\.(pdf|txt)$/i.test(file.name)) { message = `«${file.name}»: formato non ammesso. Seleziona un PDF o TXT.`; break; }

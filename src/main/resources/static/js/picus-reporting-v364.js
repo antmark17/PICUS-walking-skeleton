@@ -198,11 +198,11 @@
       let error = '';
       if (file) {
         if (!/\.(pdf|xlsx)$/i.test(file.name)) error = 'Scegli un documento PDF o XLSX.';
-        else if (!file.size || file.size > 5 * 1024 * 1024) error = 'Il documento deve contenere dati e non superare 5 MiB.';
+        else if (!file.size || file.size > 5 * 1024 * 1024) error = 'Il documento deve contenere dati e non superare 5 MB.';
         else if (file.name.length > 150 || file.name.includes('..') || !/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(file.name)) error = 'Rinomina il file: usa lettere, numeri, spazi, punti, trattini o underscore, fino a 150 caratteri. Non usare parentesi, apostrofi o due punti consecutivi.';
       }
       upload.setCustomValidity(error);
-      message.textContent = error || (file ? `${file.name} · ${(file.size / 1024).toLocaleString('it-IT', {maximumFractionDigits:1})} KiB. Il contenuto sarà verificato dal server.` : 'PDF o XLSX, fino a 5 MiB. Il documento originale viene conservato.');
+      message.textContent = error || (file ? `${file.name} · ${(file.size / 1024).toLocaleString('it-IT', {maximumFractionDigits:1})} KiB. Il contenuto sarà verificato dal server.` : 'PDF o XLSX, fino a 5 MB. Il documento originale viene conservato.');
     };
     upload.addEventListener('change', validate);
     validate();

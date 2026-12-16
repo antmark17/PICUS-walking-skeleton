@@ -13,7 +13,7 @@
 <div class="g3-fields">
 <label>Anno<input name="year" type="number" min="1" max="9999" th:value="${currentYear}" required></label>
 <label>Trimestre<select data-native-select name="quarter" required><option th:each="q : ${#numbers.sequence(1,4)}" th:value="${q}" th:selected="${q == currentQuarter}" th:text="|T${q}|"></option></select></label>
-<label>Documento (PDF o XLSX, max 5 MiB)<input type="file" name="document" accept=".pdf,.xlsx" required></label>
+<label>Documento (PDF o XLSX, max 5 MB)<input type="file" name="document" accept=".pdf,.xlsx" required></label>
 </div><label><input type="checkbox" name="confirmed" value="true" required> Confermo il trimestre, la completezza del documento e l'assenza di dati identificativi degli assistiti.</label>
 <p class="g3-muted">La conferma non è una firma digitale né certifica i contenuti. Per correzioni contatta il Banco.</p>
 <button class="primary-button" type="submit">Trasmetti scheda</button></form></section>
