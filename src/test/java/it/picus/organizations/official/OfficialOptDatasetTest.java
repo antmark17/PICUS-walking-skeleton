@@ -27,7 +27,7 @@ class OfficialOptDatasetTest {
         assertThat(keys).hasSize(344);
         assertThat(ids).hasSize(344);
         assertThat(d.records()).allSatisfy(r -> assertThat(r.name()).doesNotContain("`").isNotBlank());
-        assertThat(d.sha256()).isEqualTo("34f44466702c2404a11beceece9b47753e9d81042e6dd19a79b31c39fa3864ca");
+        assertThat(d.sha256()).isEqualTo("3a2dd92f6d95341f232e8a021dccec8a81ca90bf10268d9c191d2ab9ebcbaa35");
     }
 
     @Test
