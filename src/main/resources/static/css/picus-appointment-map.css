@@ -1,5 +1,5 @@
 /* Luogo dell'appuntamento: consultazione e selezione (US-INT-01/02). */
-.appt-place{grid-column:1/-1;display:grid;gap:8px;margin-top:8px;min-width:0}
+.appt-place{grid-column:1/-1;flex:1 0 100%;display:grid;gap:8px;margin-top:8px;min-width:0;max-width:760px}
 .appt-map{height:260px;width:100%;border:1px solid var(--border,#dfe5df);border-radius:8px;overflow:hidden;background:#f4f4f5;isolation:isolate}
 .appt-map--picker{height:320px}
 .appt-precision{margin:0;font-size:13px;color:var(--muted-foreground,#475569)}
