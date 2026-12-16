@@ -5,7 +5,7 @@
             <div class="v369-measure-list">
               <label class="v369-measure-option" th:each="misura : ${measures}">
                 <input type="radio" name="misuraRichiesta" required th:value="${misura}" th:checked="${misura == requestForm.misuraRichiesta}">
-                <span><strong th:text="${misura}">Misura</strong><small th:if="${measureDescriptions != null and !#strings.isEmpty(measureDescriptions[misura])}" th:text="${measureDescriptions[misura]}"></small></span>
+                <span><strong th:text="${misura}">Misura</strong><small th:if="${measureDescriptions != null and !#strings.isEmpty(measureDescriptions.get(misura))}" th:text="${measureDescriptions.get(misura)}"></small></span>
               </label>
             </div>
             <p class="field-error" id="measureError" role="alert"

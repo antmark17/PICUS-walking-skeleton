@@ -58,7 +58,7 @@ class OptNewRequestFlowMvcTest {
     @Test
     void getNuovaRichiestaRenderizzaIlFormESalvaAnteprima() throws Exception {
         when(catalog.listActiveMeasures()).thenReturn(List.of(
-                new MeasureView(UUID.randomUUID(), "Misura A", "Esempio test", true, false, 0),
+                new MeasureView(UUID.randomUUID(), "Misura A", "Descrizione della misura A", true, false, 0),
                 new MeasureView(UUID.randomUUID(), "Misura B", "Esempio test", true, true, 0),
                 new MeasureView(UUID.randomUUID(), "Misura aggiunta dal Banco", "Esempio test", true, false, 0)));
         MvcResult result = mvc.perform(get("/opt/requests/new").principal(() -> "opt-a"))
@@ -68,6 +68,7 @@ class OptNewRequestFlowMvcTest {
                 .andExpect(content().string(containsString("Misura A")))
                 .andExpect(content().string(containsString("Misura B")))
                 .andExpect(content().string(containsString("Misura aggiunta dal Banco")))
+                .andExpect(content().string(containsString("Descrizione della misura A")))
                 .andExpect(content().string(containsString("name=\"misuraRichiesta\"")))
                 .andExpect(content().string(containsString("method=\"post\"")))
                 .andExpect(content().string(not(containsString("th:field="))))
