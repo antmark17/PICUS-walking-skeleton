@@ -2,6 +2,8 @@ package it.picus.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import it.picus.catalog.application.DemoCatalogSeed;
+import it.picus.catalog.domain.MeasureRepository;
 import it.picus.geocoding.api.Coordinates;
 import it.picus.geocoding.api.GeocodeLevel;
 import it.picus.geocoding.api.LocationSource;
@@ -19,6 +21,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,11 +47,12 @@ public class AcademicDatasetLoader {
     private final OfficialOptImporter importer;
     private final OrganizationLocationStore locations;
     private final TerritoryRepository territories;
+    private final MeasureRepository measures;
     private final Clock clock = Clock.systemUTC();
 
     public AcademicDatasetLoader(OfficialOptImporter importer, OrganizationLocationStore locations,
-            TerritoryRepository territories) {
-        this.importer = importer; this.locations = locations; this.territories = territories;
+            TerritoryRepository territories, MeasureRepository measures) {
+        this.importer = importer; this.locations = locations; this.territories = territories; this.measures = measures;
     }
 
     /** Before the territory sync and the operating-municipality initialisation, which then cover the imported rows. */
@@ -66,6 +70,20 @@ public class AcademicDatasetLoader {
     public void assignDemonstrationOrganizations() {
         assign(DemoOrganizationIds.OPT_A, "065116");
         assign(DemoOrganizationIds.OPT_B, "063049");
+    }
+
+    /** Misure del catalogo ufficiale che l'ambiente accademico non offre (restano in catalogo e nello storico). */
+    static final List<UUID> NOT_OFFERED = List.of(DemoCatalogSeed.OTHER, DemoCatalogSeed.FOOD_EDUCATION,
+            DemoCatalogSeed.SERVICE_ACCOMPANIMENT, DemoCatalogSeed.SERVICE_GUIDANCE, DemoCatalogSeed.FAMILY_BUDGET);
+
+    /** Solo le misure mai modificate: una riattivazione del Banco non viene annullata al riavvio. */
+    @Order(2)
+    @EventListener(ApplicationReadyEvent.class)
+    public void applyAcademicCatalog() {
+        for (UUID id : NOT_OFFERED) {
+            measures.findById(id).filter(m -> m.active() && m.version() != null && m.version() == 0)
+                    .ifPresent(m -> measures.save(m.withActive(false)));
+        }
     }
 
     private void assign(UUID organization, String code) {

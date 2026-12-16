@@ -120,6 +120,17 @@ public class EmailNotificationService implements EmailPreferencesUseCases {
         return true;
     }
 
+    /** Solo per i dati dimostrativi: recapiti .test, gia verificati, che non sovrascrivono quelli esistenti. */
+    @Transactional
+    public void registerSimulated(UUID ownerId, ActorRole role, String address) {
+        if (!address.endsWith(".test")) throw new IllegalArgumentException("Solo indirizzi dimostrativi .test");
+        if (addresses.existsById(ownerId)) return;
+        var entity = new AccountEmailEntity(ownerId, role);
+        entity.address = address;
+        entity.verifiedAt = Instant.now();
+        addresses.save(entity);
+    }
+
     @EventListener
     public void on(CommunicationPublished event) {
         String area = event.role() == ActorRole.OPT ? "opt" : "operator";

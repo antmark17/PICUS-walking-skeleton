@@ -1,8 +1,11 @@
 package it.picus.integration;
 
+import it.picus.catalog.api.CatalogUseCases;
 import it.picus.catalog.application.DemoCatalogSeed;
 import it.picus.identity.application.OptAccountManagementService;
 import it.picus.operators.api.DemoOperatorIds;
+import it.picus.operators.api.OperatorType;
+import it.picus.operators.application.OperatorManagementService;
 import it.picus.requests.api.*;
 import it.picus.organizations.domain.Organization;
 import it.picus.organizations.domain.OrganizationRepository;
@@ -25,6 +28,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -43,21 +47,26 @@ public class SyntheticDemoDataset {
     static { QUOTA.put("SA", 14); QUOTA.put("NA", 12); QUOTA.put("CE", 5); QUOTA.put("AV", 4); QUOTA.put("BN", 3); }
     /** Guaranteed scenarios: several providers in one town and more next to it. ISTAT code to organisations. */
     private static final Map<String, Integer> CLUSTERS = new LinkedHashMap<>();
-    static { CLUSTERS.put("065116", 4); CLUSTERS.put("065099", 2); CLUSTERS.put("063049", 4); }
+    static { CLUSTERS.put("065116", 4); CLUSTERS.put("065099", 2); CLUSTERS.put("063049", 4); CLUSTERS.put("065037", 1); }
     private static final List<UUID> SHARED = List.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT, DemoCatalogSeed.SCHOOL_SUPPORT,
-            DemoCatalogSeed.FOOD_EDUCATION);
+            DemoCatalogSeed.WELCOME_AND_LISTENING);
+    /**
+     * Misure assegnate a caso. Tutela legale e riservata allo scenario di ordinamento; la prima assistenza medica
+     * resta senza offerte, per mostrare il rifiuto definitivo. Le misure disattivate nel catalogo sono escluse.
+     */
     private static final List<UUID> MEASURES = List.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT, DemoCatalogSeed.SCHOOL_SUPPORT,
             DemoCatalogSeed.SERVICE_GUIDANCE, DemoCatalogSeed.WELCOME_AND_LISTENING, DemoCatalogSeed.SERVICE_ACCOMPANIMENT,
             DemoCatalogSeed.FOOD_EDUCATION, DemoCatalogSeed.FAMILY_BUDGET, DemoCatalogSeed.ADULT_EDUCATION,
-            DemoCatalogSeed.JOB_SEARCH, DemoCatalogSeed.FIRST_MEDICAL_ASSISTANCE, DemoCatalogSeed.LEGAL_PROTECTION);
+            DemoCatalogSeed.JOB_SEARCH);
 
     /**
-     * Ranking scenario (food education, a measure no existing professional offers): a Salerno requester sees a same-town
-     * programme operator against a busier neighbouring OPT. The workload comes from requests of other Salerno OPTs,
-     * because a provider can only serve its own or a directly adjacent municipality.
+     * Ranking scenario on legal protection for a Salerno requester: programme operator of the town, two OPTs of the
+     * town (the one with fewer appointments first), then the adjacent programme operator and the adjacent OPT. A Naples
+     * OPT (not adjacent) and a Cava OPT with a disabled account must never appear.
      */
     private static final String REQUESTER_TOWN = "065116", NEIGHBOR_TOWN = "065099", EXTERNAL_TOWN = "065037";
-    static final int NEIGHBOR_LOAD = 5;
+    static final UUID SCENARIO_MEASURE = DemoCatalogSeed.LEGAL_PROTECTION;
+    static final int BUSY_LOAD = 2;
 
     private final RequestUseCases requests;
     private final RequestReadUseCases reads;
@@ -71,19 +80,23 @@ public class SyntheticDemoDataset {
     private final OptAccountManagementService accounts;
     private final ProviderOfferUseCases offers;
     private final UserDetailsService users;
+    private final CatalogUseCases catalog;
+    private final OperatorManagementService operators;
     private final String url;
     private final String password;
 
     public SyntheticDemoDataset(OrganizationRepository organizations, OrganizationOriginRepository origins,
             TerritoryRepository territories, OrganizationGeography geography, OptAccountManagementService accounts,
             ProviderOfferUseCases offers, ProfessionalOfferUseCases professionals, RequestUseCases requests,
-            RequestReadUseCases reads, ProposalUseCases proposals, AppointmentUseCases appointments, UserDetailsService users, @Value("${spring.datasource.url}") String url,
+            RequestReadUseCases reads, ProposalUseCases proposals, AppointmentUseCases appointments, UserDetailsService users,
+            CatalogUseCases catalog, OperatorManagementService operators, @Value("${spring.datasource.url}") String url,
             @Value("${PICUS_DEMO_PASSWORD:}") String password) {
         this.organizations = organizations; this.origins = origins; this.territories = territories;
         this.geography = geography; this.accounts = accounts; this.offers = offers; this.users = users;
         this.url = url; this.password = password;
         this.professionals = professionals; this.requests = requests; this.reads = reads;
         this.proposals = proposals; this.appointments = appointments;
+        this.catalog = catalog; this.operators = operators;
     }
 
     @Order(3)
@@ -104,10 +117,15 @@ public class SyntheticDemoDataset {
 
     public int populate() {
         if (!dedicated(url)) throw new IllegalStateException("Dataset simulato: usare solo un database dedicato (picus-video o picus-academic)");
+        // Il dataset nasce una volta sola: un database gia popolato resta com'e.
+        if (exists(USERNAME_PREFIX + "01")) return 0;
         var previous = SecurityContextHolder.getContext();
         try {
             int added = 0, number = 0;
             Random random = new Random(SEED);
+            as("banco");
+            Set<UUID> active = new HashSet<>();
+            catalog.listActiveMeasures().forEach(m -> active.add(m.id()));
             for (Selected s : select()) {
                 String username = USERNAME_PREFIX + String.format("%02d", ++number);
                 Organization o = s.organization();
@@ -117,16 +135,13 @@ public class SyntheticDemoDataset {
                 Set<UUID> chosen = new LinkedHashSet<>();
                 if (s.scenario()) chosen.addAll(SHARED);
                 var shuffled = new ArrayList<>(MEASURES);
+                shuffled.retainAll(active);
                 Collections.shuffle(shuffled, random);
                 int target = 2 + random.nextInt(2);
                 for (UUID m : shuffled) if (chosen.size() < target) chosen.add(m);
                 accounts.createAccount(o.id(), username, password);
                 for (UUID measure : chosen) {
-                    as(username);
-                    var offer = offers.submitOffer(new ProviderOfferCommand(measure, Set.of(DeliveryMode.IN_PERSON),
-                            venue(o), s.scenario() ? weekdays() : availability(random), List.of()));
-                    as("banco");
-                    offers.approve(offer.id(), offer.version());
+                    offerOf(username, o, measure, s.scenario() ? weekdays() : availability(random));
                     added++;
                 }
             }
@@ -134,37 +149,74 @@ public class SyntheticDemoDataset {
         } finally { SecurityContextHolder.setContext(previous); }
     }
 
+    private void offerOf(String username, Organization o, UUID measure, List<WeeklyAvailability> slots) {
+        as(username);
+        var offer = offers.submitOffer(new ProviderOfferCommand(measure, Set.of(DeliveryMode.IN_PERSON), venue(o), slots, List.of()));
+        as("banco");
+        offers.approve(offer.id(), offer.version());
+    }
+
+    private boolean exists(String username) {
+        try {
+            users.loadUserByUsername(username);
+            return true;
+        } catch (UsernameNotFoundException absent) {
+            return false;
+        }
+    }
+
     /**
-     * Adds two programme operators (one in the requester's town with one active appointment) and gives a neighbouring OPT
-     * five active appointments, so the ranking rule is visible: territory first, then provider type, then workload.
-     * Everything goes through the public use cases. Returns false when already present or not applicable.
+     * Legal protection offers and appointments that make every ranking level visible. Everything goes through the
+     * public use cases. Returns false when already present or not applicable.
      */
     public boolean rankingScenario() {
         if (!dedicated(url)) throw new IllegalStateException("Dataset simulato: usare solo un database dedicato (picus-video o picus-academic)");
         var previous = SecurityContextHolder.getContext();
         try {
-            UUID measure = DemoCatalogSeed.FOOD_EDUCATION;
             as("banco");
             if (professionals.listForBanco().stream().anyMatch(o -> o.operatorId().equals(DemoOperatorIds.INTERNAL)
-                    && o.measureId().equals(measure))) return false;
-            var synthetic = offers.listForBanco().stream().filter(o -> o.measureId().equals(measure)
-                    && synthetic(o.organizationId())).toList();
-            var neighbor = synthetic.stream().filter(o -> o.municipalityCode().filter(NEIGHBOR_TOWN::equals).isPresent()).findFirst();
-            var requesters = synthetic.stream().filter(o -> o.municipalityCode().filter(REQUESTER_TOWN::equals).isPresent())
-                    .map(o -> accounts.findAccount(o.organizationId()).orElseThrow().username()).sorted().toList();
-            if (neighbor.isEmpty() || requesters.isEmpty()) return false;
-            var internal = professional("operator_internal", measure, REQUESTER_TOWN);
-            professional("operator_external", measure, EXTERNAL_TOWN);
-            String provider = accounts.findAccount(neighbor.get().organizationId()).orElseThrow().username();
-            var day = LocalDate.now().plusDays(1);
-            for (int i = 0; i <= NEIGHBOR_LOAD; i++) {
-                boolean operator = i == 0;
-                do day = day.plusDays(1); while (day.getDayOfWeek().getValue() > 5);
-                assign(requesters.get(i % requesters.size()), measure, operator ? internal.id() : neighbor.get().id(),
-                        operator ? "operator_internal" : provider, operator ? REQUESTER_TOWN : NEIGHBOR_TOWN, day);
+                    && o.measureId().equals(SCENARIO_MEASURE))) return false;
+            var byUser = new HashMap<String, Organization>();
+            for (Organization o : organizations.findAll()) {
+                accounts.findAccount(o.id()).filter(a -> a.username().startsWith(USERNAME_PREFIX))
+                        .ifPresent(a -> byUser.put(a.username(), o));
             }
+            // Senza tutte le OPT dello scenario non si inventa nulla.
+            if (!in(byUser, "03", REQUESTER_TOWN) || !in(byUser, "04", REQUESTER_TOWN)
+                    || !in(byUser, "05", NEIGHBOR_TOWN) || !in(byUser, "11", EXTERNAL_TOWN)) return false;
+            professional("operator_internal", SCENARIO_MEASURE, REQUESTER_TOWN);
+            professional("operator_external", SCENARIO_MEASURE, EXTERNAL_TOWN);
+            var offerIds = new HashMap<String, UUID>();
+            for (String n : List.of("03", "04", "05", "07", "11")) {
+                Organization o = byUser.get(USERNAME_PREFIX + n);
+                if (o == null) continue;
+                offerOf(USERNAME_PREFIX + n, o, SCENARIO_MEASURE, weekdays());
+                as("banco");
+                offers.listForBanco().stream().filter(x -> x.organizationId().equals(o.id()) && x.measureId().equals(SCENARIO_MEASURE))
+                        .findFirst().ifPresent(x -> offerIds.put(n, x.id()));
+            }
+            // Il carico di chi e a pari livello: due incarichi attivi alla 03, nessuno alla 04.
+            var busy = byUser.get(USERNAME_PREFIX + "03");
+            var day = LocalDate.now().plusDays(1);
+            for (int i = 0; i < BUSY_LOAD; i++) {
+                do day = day.plusDays(1); while (day.getDayOfWeek().getValue() > 5);
+                assign(USERNAME_PREFIX + (i == 0 ? "01" : "02"), SCENARIO_MEASURE, offerIds.get("03"),
+                        USERNAME_PREFIX + "03", REQUESTER_TOWN, venue(busy), day);
+            }
+            as("banco");
+            var listed = byUser.get(USERNAME_PREFIX + "04");
+            operators.register(new OperatorManagementService.ProfileData("Elena", "Ferrara", OperatorType.ESTERNO_OPT,
+                    "elena.ferrara@example.test", "+39 089 000000", listed.id(), REQUESTER_TOWN, Set.of(SCENARIO_MEASURE)),
+                    null, null);
+            // L'offerta resta approvata, ma senza account non si e piu candidabili.
+            accounts.disableAccount(byUser.get(USERNAME_PREFIX + "11").id());
             return true;
         } finally { SecurityContextHolder.setContext(previous); }
+    }
+
+    private boolean in(Map<String, Organization> byUser, String number, String town) {
+        var o = byUser.get(USERNAME_PREFIX + number);
+        return o != null && territories.findOptTerritory(o.id()).map(t -> town.equals(t.municipalityCode())).orElse(false);
     }
 
     private ProfessionalOfferView professional(String username, UUID measure, String town) {
@@ -175,22 +227,21 @@ public class SyntheticDemoDataset {
         return professionals.approve(offer.id(), offer.version());
     }
 
-    private void assign(String requester, UUID measure, UUID offerId, String provider, String town, LocalDate day) {
+    private void assign(String requester, UUID measure, UUID offerId, String provider, String town, String venue,
+            LocalDate day) {
         as(requester);
         UUID request = requests.submitRequestForMeasure(measure);
         as("banco");
         requests.startProcessing(request);
         long version = offers.listForBanco().stream().filter(o -> o.id().equals(offerId)).map(ProviderOfferView::version)
-                .findFirst().orElseGet(() -> professionals.listForBanco().stream().filter(o -> o.id().equals(offerId))
-                        .findFirst().orElseThrow().version());
+                .findFirst().orElseThrow();
         var proposal = proposals.propose(request, new ProposeCommand(offerId, version, reads.getForBanco(request).currentSearchCycle(),
                 ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, true));
         as(provider);
         proposals.accept(proposal.id(), proposal.version());
         as("banco");
         appointments.create(request, new CreateAppointmentCommand(proposal.id(), new AppointmentDetails(day, LocalTime.of(10, 0),
-                LocalTime.of(11, 0), DeliveryMode.IN_PERSON, town, "Sede operativa",
-                "Referente di sede", "0000000000", "")));
+                LocalTime.of(11, 0), DeliveryMode.IN_PERSON, town, venue, "Referente di sede", "089 000000", "")));
     }
 
     private static List<WeeklyAvailability> weekdays() {
@@ -199,12 +250,7 @@ public class SyntheticDemoDataset {
     }
 
     private static String venue(Organization o) {
-        return o.address() == null || o.address().isBlank() ? o.city() : o.address();
-    }
-
-    /** Simulated data is recognised by its account, never by a label shown to users. */
-    private boolean synthetic(UUID organizationId) {
-        return accounts.findAccount(organizationId).map(a -> a.username().startsWith(USERNAME_PREFIX)).orElse(false);
+        return PlaceSearchService.readable(o.address() == null || o.address().isBlank() ? o.city() : o.address());
     }
 
     private record Selected(Organization organization, boolean scenario) {}

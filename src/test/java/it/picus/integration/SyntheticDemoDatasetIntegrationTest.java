@@ -2,7 +2,6 @@ package it.picus.integration;
 
 import it.picus.matching.api.*;
 import it.picus.requests.api.RequestUseCases;
-import it.picus.catalog.application.DemoCatalogSeed;
 import it.picus.organizations.official.OfficialOptDataset;
 import it.picus.organizations.official.OfficialOptImporter;
 import org.springframework.core.io.ClassPathResource;
@@ -71,10 +70,10 @@ class SyntheticDemoDatasetIntegrationTest {
                 + " misure=" + synthetic.stream().map(o -> o.measureId()).distinct().count());
     }
 
-    /** The committee's case: a same-town programme operator with 1 appointment comes before a neighbouring OPT with 5. */
+    /** Territory comes first; inside the same level the organisation with fewer active appointments comes first. */
     private void assertSameTownOperatorBeatsBusierNeighbouringOpt() {
         as("opt_demo_01");
-        var request = requests.submitRequestForMeasure(DemoCatalogSeed.FOOD_EDUCATION);
+        var request = requests.submitRequestForMeasure(SyntheticDemoDataset.SCENARIO_MEASURE);
         as("banco");
         requests.startProcessing(request);
         var candidates = matching.findCandidates(request).candidates();
@@ -82,9 +81,11 @@ class SyntheticDemoDatasetIntegrationTest {
         var first = candidates.getFirst();
         assertEquals(ProviderKind.PROGRAM_OPERATOR, first.provider().kind());
         assertEquals(GeographicArea.SAME_MUNICIPALITY, first.area());
-        var busy = candidates.stream().filter(c -> c.activeAppointmentLoad().orElse(0) >= SyntheticDemoDataset.NEIGHBOR_LOAD
-                && c.provider().kind() == ProviderKind.OPT && c.area() == GeographicArea.ADJACENT_MUNICIPALITY).findFirst().orElseThrow();
-        assertTrue(first.activeAppointmentLoad().orElseThrow() < busy.activeAppointmentLoad().orElseThrow());
+        var town = candidates.stream().filter(c -> c.provider().kind() == ProviderKind.OPT
+                && c.area() == GeographicArea.SAME_MUNICIPALITY).toList();
+        assertEquals(2, town.size());
+        assertEquals(SyntheticDemoDataset.BUSY_LOAD, town.get(1).activeAppointmentLoad().orElseThrow()
+                - town.get(0).activeAppointmentLoad().orElseThrow());
         for (int i = 1; i < candidates.size(); i++) {
             assertTrue(candidates.get(i - 1).area().ordinal() <= candidates.get(i).area().ordinal(), "territorio prima di tutto");
         }
