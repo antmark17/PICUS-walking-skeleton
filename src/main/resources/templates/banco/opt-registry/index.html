@@ -28,7 +28,7 @@
           </select>
           <select class="g3-input" data-list-filter="municipality" aria-label="Comune operativo">
             <option value="">Comune operativo: tutti</option><option value="-">Non assegnato</option>
-            <option th:each="m : ${municipalities}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
+            <option th:each="m : ${municipalities}" th:if="${@territoryService.canonicalCode(m.code) == m.code}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
           </select>
           <select class="g3-input" data-list-filter="origin" aria-label="Origine">
             <option value="">Ufficiali e demo</option><option value="official">Elenco ufficiale</option><option value="other">Demo e inserite</option>
@@ -47,13 +47,14 @@
                          account=${@optAccountManagementService.findAccount(organization.id()).orElse(null)},
                          territory=${@territoryService.getForBanco(organization.id()).orElse(null)},
                          place=${geo[organization.id()]},
+                         townCode=${territory == null ? '-' : @territoryService.canonicalCode(territory.municipalityCode())},
                          missing=${(#strings.isEmpty(organization.address()) ? 1 : 0) + (#strings.isEmpty(organization.taxCode()) ? 1 : 0) + (#strings.isEmpty(organization.city()) ? 1 : 0) + (#strings.isEmpty(organization.facilityCode()) ? 1 : 0) + (organization.assistedCount() == null ? 1 : 0) + (#strings.isEmpty(organization.activityType()) ? 1 : 0)}"
                 data-list-row
                 th:attr="data-account=${account == null ? 'none' : (account.enabled() ? 'active' : 'disabled')},
                          data-origin=${place.official() ? 'official' : 'other'},
                          data-precision=${place.precision()},
                          data-profile=${missing == 0 ? 'complete' : 'incomplete'},
-                         data-municipality=${territory == null ? '-' : territory.municipalityCode()},
+                         data-municipality=${townCode},
                          data-search=|${organization.name()} ${organization.id()} ${organization.address()} ${organization.city()} ${place.province()} ${organization.activityType()} ${organization.taxCode()} ${organization.facilityCode()} ${account == null ? '' : account.username()}|">
               <td class="v361-primary">
                 <a class="v361-name" th:href="@{/banco/organizations/registry/{id}(id=${organization.id()})}" th:text="${organization.name()}"></a>
@@ -61,7 +62,7 @@
                 <span class="v361-sub" th:text="${(place.official() ? 'Elenco ufficiale. ' : 'Demo o inserita. ') + place.precisionLabel()}"></span>
               </td>
               <td data-label="Comune operativo">
-                <th:block th:if="${territory != null}"><th:block th:each="m : ${municipalities}" th:if="${m.code == territory.municipalityCode()}" th:text="${picusUi.municipality(m.name)}"></th:block></th:block>
+                <th:block th:if="${territory != null}" th:with="m=${@territoryService.findMunicipality(territory.municipalityCode()).orElse(null)}"><th:block th:if="${m != null}" th:text="${picusUi.municipality(m.name)}"></th:block></th:block>
                 <a class="v361-todo" th:if="${territory == null}" th:href="@{|/banco/organizations#opt-${organization.id()}|}">Da assegnare</a>
               </td>
               <td data-label="Assistiti" class="v361-num" th:text="${organization.assistedCount() == null ? '—' : organization.assistedCount()}"></td>

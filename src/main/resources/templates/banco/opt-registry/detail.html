@@ -59,7 +59,7 @@
           <h2>Comune operativo</h2>
           <p class="v361-value" th:if="${territory != null}"><th:block th:each="m : ${@territoryService.listMunicipalities()}" th:if="${m.code == territory.municipalityCode()}" th:text="${picusUi.municipality(m.name)}"></th:block></p>
           <p th:if="${territory == null}"><span class="dashboard-status" data-tone="warn">Da assegnare</span></p>
-          <dl class="v361-facts"><div><dt>Indirizzo</dt><dd th:text="${geoProfile.address() == '' ? 'Non indicato' : geoProfile.address()}"></dd></div><div><dt>Comune e provincia</dt><dd th:text="${(geoProfile.city() == '' ? 'Non indicato' : geoProfile.city()) + (geoProfile.province() == '' ? '' : ' (' + geoProfile.province() + ')')}"></dd></div><div><dt>Posizione</dt><dd th:text="${geoProfile.precisionLabel()}"></dd></div></dl>
+          <dl class="v361-facts"><div><dt>Indirizzo</dt><dd th:text="${geoProfile.address() == '' ? 'Non indicato' : geoProfile.address()}"></dd></div><div><dt>Comune e provincia</dt><dd th:text="${(geoProfile.city() == '' ? 'Non indicato' : geoProfile.city()) + (geoProfile.province() == '' ? '' : ' (' + geoProfile.province() + ')')}"></dd></div><div th:if="${addressStatus == null}"><dt>Posizione</dt><dd th:text="${geoProfile.precisionLabel()}"></dd></div></dl>
           <p class="v361-note">È il comune usato per cercare gli erogatori. La città in anagrafica non lo sostituisce.</p>
           <div class="v361-actions v361-stacked"><a class="secondary-button" th:href="@{|/banco/organizations#opt-${organization.id()}|}" th:text="${territory == null ? 'Assegna comune' : 'Modifica comune'}">Assegna comune</a></div>
         </section>

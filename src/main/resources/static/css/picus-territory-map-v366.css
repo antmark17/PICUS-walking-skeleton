@@ -41,3 +41,12 @@
   .picus-app .main .v366-list{max-height:420px}
 }
 @media (max-width:767px){.picus-app .main .v366-detail :is(a,button,select){min-height:44px}}
+.picus-app .v366-frame{background:var(--card);min-width:0}
+.picus-app .v366-frame:fullscreen .v366-map{height:100vh;border:0;border-radius:0}
+.picus-app .leaflet-bar .v366-tool{display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;border-bottom:1px solid var(--border);background:var(--card);color:var(--foreground);cursor:pointer}
+.picus-app .leaflet-bar .v366-tool:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.picus-app .v366-dot[data-kind=indicative]{background:var(--card);border:2px dotted var(--muted-foreground);box-shadow:none}
+.picus-app .v366-dot[data-kind=professional]{border-radius:4px;background:var(--brand-green-ink);width:16px;height:16px}
+.picus-app .v366-dot[data-kind=requester]{background:var(--brand-orange-ink);box-shadow:0 0 0 2px var(--brand-orange);width:18px;height:18px}
+.picus-app .v366-marker .v366-dot[data-kind=indicative]{border-width:3px}
+.picus-app .v361-registry [data-towns] summary{cursor:pointer;min-height:24px}

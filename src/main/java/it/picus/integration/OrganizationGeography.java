@@ -1,5 +1,6 @@
 package it.picus.integration;
 
+import it.picus.anncsu.application.AddressNormalizer;
 import it.picus.geocoding.api.LocationStatus;
 import it.picus.geocoding.api.OrganizationLocation;
 import it.picus.geocoding.application.OrganizationLocationService;
@@ -59,6 +60,16 @@ public class OrganizationGeography {
                     plotted ? stored.coordinates().longitude() : null));
         }
         return result;
+    }
+
+    /**
+     * The registered seat is shown for an offer only when the offer is delivered there: same municipality and a venue
+     * naming the registered street. Otherwise the map only knows the municipality.
+     */
+    public static boolean seatMatches(Profile profile, String offerTownName, String venue) {
+        if (profile == null || profile.latitude() == null || profile.address().isBlank() || venue == null) return false;
+        return AddressNormalizer.normalize(profile.city()).equals(AddressNormalizer.normalize(offerTownName))
+                && AddressNormalizer.normalize(venue).contains(AddressNormalizer.normalize(profile.address()));
     }
 
     static String precision(OrganizationLocation l) {

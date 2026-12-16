@@ -28,6 +28,16 @@
         <dependency><groupId>org.springframework.security</groupId><artifactId>spring-security-test</artifactId><scope>test</scope></dependency>
     </dependencies>
     <build><plugins>
+            <!-- I test storici usano la sola geografia demo; i test V36.6 riattivano la sincronizzazione ISTAT. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <picus.territory.istat-sync>false</picus.territory.istat-sync>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
         <plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin>
     </plugins></build>
 </project>

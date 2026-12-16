@@ -38,6 +38,14 @@ public class MatchingService implements MatchingUseCases {
         this.sources = List.copyOf(sources); this.workloads = workloads; this.attempts = attempts; this.policy = policy; this.clock = clock;
     }
 
+    private String canonicalTown(String code) { return Objects.requireNonNullElse(territories.canonicalCode(code), code); }
+
+    private ProviderSupply canonical(ProviderSupply s) {
+        return new ProviderSupply(s.offerId(), s.offerVersion(), s.provider(), s.recipient(), s.measureId(),
+                s.municipalityCode().map(this::canonicalTown), s.active(), s.approved(), s.modes(), s.venue(),
+                s.availability(), s.unavailability());
+    }
+
     @Override public MatchingResult findCandidates(UUID requestId) {
         if (Objects.requireNonNull(actors.currentActor(), "currentActor").role() != ActorRole.BANCO) {
             throw new AccessDeniedException("Ricerca erogatori riservata al Banco");
@@ -49,7 +57,9 @@ public class MatchingService implements MatchingUseCases {
         String requesterCode = territories.findOptMunicipalityCode(request.organizationId())
                 .orElseThrow(() -> new MatchingPreconditionException("Comune della OPT richiedente da configurare"));
         if (territories.findMunicipality(requesterCode).isEmpty()) throw new MatchingPreconditionException("Comune richiedente non registrato");
+        requesterCode = canonicalTown(requesterCode);
         Set<String> neighbors = territories.adjacentCodes(requesterCode);
+        String requester = requesterCode;
         var searchedAt = clock.instant();
         var missing = EnumSet.noneOf(MatchingDependency.class);
         var byKind = new EnumMap<ProviderKind, ProviderCandidateSource>(ProviderKind.class);
@@ -75,7 +85,7 @@ public class MatchingService implements MatchingUseCases {
                         || territories.findMunicipality(supply.municipalityCode().get()).isEmpty())) continue;
                 // Una richiesta deve essere indirizzata a un erogatore distinto dalla OPT richiedente.
                 if (kind == ProviderKind.OPT && supply.provider().id().equals(request.organizationId())) continue;
-                supplies.add(supply);
+                supplies.add(canonical(supply));
             }
         }
         var seen = new HashSet<ProviderKey>();
@@ -92,7 +102,7 @@ public class MatchingService implements MatchingUseCases {
         if (attemptLookup == null) missing.add(MatchingDependency.SEARCH_ATTEMPTS);
         var inputs = supplies.stream().map(supply -> new RankableProvider(supply,
                 load.get(supply.provider()) == null ? OptionalLong.empty() : OptionalLong.of(load.get(supply.provider())))).toList();
-        var ranked = policy.rank(measureId, measure.remoteAllowed(), requesterCode, neighbors, inputs, excluded);
+        var ranked = policy.rank(measureId, measure.remoteAllowed(), requester, neighbors, inputs, excluded);
         boolean loadOrderComplete = workloadLookup != null && ranked.loadOrderingComplete();
         if (!loadOrderComplete) missing.add(MatchingDependency.PROVIDER_WORKLOAD);
         return new MatchingResult(requestId, measureId, searchedAt, ranked.candidates(), ranked.remoteFallback(), missing, loadOrderComplete);

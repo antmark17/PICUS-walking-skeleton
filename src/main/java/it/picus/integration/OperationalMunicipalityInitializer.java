@@ -40,6 +40,7 @@ public class OperationalMunicipalityInitializer {
         this.territories = territories; this.istat = istat; this.enabled = enabled;
     }
 
+    @org.springframework.core.annotation.Order(2)
     @EventListener(ApplicationReadyEvent.class)
     void onReady() {
         if (!enabled) return;

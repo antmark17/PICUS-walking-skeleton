@@ -33,6 +33,8 @@
   <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/assets/leaflet-1.9.4/leaflet.css}">
   <script defer th:if="${area == 'BANCO'}" th:src="@{/assets/leaflet-1.9.4/leaflet.js}"></script>
   <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-territory-v35.css}" href="/css/picus-territory-v35.css">
+  <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-territory-map-v366.css}">
+  <script defer th:if="${area == 'BANCO'}" th:src="@{/js/picus-map-v366.js}"></script>
   <script defer th:if="${area == 'BANCO'}" th:src="@{/js/picus-territory-v35.js}" src="/js/picus-territory-v35.js"></script>
   <link rel="stylesheet" th:href="@{/css/picus-shared-v35.css}" href="/css/picus-shared-v35.css">
   <link rel="stylesheet" th:if="${area == 'BANCO'}" th:href="@{/css/picus-ux-v359.css}">
@@ -47,7 +49,6 @@
   <script defer th:if="${activePage == 'communications'}" th:src="@{/js/picus-communications.js}"></script>
   <link rel="stylesheet" th:if="${(area == 'BANCO' and activePage == 'organizations') or (area == 'OPT' and activePage == 'profile')}" th:href="@{/css/picus-registry-v361.css}">
   <script defer th:if="${(area == 'BANCO' and activePage == 'organizations') or (area == 'OPT' and activePage == 'profile')}" th:src="@{/js/picus-registry-v361.js}"></script>
-  <link rel="stylesheet" th:if="${area == 'BANCO' and activePage == 'organizations'}" th:href="@{/css/picus-territory-map-v366.css}">
   <script defer th:if="${area == 'BANCO' and activePage == 'organizations'}" th:src="@{/js/picus-territory-map-v366.js}"></script>
   <link rel="stylesheet" th:if="${area == 'BANCO' and activePage == 'organizations'}" th:href="@{/css/picus-address-v365.css}">
   <script defer th:if="${area == 'BANCO' and activePage == 'organizations'}" th:src="@{/js/picus-address-v365.js}"></script>
@@ -151,6 +152,7 @@
         <nav class="header-breadcrumb" aria-label="Percorso"><a th:href="@{${area == 'OPERATORE' ? '/operator/dashboard' : (area == 'OPT' ? '/opt/dashboard' : '/banco/dashboard')}}" th:text="${area == 'OPERATORE' ? 'Operatore' : (area == 'OPT' ? 'Organizzazione OPT' : 'Banco Alimentare')}">Area</a><svg class="" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg><th:block th:if="${area == 'OPT' and activePage == 'requests' and pageTitle == 'Dettaglio richiesta'}"><a data-opt-back th:href="@{/opt/requests}">Le mie richieste</a><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></th:block><span aria-current="page" th:text="${area == 'OPT' and activePage == 'requests' and pageTitle == 'Dettaglio richiesta' ? request.misuraRichiesta : pageTitle}">Dashboard</span></nav>
 
       </header>
+      <p class="picus-simulated" role="note" th:if="${@environment.getProperty('picus.demo.synthetic') == 'true'}">Dataset simulato: offerte, disponibilità e account OPT dimostrativi, non dichiarati dalle organizzazioni.</p>
       <main class="main" id="main-content" tabindex="-1" th:replace="${content}"><div class="content"><h1 th:text="${pageTitle}">Pagina PICUS</h1></div></main>
     </div>
   </div>

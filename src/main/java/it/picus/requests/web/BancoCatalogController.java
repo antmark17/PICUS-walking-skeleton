@@ -1,5 +1,6 @@
 package it.picus.requests.web;
 
+import it.picus.territory.application.IstatMunicipalities;
 import it.picus.integration.OrganizationGeography;
 import it.picus.catalog.api.*;
 import it.picus.providers.api.*;
@@ -25,8 +26,9 @@ public class BancoCatalogController {
     private final OrganizationLookup organizations;
     private final RequestUseCases requests;
     private final OrganizationGeography geography;
-    public BancoCatalogController(OrganizationGeography geography,CatalogUseCases catalog,ProviderOfferUseCases offers,TerritoryUseCases territories,
-            OperatorDirectory operators,OrganizationLookup organizations,RequestUseCases requests,TerritoryLookup territoryLookup) {this.geography=geography;
+    private final IstatMunicipalities istat;
+    public BancoCatalogController(IstatMunicipalities istat,OrganizationGeography geography,CatalogUseCases catalog,ProviderOfferUseCases offers,TerritoryUseCases territories,
+            OperatorDirectory operators,OrganizationLookup organizations,RequestUseCases requests,TerritoryLookup territoryLookup) {this.geography=geography;this.istat=istat;
         this.catalog=catalog;this.offers=offers;this.territories=territories;this.territoryLookup=territoryLookup;this.operators=operators;this.organizations=organizations;this.requests=requests;
     }
     @GetMapping("/catalog")
@@ -59,25 +61,24 @@ public class BancoCatalogController {
         model.addAttribute("organizations",rows);
         model.addAttribute("unassigned",rows.stream().filter(r->r.municipalityCode().isEmpty()).count());
         model.addAttribute("provinces",rows.stream().map(r->r.geo().province()).filter(x->!x.isEmpty()).distinct().sorted().toList());
-        var borders=new ArrayList<BorderRow>();
-        for(var m:municipalities)for(String adjacent:territoryLookup.adjacentCodes(m.code()).stream().sorted().toList()){
-            if(m.code().compareTo(adjacent)<0)borders.add(new BorderRow(m.code(),adjacent,m.name(),municipalityNames.getOrDefault(adjacent,adjacent)));
-        }
-        model.addAttribute("borders",borders);
+        var counts=new HashMap<String,Long>();
+        rows.forEach(r->{if(!r.municipalityCode().isEmpty())counts.merge(territoryLookup.canonicalCode(r.municipalityCode()),1L,Long::sum);});
+        var selectable=municipalities.stream().filter(m->territoryLookup.canonicalCode(m.code()).equals(m.code()))
+                .sorted(Comparator.comparing(MunicipalityView::name)).toList();
+        model.addAttribute("choices",selectable);
+        model.addAttribute("canonical",rows.stream().collect(java.util.stream.Collectors.toMap(OrgRow::id,
+                r->r.municipalityCode().isEmpty()?"":territoryLookup.canonicalCode(r.municipalityCode()))));
+        model.addAttribute("towns",selectable.stream().map(m->{
+            var official=istat.byCode(m.code());
+            return new TownRow(m.code(),m.name(),official.map(IstatMunicipalities.Entry::provinceCode).orElse(""),
+                    territoryLookup.adjacentCodes(m.code()).stream().map(x->municipalityNames.getOrDefault(x,x)).sorted().toList(),
+                    counts.getOrDefault(m.code(),0L),official.isPresent());
+        }).toList());
         model.addAttribute("operators",active);model.addAttribute("municipalities",municipalities);account(model,principal);return "banco/organizations";
-    }
-    @PostMapping("/organizations/municipalities")
-    public String municipality(@RequestParam String code,@RequestParam String name,RedirectAttributes flash) {
-        return action("organizations",flash,()->territories.registerMunicipality(code,name));
     }
     @PostMapping("/organizations/{id}/territory")
     public String assign(@PathVariable UUID id,@RequestParam(required=false) Long version,@RequestParam String municipalityCode,RedirectAttributes flash) {
         return action("organizations",flash,()->territories.assignOptMunicipality(id,version,municipalityCode));
-    }
-    @PostMapping("/organizations/borders")
-    public String border(@RequestParam String firstCode,@RequestParam String secondCode,@RequestParam boolean adjoining,
-                         @RequestParam(defaultValue="false") boolean confirmed,RedirectAttributes flash) {
-        return action("organizations",flash,()->{if(!confirmed)throw new IllegalArgumentException("Conferma richiesta");territories.setBorder(firstCode,secondCode,adjoining);});
     }
     private String name(UUID id) {return organizations.lookup(id).map(o->o.name()).orElse(id.toString());}
     private static void account(Model model,Principal principal){model.addAttribute("accountName",principal==null?"Banco":principal.getName());}
@@ -107,5 +108,5 @@ public class BancoCatalogController {
     @ResponseStatus(org.springframework.http.HttpStatus.NOT_FOUND)
     public void missing() {}
     public record OrgRow(UUID id,String name,String municipality,String municipalityCode,Long version,OrganizationGeography.Profile geo){}
-    public record BorderRow(String firstCode,String secondCode,String firstName,String secondName){}
+    public record TownRow(String code,String name,String province,List<String> neighbors,long organizations,boolean official){}
 }

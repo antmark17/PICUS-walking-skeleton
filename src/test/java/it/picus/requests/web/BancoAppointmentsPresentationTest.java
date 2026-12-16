@@ -19,7 +19,7 @@ class BancoAppointmentsPresentationTest {
         var lifecycle = mock(RequestLifecycleUseCases.class);
         var proposals = mock(ProposalUseCases.class);
         var appointments = mock(AppointmentUseCases.class);
-        var controller = new BancoWorkflowController(mock(RequestReadUseCases.class), lifecycle,
+        var controller = new BancoWorkflowController(null, null, mock(RequestReadUseCases.class), lifecycle,
                 mock(MatchingUseCases.class), proposals, appointments, mock(TerritoryUseCases.class),
                 mock(OrganizationLookup.class), mock(OperatorDirectory.class), requests);
         UUID org = UUID.randomUUID();

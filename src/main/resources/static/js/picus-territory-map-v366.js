@@ -11,61 +11,27 @@
   const form = root.querySelector('[data-detail-form]');
   const actionTemplate = form.getAttribute('action');
   const point = row => row.dataset.lat ? [Number(row.dataset.lat), Number(row.dataset.lon)] : null;
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   let map = null, layer = null, selected = null, fitted = '';
 
-  const icon = (kind, text) => L.divIcon({ className: 'v366-marker', html: `<i class="v366-dot" data-kind="${kind}">${text || ''}</i>`, iconSize: [36, 36], iconAnchor: [18, 18] });
-
-  /* Leaflet markers are focusable but do not activate from the keyboard on their own. */
-  function marker(at, options, action) {
-    const m = L.marker(at, options).addTo(layer);
-    m.getElement().addEventListener('keydown', event => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      action(true);
-    });
-    m.on('click', () => action(false));
-  }
-
-  /* Grid clustering in screen pixels: enough for a few hundred points, no extra library. */
-  function draw() {
-    if (!map) return;
-    layer.clearLayers();
-    const cells = new Map();
-    rows.filter(row => !row.hidden && point(row) && row !== selected).forEach(row => {
-      const px = map.project(point(row), map.getZoom());
-      const key = `${Math.floor(px.x / 48)}:${Math.floor(px.y / 48)}`;
-      if (!cells.has(key)) cells.set(key, []);
-      cells.get(key).push(row);
-    });
-    cells.forEach(group => {
-      if (group.length === 1) return pin(group[0], group[0].dataset.precision);
-      const bounds = L.latLngBounds(group.map(point));
-      const label = `${group.length} organizzazioni vicine`;
-      marker(bounds.getCenter(), { icon: icon('cluster', group.length), title: label, alt: label }, () => {
-        if (map.getZoom() < map.getMaxZoom() && !bounds.getNorthEast().equals(bounds.getSouthWest())) {
-          map.fitBounds(bounds, { padding: [48, 48], maxZoom: map.getMaxZoom() });
-          return;
-        }
-        const box = el('div', 'v366-cluster-list');
-        group.forEach(row => {
-          const b = el('button', 'secondary-button', row.dataset.name);
-          b.type = 'button';
-          b.addEventListener('click', () => { map.closePopup(); select(row, true); });
-          box.append(b);
-        });
-        L.popup().setLatLng(bounds.getCenter()).setContent(box).openOn(map);
-      });
-    });
-    if (selected && !selected.hidden && point(selected)) pin(selected, 'selected');
-  }
+  let town = '';
+  const P = window.PicusMap;
 
   function pin(row, kind) {
     const label = `${row.dataset.name}. ${row.dataset.precisionLabel}`;
-    marker(point(row), { icon: icon(kind), title: label, alt: label, zIndexOffset: kind === 'selected' ? 1000 : 0 }, keyboard => {
+    P.marker(layer, point(row), { icon: P.icon(kind, ''), title: label, alt: label, zIndexOffset: kind === 'selected' ? 1000 : 0 }, keyboard => {
       select(row, false);
       if (keyboard) detail.querySelector('[data-detail-name]').focus();
     });
+  }
+
+  function draw() {
+    if (!map) return;
+    layer.clearLayers();
+    P.cluster(map, layer, rows.filter(row => !row.hidden && point(row) && row !== selected), {
+      at: point, label: row => row.dataset.name,
+      pin: (row, chosen) => chosen ? select(row, true) : pin(row, row.dataset.precision)
+    });
+    if (selected && !selected.hidden && point(selected)) pin(selected, 'selected');
   }
 
   function select(row, move) {
@@ -122,28 +88,33 @@
   }
   window.addEventListener('hashchange', fromHash);
 
-  if (!window.L) {
-    holder.hidden = true;
-    note.textContent = 'Cartografia non disponibile. L’elenco delle organizzazioni resta consultabile.';
-    return fromHash();
-  }
-  map = L.map(holder, { scrollWheelZoom: false, minZoom: 8, maxZoom: 17 }).setView([40.85, 14.9], 9);
-  const esri = name => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${name}/MapServer/tile/{z}/{y}/{x}`,
-    { maxNativeZoom: 16, maxZoom: 17, referrerPolicy: 'strict-origin-when-cross-origin', attribution: 'Tiles © Esri' });
-  const base = esri('World_Light_Gray_Base').addTo(map);
-  esri('World_Light_Gray_Reference').addTo(map);
-  base.on('tileerror', () => { note.textContent = 'Cartografia Esri non disponibile: restano visibili confini, marker ed elenco.'; });
+  map = P?.create(holder, {
+    note,
+    recenter: () => { fitted = ''; fit(); },
+    style: feature => feature.properties.com_istat_code === town ? { weight: 2.5, opacity: 1, fill: true, fillOpacity: 0.25 } : {}
+  });
+  if (!map) return fromHash();
   layer = L.layerGroup().addTo(map);
   map.on('zoomend', draw);
-  const orange = getComputedStyle(root).getPropertyValue('--brand-orange').trim() || 'orange';
-  fetch(root.dataset.boundaries, { credentials: 'same-origin' })
-    .then(response => { if (!response.ok) throw new Error(String(response.status)); return response.json(); })
-    .then(data => {
-      L.geoJSON(data, { interactive: false, renderer: L.canvas(), style: { color: orange, weight: 0.8, opacity: 0.7, fill: false } }).addTo(map);
-      map.attributionControl.addAttribution('Confini ISTAT 2023');
-    })
-    .catch(() => { note.textContent = 'Confini comunali non disponibili.'; });
-  new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(holder);
+
+  /* The municipality register below drives the same filter and highlights the area. */
+  const filter = root.querySelector('[data-list-filter=municipality]');
+  function highlight(code) {
+    town = code;
+    map.restyle();
+    if (!code) return;
+    P.boundaries().then(geo => {
+      const feature = geo.features.find(f => f.properties.com_istat_code === code);
+      if (feature) map.fitBounds(L.geoJSON(feature).getBounds(), { padding: [24, 24], animate: false });
+    });
+  }
+  filter.addEventListener('change', () => requestAnimationFrame(() => requestAnimationFrame(() => highlight(filter.value))));
+  document.querySelectorAll('[data-show-town]').forEach(button => button.addEventListener('click', () => {
+    filter.value = button.dataset.showTown;
+    filter.dispatchEvent(new Event('change', { bubbles: true }));
+    root.scrollIntoView({ block: 'start' });
+    holder.focus({ preventScroll: true });
+  }));
   fit();
   fromHash();
 })();

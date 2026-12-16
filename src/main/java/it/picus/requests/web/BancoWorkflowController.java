@@ -1,5 +1,7 @@
 package it.picus.requests.web;
 
+import it.picus.integration.OrganizationGeography;
+import it.picus.territory.api.TerritoryLookup;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.RequestStatus;
 import it.picus.matching.api.*;
@@ -34,9 +36,13 @@ public class BancoWorkflowController {
     @Autowired private ProviderOfferUseCases optOffers;
     @Autowired private ProfessionalOfferUseCases professionalOffers;
 
-    public BancoWorkflowController(RequestReadUseCases reads, RequestLifecycleUseCases lifecycle,
+    private final OrganizationGeography geography;
+    private final TerritoryLookup places;
+    public BancoWorkflowController(OrganizationGeography geography, TerritoryLookup places,
+            RequestReadUseCases reads, RequestLifecycleUseCases lifecycle,
             MatchingUseCases matching, ProposalUseCases proposals, AppointmentUseCases appointments,
             TerritoryUseCases territories, OrganizationLookup organizations, OperatorDirectory operators, RequestUseCases requests) {
+        this.geography = geography; this.places = places;
         this.reads=reads; this.requests=requests; this.lifecycle=lifecycle; this.matching=matching; this.proposals=proposals;
         this.appointments=appointments; this.territories=territories; this.organizations=organizations; this.operators=operators;
     }
@@ -92,6 +98,17 @@ public class BancoWorkflowController {
                 var candidates=new ArrayList<>(result.candidates()); candidates.addAll(result.remoteFallback());
                 candidates.forEach(c -> names.put(c.provider(), name(c.provider())));
                 model.addAttribute("matching",result);
+                var profiles=geography.profiles();
+                var seats=new HashMap<UUID,OrganizationGeography.Profile>();
+                candidates.stream().filter(c -> c.provider().kind()==ProviderKind.OPT).forEach(c -> {
+                    var profile=profiles.get(c.provider().id());
+                    var town=c.municipalityCode().flatMap(places::findMunicipality).map(x -> x.name()).orElse("");
+                    if (OrganizationGeography.seatMatches(profile,town,c.venue().orElse(null))) seats.put(c.offerId(),profile);
+                });
+                model.addAttribute("seats",seats);
+                var requester=requests.getForBanco(id).organizationId();
+                model.addAttribute("requesterSeat",profiles.getOrDefault(requester,OrganizationGeography.Profile.EMPTY));
+                model.addAttribute("requesterCode",places.findOptMunicipalityCode(requester).map(places::canonicalCode).orElse(""));
                 model.addAttribute("candidates",candidates);
                 model.addAttribute("candidateGroups", List.of(
                     new CandidateGroup("Candidati territoriali", result.candidates()),

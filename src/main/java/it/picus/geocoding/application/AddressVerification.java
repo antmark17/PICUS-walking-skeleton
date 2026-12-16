@@ -31,7 +31,7 @@ public record AddressVerification(String state, String recognition, String posit
             case LOCATED:
                 return new AddressVerification("recognized", "RECOGNIZED", "EXACT", "Posizione precisa.", List.of());
             case LOCATED_APPROXIMATE:
-                return new AddressVerification("approximate", "PARTIAL", "APPROXIMATE", "Posizione approssimativa.", List.of());
+                return new AddressVerification("approximate", "PARTIAL", "APPROXIMATE", "Individuata la zona, non il punto esatto.", List.of());
             case NEEDS_CONFIRMATION:
                 return new AddressVerification("ambiguous", "AMBIGUOUS", "NONE", "Più indirizzi corrispondono: modifica e scegli un suggerimento.", List.of());
             default:
@@ -53,7 +53,7 @@ public record AddressVerification(String state, String recognition, String posit
             case LOCATED_APPROXIMATE:
                 return new AddressVerification("approximate", anncsuKnows ? "RECOGNIZED" : "PARTIAL", "APPROXIMATE",
                         anncsuKnows ? "Indirizzo riconosciuto, posizione approssimativa."
-                                : "Posizione approssimativa: individuata la zona, non il numero civico.", List.of());
+                                : "Individuata la zona, non il numero civico.", List.of());
             case NEEDS_CONFIRMATION:
                 boolean partial = a != null && a.streetMatch() == MatchQuality.PARTIAL;
                 return new AddressVerification("ambiguous", "AMBIGUOUS", "NONE",
