@@ -220,6 +220,19 @@ final class QuarterlyReportMapper {
         entity.adults18To29 = statistics.adults18To29();
         entity.adults30To64 = statistics.adults30To64();
         entity.seniorsOver65 = statistics.seniorsOver65();
+        var sheet = statistics.sheet();
+        if (sheet != null) {
+            entity.birthPlace = sheet.birthPlace();
+            entity.birthDate = sheet.birthDate();
+            entity.fiscalCode = sheet.fiscalCode();
+            entity.profession = sheet.profession() == null ? null : sheet.profession().name();
+            entity.contract = sheet.contract() == null ? null : sheet.contract().name();
+            entity.level = sheet.level() == null ? null : sheet.level().name();
+            entity.hourlyCost = sheet.hourlyCost();
+            entity.hoursWorked = sheet.hoursWorked();
+            entity.publicServiceHouseholds = sheet.publicServiceHouseholds();
+            entity.privateServiceHouseholds = sheet.privateServiceHouseholds();
+        }
 
         return entity;
     }
@@ -245,7 +258,12 @@ final class QuarterlyReportMapper {
                 entity.men,
                 entity.adults18To29,
                 entity.adults30To64,
-                entity.seniorsOver65
+                entity.seniorsOver65,
+                it.picus.reporting.api.OperatorSheet.of(entity.birthPlace, entity.birthDate, entity.fiscalCode,
+                        entity.profession == null ? null : it.picus.reporting.api.OperatorSheet.Profession.valueOf(entity.profession),
+                        entity.contract == null ? null : it.picus.reporting.api.OperatorSheet.Contract.valueOf(entity.contract),
+                        entity.level == null ? null : it.picus.reporting.api.OperatorSheet.Level.valueOf(entity.level),
+                        entity.hourlyCost, entity.hoursWorked, entity.publicServiceHouseholds, entity.privateServiceHouseholds)
 
         );
     }

@@ -21,12 +21,12 @@ class QuarterlyReportV35ExportTest {
         var csv = new String(exporter.export(report, "Operatore Test", null, ReportExportFormat.CSV).content(), StandardCharsets.UTF_8);
         assertTrue(csv.contains("\"Donne\";\"6\""));
         assertTrue(csv.contains("\"Uomini\";\"4\""));
-        assertTrue(csv.contains("\"Eta oltre 65\";\"1\""));
+        assertTrue(csv.contains("\"Eta 65 anni e oltre\";\"1\""));
         assertTrue(csv.contains("non modello ufficiale"));
         try (var pdf = Loader.loadPDF(exporter.export(report, "Operatore Test", null, ReportExportFormat.PDF).content())) {
             String content = new PDFTextStripper().getText(pdf);
             assertTrue(content.contains("Donne: 6"));
-            assertTrue(content.contains("Eta oltre 65: 1"));
+            assertTrue(content.contains("Eta 65 anni e oltre: 1"));
         }
     }
 }

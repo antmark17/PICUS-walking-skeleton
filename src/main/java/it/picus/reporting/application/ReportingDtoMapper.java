@@ -29,7 +29,8 @@ final class ReportingDtoMapper {
                 statistics.men(),
                 statistics.adults18To29(),
                 statistics.adults30To64(),
-                statistics.seniorsOver65()
+                statistics.seniorsOver65(),
+                statistics.sheet()
         );
     }
 
@@ -50,7 +51,8 @@ final class ReportingDtoMapper {
                 statistics.men(),
                 statistics.adults18To29(),
                 statistics.adults30To64(),
-                statistics.seniorsOver65()
+                statistics.seniorsOver65(),
+                statistics.sheet()
         );
     }
 

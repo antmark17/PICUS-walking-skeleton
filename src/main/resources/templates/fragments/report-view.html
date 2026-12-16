@@ -63,11 +63,23 @@
             <dd th:classappend="${s.adults30To64() == null ? 'v364b-missing' : ''}" th:text="${s.adults30To64() == null ? 'Non dichiarato' : s.adults30To64()}"></dd>
         </div>
             <div>
-            <dt>Età oltre 65</dt>
+            <dt>Età 65 anni e oltre</dt>
             <dd th:classappend="${s.seniorsOver65() == null ? 'v364b-missing' : ''}" th:text="${s.seniorsOver65() == null ? 'Non dichiarato' : s.seniorsOver65()}"></dd>
         </div>
         </dl></section></div>
-</div>
+<section class="v364b-stat-group report-sheet" th:if="${s.sheet() != null}" th:with="o=${s.sheet()}"><h3>Scheda operatore</h3><dl>
+            <div><dt>Nata/o a</dt><dd th:text="${o.birthPlace() ?: 'Non dichiarato'}"></dd></div>
+            <div><dt>Il</dt><dd th:text="${o.birthDate() == null ? 'Non dichiarato' : picusUi.date(o.birthDate())}"></dd></div>
+            <div><dt>Codice fiscale</dt><dd th:text="${o.fiscalCode() ?: 'Non dichiarato'}"></dd></div>
+            <div><dt>Tipologia operatore</dt><dd th:text="${o.profession()?.label() ?: 'Non dichiarato'}"></dd></div>
+            <div><dt>Tipologia contratto</dt><dd th:text="${o.contract()?.label() ?: 'Non dichiarato'}"></dd></div>
+            <div><dt>Area livello</dt><dd th:text="${o.level() ?: 'Non dichiarato'}"></dd></div>
+            <div><dt>Costo orario lordo (€)</dt><dd th:text="${o.hourlyCost() ?: 'Non dichiarato'}"></dd></div>
+            <div><dt>Ore prestate nel trimestre</dt><dd th:text="${o.hoursWorked() ?: 'Non dichiarato'}"></dd></div>
+            <div><dt>Nuclei accompagnati ai servizi pubblici</dt><dd th:text="${o.publicServiceHouseholds() ?: 'Non dichiarato'}"></dd></div>
+            <div><dt>Nuclei accompagnati ai servizi privati</dt><dd th:text="${o.privateServiceHouseholds() ?: 'Non dichiarato'}"></dd></div>
+            </dl></section>
+    </div>
     <div th:fragment="activities(items)">
         <p th:if="${#lists.isEmpty(items)}">Nessuna attività registrata.</p>
         <div class="table-wrap" th:unless="${#lists.isEmpty(items)}">
@@ -164,6 +176,6 @@
             <p th:text="${rev.accuracyConfirmed() ? 'Accuratezza confermata' : 'Accuratezza non confermata'}"></p>
         </details>
     </section>
-<div class="table-wrap v364-stat-table" th:fragment="statisticsTable(s)"><table><caption>Conteggi della singola registrazione</caption><thead><tr><th scope="col">Categoria</th><th scope="col">Beneficiari dichiarati</th></tr></thead><tbody><tr><th scope="row">Totale beneficiari unici</th><td th:text="${s.totalDistinctBeneficiaries() == null ? 'Non dichiarato' : s.totalDistinctBeneficiaries()}"></td></tr><tr><th scope="row">Persone con disabilità</th><td th:text="${s.withDisability() == null ? 'Non dichiarato' : s.withDisability()}"></td></tr><tr><th scope="row">Cittadini di Paesi terzi</th><td th:text="${s.thirdCountryNationals() == null ? 'Non dichiarato' : s.thirdCountryNationals()}"></td></tr><tr><th scope="row">Stranieri e minoranze</th><td th:text="${s.foreignersAndMinorities() == null ? 'Non dichiarato' : s.foreignersAndMinorities()}"></td></tr><tr><th scope="row">Persone senza dimora</th><td th:text="${s.homeless() == null ? 'Non dichiarato' : s.homeless()}"></td></tr><tr><th scope="row">Minori</th><td th:text="${s.minors() == null ? 'Non dichiarato' : s.minors()}"></td></tr><tr><th scope="row">Adulti 18–64 (classificazione precedente)</th><td th:text="${s.adults18To64() == null ? 'Non dichiarato' : s.adults18To64()}"></td></tr><tr><th scope="row">Persone di 65 anni o più (classificazione precedente)</th><td th:text="${s.seniors65Plus() == null ? 'Non dichiarato' : s.seniors65Plus()}"></td></tr><tr><th scope="row">Donne</th><td th:text="${s.women() == null ? 'Non dichiarato' : s.women()}"></td></tr><tr><th scope="row">Uomini</th><td th:text="${s.men() == null ? 'Non dichiarato' : s.men()}"></td></tr><tr><th scope="row">Età 18–29</th><td th:text="${s.adults18To29() == null ? 'Non dichiarato' : s.adults18To29()}"></td></tr><tr><th scope="row">Età 30–64</th><td th:text="${s.adults30To64() == null ? 'Non dichiarato' : s.adults30To64()}"></td></tr><tr><th scope="row">Età oltre 65</th><td th:text="${s.seniorsOver65() == null ? 'Non dichiarato' : s.seniorsOver65()}"></td></tr><tr><th scope="row">Nuclei familiari</th><td th:text="${s.familyUnits() == null ? 'Non dichiarato' : s.familyUnits()}"></td></tr></tbody></table></div></body>
+<div class="table-wrap v364-stat-table" th:fragment="statisticsTable(s)"><table><caption>Conteggi della singola registrazione</caption><thead><tr><th scope="col">Categoria</th><th scope="col">Beneficiari dichiarati</th></tr></thead><tbody><tr><th scope="row">Totale beneficiari unici</th><td th:text="${s.totalDistinctBeneficiaries() == null ? 'Non dichiarato' : s.totalDistinctBeneficiaries()}"></td></tr><tr><th scope="row">Persone con disabilità</th><td th:text="${s.withDisability() == null ? 'Non dichiarato' : s.withDisability()}"></td></tr><tr><th scope="row">Cittadini di Paesi terzi</th><td th:text="${s.thirdCountryNationals() == null ? 'Non dichiarato' : s.thirdCountryNationals()}"></td></tr><tr><th scope="row">Stranieri e minoranze</th><td th:text="${s.foreignersAndMinorities() == null ? 'Non dichiarato' : s.foreignersAndMinorities()}"></td></tr><tr><th scope="row">Persone senza dimora</th><td th:text="${s.homeless() == null ? 'Non dichiarato' : s.homeless()}"></td></tr><tr><th scope="row">Minori</th><td th:text="${s.minors() == null ? 'Non dichiarato' : s.minors()}"></td></tr><tr><th scope="row">Adulti 18–64 (classificazione precedente)</th><td th:text="${s.adults18To64() == null ? 'Non dichiarato' : s.adults18To64()}"></td></tr><tr><th scope="row">Persone di 65 anni o più (classificazione precedente)</th><td th:text="${s.seniors65Plus() == null ? 'Non dichiarato' : s.seniors65Plus()}"></td></tr><tr><th scope="row">Donne</th><td th:text="${s.women() == null ? 'Non dichiarato' : s.women()}"></td></tr><tr><th scope="row">Uomini</th><td th:text="${s.men() == null ? 'Non dichiarato' : s.men()}"></td></tr><tr><th scope="row">Età 18–29</th><td th:text="${s.adults18To29() == null ? 'Non dichiarato' : s.adults18To29()}"></td></tr><tr><th scope="row">Età 30–64</th><td th:text="${s.adults30To64() == null ? 'Non dichiarato' : s.adults30To64()}"></td></tr><tr><th scope="row">Età 65 anni e oltre</th><td th:text="${s.seniorsOver65() == null ? 'Non dichiarato' : s.seniorsOver65()}"></td></tr><tr><th scope="row">Nuclei familiari</th><td th:text="${s.familyUnits() == null ? 'Non dichiarato' : s.familyUnits()}"></td></tr></tbody></table></div></body>
 
 </html>

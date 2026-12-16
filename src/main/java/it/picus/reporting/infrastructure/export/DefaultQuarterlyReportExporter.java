@@ -177,7 +177,22 @@ public class DefaultQuarterlyReportExporter
                 add(rows, section, "", "Uomini", stats.men());
                 add(rows, section, "", "Eta 18-29", stats.adults18To29());
                 add(rows, section, "", "Eta 30-64", stats.adults30To64());
-                add(rows, section, "", "Eta oltre 65", stats.seniorsOver65());
+                add(rows, section, "", "Eta 65 anni e oltre", stats.seniorsOver65());
+
+                var sheet = stats.sheet();
+                if (sheet != null) {
+                        String heading = "Scheda operatore";
+                        add(rows, heading, "", "Nato a", sheet.birthPlace());
+                        add(rows, heading, "", "Il", sheet.birthDate());
+                        add(rows, heading, "", "Codice fiscale", sheet.fiscalCode());
+                        add(rows, heading, "", "Tipologia operatore", sheet.profession() == null ? null : sheet.profession().label());
+                        add(rows, heading, "", "Tipologia contratto", sheet.contract() == null ? null : sheet.contract().label());
+                        add(rows, heading, "", "Area livello", sheet.level());
+                        add(rows, heading, "", "Costo orario lordo", sheet.hourlyCost());
+                        add(rows, heading, "", "Ore prestate nel trimestre", sheet.hoursWorked());
+                        add(rows, heading, "", "Nuclei accompagnati ai servizi pubblici", sheet.publicServiceHouseholds());
+                        add(rows, heading, "", "Nuclei accompagnati ai servizi privati", sheet.privateServiceHouseholds());
+                }
 
                 // Attivita' registrate
 

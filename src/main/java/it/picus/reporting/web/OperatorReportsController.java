@@ -91,7 +91,10 @@ public class OperatorReportsController {
         var municipalities=editable?territory.listMunicipalities():List.<it.picus.territory.api.MunicipalityView>of();model.addAttribute("municipalities",municipalities);model.addAttribute("organizations",editable?organizations.listKnown().stream().sorted(Comparator.comparing(o->o.name(),String.CASE_INSENSITIVE_ORDER)).toList():List.of());model.addAttribute("measureIds",measures.stream().map(m->m.id().toString()).toList());model.addAttribute("municipalityNames",municipalities.stream().map(m->m.name()).toList());model.addAttribute("importAvailable",completed.getIfAvailable()!=null);
         var descriptions=new LinkedHashMap<String,String>();report.activities().forEach(a->descriptions.put(a.measureId().toString(),a.measureDescription()));model.addAttribute("measureDescriptions",descriptions);
         var imported=new HashMap<String,ReportActivityDto>();report.activities().stream().filter(a->a.origin()==ActivityOrigin.PICUS).forEach(a->imported.put(a.id().toString(),a));model.addAttribute("importedDetails",imported);model.addAttribute("hasIncompleteActivities",report.activities().stream().anyMatch(ReportActivityDto::requiresEndTimeCompletion));
-        if(error!=null)model.addAttribute("reportError",error);ReportWebSupport.account(model,principal);return "operator/reports/detail";
+        if(error!=null)model.addAttribute("reportError",error);
+        model.addAttribute("sheetProfessions",it.picus.reporting.api.OperatorSheet.Profession.values());
+        model.addAttribute("sheetContracts",it.picus.reporting.api.OperatorSheet.Contract.values());
+        model.addAttribute("sheetLevels",it.picus.reporting.api.OperatorSheet.Level.values());ReportWebSupport.account(model,principal);return "operator/reports/detail";
     }
     private String importView(UUID id,Model model,Principal principal,HttpServletResponse response,String error,MultiValueMap<String,String> values){
         var report=reports.getMine(id);if(!ReportWebSupport.editable(report))throw new ResponseStatusException(HttpStatus.CONFLICT,"Scheda non modificabile");
