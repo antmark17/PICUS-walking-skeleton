@@ -3,6 +3,7 @@ package it.picus.identity.infrastructure;
 
 import it.picus.identity.infrastructure.persistence.OperatorAccountService;
 import it.picus.operators.api.OperatorDirectory;
+import it.picus.identity.infrastructure.persistence.OptAccountService;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,69 +21,70 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+        @Bean
+        public PasswordEncoder passwordEncoder() {
+                return new BCryptPasswordEncoder();
+        }
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            RoleBasedAuthenticationSuccessHandler successHandler,
-            OperatorDirectory operatorDirectory,
-            OperatorAccountService operatorAccounts
-    ) throws Exception {
+        @Bean
+        public SecurityFilterChain securityFilterChain(
+                        HttpSecurity http,
+                        RoleBasedAuthenticationSuccessHandler successHandler,
+                        OperatorDirectory operatorDirectory,
+                        OperatorAccountService operatorAccounts,
+                        OptAccountService optAccounts) throws Exception {
 
-        return http
+                return http
 
-                .addFilterBefore(
-                        new OperatorSessionValidationFilter(
-                                operatorDirectory,
-                                operatorAccounts
-                        ),
-                        AuthorizationFilter.class
-                )
+                                .addFilterBefore(
+                                                new OptSessionValidationFilter(
+                                                                optAccounts),
+                                                AuthorizationFilter.class)
 
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/login",
-                                "/error",
-                                "/css/**",
-                                "/js/**",
-                                "/images/**",
-                                "/assets/**"
-                        ).permitAll()
+                                .addFilterBefore(
+                                                new OperatorSessionValidationFilter(
+                                                                operatorDirectory,
+                                                                operatorAccounts),
+                                                AuthorizationFilter.class)
 
-                        .requestMatchers("/opt/**")
-                        .hasRole("OPT")
+                                .authorizeHttpRequests(auth -> auth
+                                                .requestMatchers(
+                                                                "/login",
+                                                                "/error",
+                                                                "/css/**",
+                                                                "/js/**",
+                                                                "/images/**",
+                                                                "/assets/**",
+                                                                "/notifications/verify")
+                                                .permitAll()
 
-                        .requestMatchers("/banco/**")
-                        .hasRole("BANCO")
+                                                .requestMatchers("/opt/**")
+                                                .hasRole("OPT")
 
-                        .requestMatchers("/operator/**")
-                        .hasRole("OPERATORE")
+                                                .requestMatchers("/banco/**")
+                                                .hasRole("BANCO")
 
-                        .anyRequest().authenticated()
-                )
+                                                .requestMatchers("/operator/**")
+                                                .hasRole("OPERATORE")
 
-                .csrf(Customizer.withDefaults())
+                                                .anyRequest().authenticated())
 
-                .formLogin(form -> form
-                        .loginPage("/login")
-                        .loginProcessingUrl("/login")
-                        .successHandler(successHandler)
-                        .failureUrl("/login?error")
-                        .permitAll()
-                )
+                                .csrf(Customizer.withDefaults())
 
-                .logout(logout -> logout
-                        .logoutUrl("/logout")
-                        .logoutSuccessUrl("/login?logout")
-                        .invalidateHttpSession(true)
-                        .clearAuthentication(true)
-                        .deleteCookies("JSESSIONID")
-                )
+                                .formLogin(form -> form
+                                                .loginPage("/login")
+                                                .loginProcessingUrl("/login")
+                                                .successHandler(successHandler)
+                                                .failureUrl("/login?error")
+                                                .permitAll())
 
-                .build();
-    }
+                                .logout(logout -> logout
+                                                .logoutUrl("/logout")
+                                                .logoutSuccessUrl("/login?logout")
+                                                .invalidateHttpSession(true)
+                                                .clearAuthentication(true)
+                                                .deleteCookies("JSESSIONID"))
+
+                                .build();
+        }
 }

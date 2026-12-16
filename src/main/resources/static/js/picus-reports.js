@@ -9,7 +9,10 @@
   const message = document.getElementById('report-unsaved');
   const confirmation = document.querySelector('#report-submit-form input[name="accuracyConfirmed"]');
   const incomplete = submit?.dataset.reportIncomplete === 'true';
-  let dirty = !!(message && !message.hidden);
+  const serverUnsaved = !!(message && !message.hidden);
+  const snapshot = () => JSON.stringify([...new FormData(form).entries()].sort((a, b) => a[0].localeCompare(b[0])));
+  const initial = snapshot();
+  let dirty = serverUnsaved;
   function updateSubmission() {
     if (confirmation) {
       confirmation.disabled = dirty || incomplete;
@@ -20,10 +23,13 @@
   confirmation?.addEventListener('change', updateSubmission);
   updateSubmission();
   function changed() {
-    dirty = true;
+    dirty = serverUnsaved || snapshot() !== initial;
     updateSubmission();
-    if (message) message.hidden = false;
-    if (importLink) importLink.setAttribute('aria-disabled', 'true');
+    if (message) message.hidden = !dirty;
+    if (importLink) {
+      if (dirty) importLink.setAttribute('aria-disabled', 'true');
+      else importLink.removeAttribute('aria-disabled');
+    }
   }
   form.addEventListener('input', changed);
   form.addEventListener('change', changed);

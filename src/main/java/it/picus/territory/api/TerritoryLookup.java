@@ -10,4 +10,7 @@ public interface TerritoryLookup {
     Optional<String> findOptMunicipalityCode(UUID organizationId);
     Set<String> adjacentCodes(String code);
     boolean isLocal(String firstCode, String secondCode);
+
+    /** The official code of the same place, for comparisons; stored records keep their own code. */
+    default String canonicalCode(String code) { return code; }
 }

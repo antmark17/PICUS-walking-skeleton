@@ -29,5 +29,11 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Prepare ANNCSU archive
+        run: |
+          mkdir -p .local-data/anncsu
+          unzip -o distribution/anncsu/anncsu-campania.zip -d .local-data/anncsu
+          test -f .local-data/anncsu/anncsu.mv.db
+
       - name: Run Maven verification
         run: ./mvnw -B clean verify

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"><body>
+
+<div class="page-heading" th:fragment="heading">
+  <h1>Anagrafiche e territorio</h1>
+  <p>Organizzazioni partner, operatori e accessi.</p>
+</div>
+
+<nav class="g3-tabs v361-tabs" aria-label="Anagrafiche" th:fragment="tabs(active)">
+  <a th:href="@{/banco/organizations}" th:attr="aria-current=${active == 'territory'} ? 'page' : null">Territorio</a>
+  <a th:href="@{/banco/organizations/registry}" th:attr="aria-current=${active == 'opt'} ? 'page' : null">OPT</a>
+  <a th:href="@{/banco/operators/registry}" th:attr="aria-current=${active == 'operators'} ? 'page' : null">Operatori</a>
+  <a th:href="@{/banco/operators/registry/availability}" th:attr="aria-current=${active == 'availability'} ? 'page' : null">Reperibilità</a>
+</nav>
+
+<header class="g3-dialog-header" th:fragment="dialogHeader(titleId,title,subtitle)">
+  <h2 th:id="${titleId}" th:text="${title}">Titolo</h2>
+  <p class="g3-muted" th:if="${subtitle != null}" th:text="${subtitle}"></p>
+  <button type="button" class="g3-dialog-close" data-close-dialog aria-label="Chiudi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+</header>
+
+<span th:fragment="operatorType(type)" th:switch="${type.name()}" th:remove="tag"><th:block th:case="'INTERNO_BANCO'">Operatore interno</th:block><th:block th:case="'ESTERNO_BANCO'">Operatore esterno Banco</th:block><th:block th:case="*">Operatore esterno OPT</th:block></span>
+
+<!-- Dati anagrafici OPT: usato in registrazione (org null) e modifica. -->
+<th:block th:fragment="optFields(org)">
+  <fieldset class="v361-group">
+    <legend>Identificazione</legend>
+    <div class="g3-fields">
+      <label class="v361-full">Denominazione<input name="name" required maxlength="255" th:value="${org == null ? '' : org.name()}"></label>
+      <label>Codice fiscale<input name="taxCode" maxlength="255" autocapitalize="characters" spellcheck="false" th:value="${org == null ? '' : org.taxCode()}"></label>
+      <label>Codice struttura<input name="facilityCode" maxlength="255" spellcheck="false" th:value="${org == null ? '' : org.facilityCode()}"></label>
+    </div>
+  </fieldset>
+  <fieldset class="v361-group addr-group" data-address-group
+            th:with="street=${org == null ? '' : T(it.picus.geocoding.application.AddressParts).street(org.address())}, civic=${org == null ? '' : T(it.picus.geocoding.application.AddressParts).civic(org.address())}">
+    <legend>Sede</legend>
+    <div class="addr-wrap">
+      <div class="g3-fields addr-fields">
+        <div class="addr-field"><label>Comune<input name="city" data-addr="city" maxlength="255" th:value="${org == null ? '' : org.city()}"></label><ul class="addr-list" role="listbox" aria-label="Comuni suggeriti" hidden></ul></div>
+        <div class="addr-field"><label>Strada<input name="street" data-addr="street" maxlength="200" th:value="${street}"></label><ul class="addr-list" role="listbox" aria-label="Strade suggerite" hidden></ul></div>
+        <div class="addr-field addr-civic"><label>Civico<input name="civic" data-addr="civic" maxlength="20" th:value="${civic}"></label><ul class="addr-list" role="listbox" aria-label="Numeri civici suggeriti" hidden></ul></div>
+      </div>
+      <input type="hidden" name="cityProvince" data-addr="province" value="">
+      <div class="addr-status" role="status" data-address-status th:attr="data-state=${addressStatus == null ? null : addressStatus.state()}">
+        <th:block th:if="${addressStatus != null}">
+          <div class="addr-status-body">
+            <span class="addr-status-icon" th:attr="data-tone=${addressStatus.state() == 'recognized' ? 'ok' : (addressStatus.state() == 'unverified' ? 'off' : 'warn')}"><svg aria-hidden="true" viewBox="0 0 24 24"><path th:if="${addressStatus.state() == 'recognized'}" d="M5 12.5l4.5 4.5L19 7.5"/><th:block th:if="${addressStatus.state() == 'approximate' or addressStatus.state() == 'ambiguous'}"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.2M12 17.2v.01"/></th:block><th:block th:if="${addressStatus.state() == 'unverified'}"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4.5M12 16v.01"/></th:block></svg></span>
+            <span class="addr-status-text"><strong th:text="${addressStatus.state() == 'recognized' ? 'Indirizzo riconosciuto' : (addressStatus.state() == 'approximate' ? 'Posizione approssimativa' : (addressStatus.state() == 'ambiguous' ? 'Indirizzo da confermare' : 'Indirizzo non verificato'))}"></strong><span th:text="${addressStatus.message()}"></span></span>
+          </div>
+        </th:block>
+      </div>
+      <p class="sr-only" aria-live="polite" data-address-live></p>
+    </div>
+  </fieldset>
+  <fieldset class="v361-group">
+    <legend>Attività</legend>
+    <div class="g3-fields">
+      <label>Tipo di attività<input name="activityType" maxlength="255" th:value="${org == null ? '' : org.activityType()}"></label>
+      <label>Numero assistiti<input type="number" name="assistedCount" min="0" max="2147483647" inputmode="numeric" th:value="${org == null ? '' : org.assistedCount()}"></label>
+    </div>
+  </fieldset>
+</th:block>
+
+<div class="g3-fields" th:fragment="optCredentials(prefix)">
+  <label>Username<input name="username" required maxlength="64" pattern="opt_[a-z0-9_]{1,60}" title="Inizia con opt_, poi lettere minuscole, numeri o trattino basso" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="opt_nome" th:attr="aria-describedby=${prefix + '-username-hint'}"><small class="v361-hint" th:id="${prefix + '-username-hint'}">Inizia con opt_, poi lettere minuscole, numeri o _</small></label>
+  <label>Password<input type="password" name="password" data-password required minlength="12" maxlength="72" autocomplete="new-password" th:attr="aria-describedby=${prefix + '-password-hint'}"><small class="v361-hint" th:id="${prefix + '-password-hint'}">Almeno 12 caratteri</small></label>
+</div>
+
+<label th:fragment="newPassword(prefix)">Nuova password<input type="password" name="newPassword" data-password required minlength="12" maxlength="72" autocomplete="new-password" th:attr="aria-describedby=${prefix + '-hint'}"><small class="v361-hint" th:id="${prefix + '-hint'}">Almeno 12 caratteri, diversa dalla precedente</small></label>
+
+</body></html>

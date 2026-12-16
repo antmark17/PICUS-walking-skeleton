@@ -1,7 +1,6 @@
 package it.picus.providers.infrastructure;
 
 import it.picus.matching.api.ProviderKind;
-import it.picus.providers.api.ProviderOfferStatus;
 import jakarta.persistence.LockModeType;
 import java.util.*;
 import org.springframework.data.jpa.repository.*;
@@ -17,6 +16,5 @@ public interface SpringDataProfessionalOfferRepository extends JpaRepository<Pro
     Optional<ProfessionalOfferEntity> findByKindAndOperatorIdAndMeasureId(ProviderKind kind, UUID operatorId, UUID measureId);
     List<ProfessionalOfferEntity> findByOperatorIdOrderByKindAscMeasureIdAsc(UUID operatorId);
     List<ProfessionalOfferEntity> findAllByOrderByKindAscOperatorIdAscMeasureIdAsc();
-    List<ProfessionalOfferEntity> findByMeasureIdAndKindAndStatusOrderByOperatorIdAsc(
-            UUID measureId, ProviderKind kind, ProviderOfferStatus status);
+    List<ProfessionalOfferEntity> findByMeasureIdAndKindOrderByOperatorIdAsc(UUID measureId, ProviderKind kind);
 }

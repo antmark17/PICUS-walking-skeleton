@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>PICUS · Conferma email</title>
+  <link rel="stylesheet" th:href="@{/css/picus-mail.css}">
+</head>
+<body class="mail-verify">
+<main>
+  <h1>Conferma indirizzo email</h1>
+  <th:block th:if="${outcome == null}">
+    <p>Conferma per ricevere le notifiche di PICUS a questo indirizzo.</p>
+    <form method="post" th:action="@{/notifications/verify}">
+      <input type="hidden" name="token" th:value="${token}">
+      <button type="submit">Conferma indirizzo</button>
+    </form>
+  </th:block>
+  <p role="status" th:if="${outcome == true}">Indirizzo confermato.</p>
+  <p role="alert" th:if="${outcome == false}">Il collegamento non è valido o è scaduto. Richiedine uno nuovo da «Notifiche email».</p>
+  <p><a th:href="@{/login}">Vai a PICUS</a></p>
+</main>
+</body>
+</html>

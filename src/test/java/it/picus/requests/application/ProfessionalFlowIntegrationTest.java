@@ -32,9 +32,12 @@ class ProfessionalFlowIntegrationTest {
     @MockitoBean OperatorDirectory operators;
     private final UUID operatorId = UUID.randomUUID();
 
+    @Autowired it.picus.identity.infrastructure.persistence.OperatorAccountService operatorAccounts;
+
     @BeforeEach void operatorDirectory() {
         when(operators.findById(operatorId)).thenReturn(Optional.of(new OperatorSummary(operatorId, "Anna", "Verdi",
                 OperatorType.ESTERNO_BANCO, "anna@example.test", null, true, Optional.empty(), true)));
+        TestProviderAccounts.forOperator(operatorAccounts, operatorId);
     }
 
     @Test void localProfessionalCompletesProposalConfirmationAndPublicationFlow() {

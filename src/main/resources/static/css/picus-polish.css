@@ -1,0 +1,37 @@
+/* Gerarchia comune sulle superfici chiare */
+.picus-app {
+  --title-ink: #202523;
+  --title-page: clamp(1.5rem, 2vw, 1.875rem);
+  --title-panel: 1.125rem;
+  --title-group: .9375rem;
+  --chart-ink: #536884;
+}
+body.picus-app .main :is(h1,h2,h3,h4,.page-heading > p) {color:var(--title-ink)}
+body.picus-app .main .page-heading h1 {font-size:var(--title-page);line-height:1.2;font-weight:700}
+body.picus-app .main .dashboard-panel h2 {font-size:var(--title-panel);line-height:1.35;font-weight:650}
+body.picus-app .main .dashboard-panel h3 {font-size:var(--title-group);line-height:1.4;font-weight:650}
+.picus-app :is(td,dd,input[type=number]) {font-variant-numeric:tabular-nums}
+body.picus-app .main .mail-page:has(.mail-row) {max-width:48rem;margin-inline:0 auto}
+body.picus-app .main .mail-panel .mail-row {max-width:36rem}
+body.picus-app .main form.duty-filter {max-width:23rem;display:block}
+.duty-filter button[hidden] {display:none!important}
+.picus-app .comm-message .communication-body {line-height:1.65;overflow-wrap:anywhere;max-width:74ch}
+.picus-app .comm-message .comm-metadata {border-bottom:1px solid var(--border);padding-bottom:1rem}
+.picus-app .comm-page .comm-compose-layout:has(.comm-message:only-child) {grid-template-columns:minmax(0,1fr)}
+@media(min-width:1100px){
+  .picus-app .comm-page .comm-compose-layout {grid-template-columns:minmax(0,1fr) minmax(20rem,36%)}
+  body.picus-app .main .g3-opt-catalog-panel .g3-stack {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.5rem}
+}
+body.picus-app .main .v364-report #report-sheet .g3-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));align-items:end;gap:1rem}
+body.picus-app .main .v364-report #report-sheet .g3-fields label {display:flex;flex-direction:column;align-items:stretch;gap:.375rem}
+body.picus-app .main .content.v364-report.v364b-wizard .v364-count-group .g3-fields input[type=number] {max-width:9rem;text-align:right}
+body.picus-app .main .v364-report .v364b-stage[hidden] {display:none!important}
+.picus-app .summary-table .summary-bar {height:6px;margin-top:4px}
+.picus-app .summary-table .summary-bar:not(.completed) span {background:var(--chart-ink)}
+.summary-totals dt::before {content:'';display:inline-block;width:.75rem;height:.5rem;margin-right:.5rem;border-radius:2px;background:var(--chart-ink)}
+.summary-totals div:last-child dt::before {background:var(--brand-green-ink)}
+.picus-app .v364-report .v364-chart:has(.stat-distribution) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1.25rem}
+.v364-chart :is(figcaption,p) {grid-column:1/-1}
+.stat-distribution {display:flex;flex-direction:column;gap:.875rem;min-width:0}
+.stat-distribution h3 {margin:0}
+.picus-app .v364-report .stat-distribution .v364-bar-track {height:7px}

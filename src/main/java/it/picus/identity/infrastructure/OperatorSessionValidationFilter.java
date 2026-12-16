@@ -59,11 +59,9 @@ public final class OperatorSessionValidationFilter
 
             boolean validAccount = accounts
                     .findByOperatorId(principal.operatorId())
-                    .filter(account ->
-                            account.username().equals(
-                                    principal.username()
-                            )
-                    )
+                    .filter(account -> account.enabled()
+                            && account.username().equals(principal.username())
+                            && account.passwordHash().equals(principal.getPassword()))
                     .isPresent();
 
             if (!validOperator || !validAccount) {

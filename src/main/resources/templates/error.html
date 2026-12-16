@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PICUS · Pagina non disponibile</title>
+<link rel="stylesheet" th:href="@{/css/picus-inter/index.css}">
+<link rel="stylesheet" th:href="@{/css/picus-error.css}"></head>
+<body><main th:with="home=${@errorNavigation.home()}"><img th:src="@{/images/picus-logo.svg}" width="88" alt="PICUS">
+<p th:text="|Errore ${status}|"></p>
+<div th:switch="${status}">
+<h1 th:case="400">La richiesta non è valida</h1>
+<h1 th:case="403">Non hai accesso a questa pagina</h1>
+<h1 th:case="404">Pagina non trovata</h1>
+<h1 th:case="*">Servizio temporaneamente non disponibile</h1>
+</div>
+<a th:href="${home}">Torna alla tua area</a>
+</main></body></html>

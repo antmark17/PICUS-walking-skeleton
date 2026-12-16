@@ -32,8 +32,12 @@ public class ServiceRequest {
     }
 
     public static ServiceRequest createForMeasure(UUID organizationId, UUID measureId, String measureName) {
+        return createForMeasure(UUID.randomUUID(), organizationId, measureId, measureName);
+    }
+
+    public static ServiceRequest createForMeasure(UUID id, UUID organizationId, UUID measureId, String measureName) {
         Instant now = Instant.now();
-        return new ServiceRequest(UUID.randomUUID(), organizationId,
+        return new ServiceRequest(id, organizationId,
                 Objects.requireNonNull(measureId, "measureId"), measureName,
                 RequestStatus.DA_VALUTARE, now, now);
     }

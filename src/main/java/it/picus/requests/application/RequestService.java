@@ -56,6 +56,22 @@ public class RequestService implements RequestUseCases {
 
     @Override
     @Transactional
+    public UUID submitRequest(String misuraRichiesta, UUID submissionId) {
+        if (submissionId == null) return submitRequest(misuraRichiesta);
+        UUID organizationId = requireKnownOpt();
+        var recorded = repository.findById(submissionId);
+        if (recorded.isPresent() && recorded.get().getOrganizationId().equals(organizationId)
+                && recorded.get().getMisuraRichiesta().equals(misuraRichiesta)) {
+            return submissionId;
+        }
+        MeasureView measure = measureLookup.findByName(misuraRichiesta)
+                .filter(MeasureView::active).orElseThrow(MeasureUnavailableException::new);
+        // An identifier already in use is never overwritten.
+        return saveNewRequest(recorded.isPresent() ? UUID.randomUUID() : submissionId, organizationId, measure);
+    }
+
+    @Override
+    @Transactional
     public UUID submitRequestForMeasure(UUID measureId) {
         UUID organizationId = requireKnownOpt();
         if (measureId == null) throw new MeasureUnavailableException();
@@ -74,7 +90,11 @@ public class RequestService implements RequestUseCases {
     }
 
     private UUID saveNewRequest(UUID organizationId, MeasureView measure) {
-        ServiceRequest request = ServiceRequest.createForMeasure(organizationId, measure.id(), measure.name());
+        return saveNewRequest(UUID.randomUUID(), organizationId, measure);
+    }
+
+    private UUID saveNewRequest(UUID requestId, UUID organizationId, MeasureView measure) {
+        ServiceRequest request = ServiceRequest.createForMeasure(requestId, organizationId, measure.id(), measure.name());
         UUID id = repository.save(request).getId();
         AuthenticatedActor actor = currentActor();
         events.append(RequestEvent.create(id, RequestEventType.REQUEST_SUBMITTED, id, actor.username(), actor.role().name(), request.getCreatedAt(), null));

@@ -1,5 +1,9 @@
 package it.picus.requests.web;
 
+import it.picus.operators.api.OperatorType;
+import it.picus.matching.domain.ProviderRankingPolicy;
+import it.picus.integration.OrganizationGeography;
+import it.picus.territory.api.TerritoryLookup;
 import it.picus.requests.api.*;
 import it.picus.requests.domain.RequestStatus;
 import it.picus.matching.api.*;
@@ -33,10 +37,19 @@ public class BancoWorkflowController {
     private final OperatorDirectory operators;
     @Autowired private ProviderOfferUseCases optOffers;
     @Autowired private ProfessionalOfferUseCases professionalOffers;
+    @Autowired private it.picus.identity.api.ProviderAccountLookup providerAccounts;
+    @Autowired private it.picus.operators.application.OperatorManagementService operatorRegistry;
 
-    public BancoWorkflowController(RequestReadUseCases reads, RequestLifecycleUseCases lifecycle,
+    private final OrganizationGeography geography;
+    private final TerritoryLookup places;
+    private final java.time.Clock clock;
+    public BancoWorkflowController(OrganizationGeography geography, TerritoryLookup places,
+            RequestReadUseCases reads, RequestLifecycleUseCases lifecycle,
             MatchingUseCases matching, ProposalUseCases proposals, AppointmentUseCases appointments,
-            TerritoryUseCases territories, OrganizationLookup organizations, OperatorDirectory operators, RequestUseCases requests) {
+            TerritoryUseCases territories, OrganizationLookup organizations, OperatorDirectory operators, RequestUseCases requests,
+            @org.springframework.beans.factory.annotation.Qualifier("appointmentClock") java.time.Clock clock) {
+        this.clock = clock;
+        this.geography = geography; this.places = places;
         this.reads=reads; this.requests=requests; this.lifecycle=lifecycle; this.matching=matching; this.proposals=proposals;
         this.appointments=appointments; this.territories=territories; this.organizations=organizations; this.operators=operators;
     }
@@ -60,6 +73,10 @@ public class BancoWorkflowController {
         model.addAttribute("processing", processing);
         model.addAttribute("terminal", detail.request().status().terminal());
         model.addAttribute("openChanges", state.openChanges());
+        // La prestazione si conferma solo dopo la fine dell'appuntamento: stessa regola del dominio.
+        var localNow = LocalDateTime.ofInstant(clock.instant(), ZoneId.of("Europe/Rome"));
+        model.addAttribute("upcomingAppointments", detail.appointments().stream().filter(a -> !localNow.isAfter(LocalDateTime.of(a.details().date(),
+                a.details().endTime() != null ? a.details().endTime() : a.details().startTime()))).map(a -> a.id()).toList());
         var municipalities = territories.listMunicipalities();
         model.addAttribute("municipalities", municipalities);
         Map<String,String> municipalityNames = new HashMap<>();
@@ -91,8 +108,31 @@ public class BancoWorkflowController {
                 var result=matching.findCandidates(id);
                 var candidates=new ArrayList<>(result.candidates()); candidates.addAll(result.remoteFallback());
                 candidates.forEach(c -> names.put(c.provider(), name(c.provider())));
+                model.addAttribute("excludedForAccount", result.excludedForAccount().stream().map(this::name).toList());
                 model.addAttribute("matching",result);
+                var profiles=geography.profiles();
+                var seats=new HashMap<UUID,OrganizationGeography.Profile>();
+                candidates.stream().filter(c -> c.provider().kind()==ProviderKind.OPT).forEach(c -> {
+                    var profile=profiles.get(c.provider().id());
+                    var town=c.municipalityCode().flatMap(places::findMunicipality).map(x -> x.name()).orElse("");
+                    if (OrganizationGeography.seatMatches(profile,town,c.venue().orElse(null))) seats.put(c.offerId(),profile);
+                });
+                model.addAttribute("seats",seats);
+                // US-OPS-02: il personale censito dell'OPT e un'informazione sul candidato, non un candidato in piu.
+                var census=operatorRegistry.list().stream().filter(o -> o.active() && o.type()==OperatorType.ESTERNO_OPT
+                        && o.measureIds().contains(result.measureId())).toList();
+                var optStaff=new HashMap<UUID,String>();
+                candidates.stream().filter(c -> c.provider().kind()==ProviderKind.OPT).forEach(c -> {
+                    var staff=census.stream().filter(o -> o.organizationId().equals(c.provider().id()))
+                            .map(o -> o.firstName()+" "+o.lastName()).sorted().collect(java.util.stream.Collectors.joining(", "));
+                    if (!staff.isEmpty()) optStaff.put(c.offerId(), staff);
+                });
+                model.addAttribute("optStaff",optStaff);
+                var requester=requests.getForBanco(id).organizationId();
+                model.addAttribute("requesterSeat",profiles.getOrDefault(requester,OrganizationGeography.Profile.EMPTY));
+                model.addAttribute("requesterCode",places.findOptMunicipalityCode(requester).map(places::canonicalCode).orElse(""));
                 model.addAttribute("candidates",candidates);
+                model.addAttribute("rankWhy",rankReasons(candidates,result.complete()));
                 model.addAttribute("candidateGroups", List.of(
                     new CandidateGroup("Candidati territoriali", result.candidates()),
                     new CandidateGroup("Alternativa da remoto", result.remoteFallback())));
@@ -100,6 +140,10 @@ public class BancoWorkflowController {
             } catch (MatchingPreconditionException ex) { model.addAttribute("matchingUnavailable",true); }
         }
         model.addAttribute("providerNames",names);
+        // Proposte e incarichi ancora aperti verso chi nel frattempo ha perso l'account: decide il Banco.
+        model.addAttribute("unreachableProposals", detail.proposals().stream().map(ProposalDecisionView::proposal)
+                .filter(p -> (p.status()==ProposalStatus.PENDING || p.status()==ProposalStatus.ACCEPTED) && !reachable(p.recipient()))
+                .map(ProposalView::id).toList());
         var accepted = (ProposalView) model.asMap().get("accepted");
         if (accepted != null) {
             var slots = new ArrayList<String>();
@@ -110,9 +154,41 @@ public class BancoWorkflowController {
             model.addAttribute("declaredSlots", slots);
             model.addAttribute("declaredExceptions", exceptions);
             model.addAttribute("declaredModes", modesAvailable.stream().map(m -> m == DeliveryMode.IN_PERSON ? "In presenza" : "Da remoto").toList());
+            providerSeat(accepted).ifPresent(seat -> model.addAttribute("providerSeat", seat));
         }
         return "banco/workflow";
     }
+    private boolean reachable(ProposalRecipient recipient) {
+        return recipient.type() == ProposalRecipient.Type.OPT_ORGANIZATION
+                ? providerAccounts.organizationHasActiveAccount(recipient.id())
+                : providerAccounts.operatorHasActiveAccount(recipient.id());
+    }
+    /** Sede dichiarata da chi eroga: la posizione c'e solo se e la sede gia posizionata della OPT. */
+    public record ProviderSeat(String venue, String townCode, Double latitude, Double longitude, Boolean approximate) {}
+
+    private Optional<ProviderSeat> providerSeat(ProposalView accepted) {
+        Optional<String> venue;
+        Optional<String> town;
+        if (accepted.provider().kind() == ProviderKind.OPT) {
+            var offer = optOffers.listForBanco().stream().filter(o -> o.id().equals(accepted.offerId())).findFirst();
+            venue = offer.flatMap(o -> o.venue());
+            town = offer.flatMap(o -> o.municipalityCode());
+        } else {
+            var offer = professionalOffers.listForBanco().stream().filter(o -> o.id().equals(accepted.offerId())).findFirst();
+            venue = offer.flatMap(o -> o.venue());
+            town = offer.flatMap(o -> o.municipalityCode());
+        }
+        if (venue.isEmpty() || venue.get().isBlank()) return Optional.empty();
+        var code = town.map(places::canonicalCode);
+        var profile = accepted.provider().kind() == ProviderKind.OPT
+                ? geography.profiles().get(accepted.provider().id()) : null;
+        boolean placed = profile != null && code.flatMap(places::findMunicipality)
+                .map(m -> OrganizationGeography.seatMatches(profile, m.name(), venue.get())).orElse(false);
+        return Optional.of(new ProviderSeat(it.picus.integration.PlaceSearchService.readable(venue.get()), code.orElse(null),
+                placed ? profile.latitude() : null, placed ? profile.longitude() : null,
+                placed ? !"precise".equals(profile.precision()) : null));
+    }
+
     private record DeclaredOffer(DeclaredAvailability availability, Set<DeliveryMode> modes) {}
 
     private Optional<DeclaredOffer> declaredOffer(ProposalView accepted) {
@@ -142,6 +218,41 @@ public class BancoWorkflowController {
         weekly.forEach(w -> slots.add(w.day().getDisplayName(TextStyle.FULL, Locale.ITALIAN) + " · " + w.start().format(time) + "–" + w.end().format(time)));
         unavailable.forEach(u -> exceptions.add(u.from().format(date) + " – " + u.to().format(date)));
         modeRows.addAll(modes);
+    }
+    /** One sentence per candidate, from the same criteria the policy applies: the first against the second, the others against the first. */
+    static Map<UUID,String> rankReasons(List<ProviderCandidateDto> candidates, boolean loadsComplete) {
+        var reasons = new HashMap<UUID,String>();
+        for (int i = 0; i < candidates.size(); i++) {
+            var c = candidates.get(i);
+            if (c.area() == GeographicArea.REMOTE) {
+                // La policy propone il Centro PICUS solo quando il territorio non offre alternative.
+                reasons.put(c.offerId(), "Nel comune della OPT e in quelli confinanti non c’è un erogatore disponibile: resta il servizio da remoto.");
+                continue;
+            }
+            if (candidates.size() == 1) { reasons.put(c.offerId(), "È l’unico erogatore disponibile nel comune della OPT o nei comuni confinanti."); continue; }
+            var higher = i == 0 ? c : candidates.getFirst();
+            var lower = i == 0 ? candidates.get(1) : c;
+            var criterion = ProviderRankingPolicy.decidedBy(higher, lower, loadsComplete);
+            String why = switch (criterion) {
+                case TERRITORY -> i == 0 ? "È il più vicino: " + area(c) + "." : "È più lontano: " + area(c) + ".";
+                case PROVIDER_TYPE -> i == 0 ? "A parità di territorio, l’operatore del programma precede le OPT."
+                        : "Stesso territorio, ma gli operatori del programma precedono le OPT.";
+                case WORKLOAD -> "A parità di territorio e tipo, " + (i == 0 ? "ha meno" : "ha più") + " appuntamenti attivi ("
+                        + c.activeAppointmentLoad().orElseThrow() + " contro "
+                        + (i == 0 ? lower : higher).activeAppointmentLoad().orElseThrow() + ").";
+                case STABLE_ORDER -> "Pari per territorio, tipo e carico: vale un ordine fisso.";
+            };
+            reasons.put(c.offerId(), why);
+        }
+        return reasons;
+    }
+    private static String area(ProviderCandidateDto c) {
+        return switch (c.area()) {
+            case SAME_MUNICIPALITY -> "stesso comune della OPT richiedente";
+            case ADJACENT_MUNICIPALITY -> "comune confinante";
+            case OTHER_MUNICIPALITY -> "comune non confinante";
+            case REMOTE -> "servizio da remoto";
+        };
     }
     public record CandidateGroup(String label, List<ProviderCandidateDto> rows) {}
     private String name(ProviderKey key) {
@@ -254,7 +365,11 @@ public class BancoWorkflowController {
     }
     private static void requireConfirmation(boolean confirmed) { if(!confirmed) throw new IllegalArgumentException("Conferma esplicita obbligatoria"); }
     private static void warnings(AppointmentResult result,RedirectAttributes flash) {
-        if(!result.warnings().isEmpty()) flash.addFlashAttribute("appointmentWarnings",result.warnings().stream().map(w->w.code().name()).toList());
+        if(!result.warnings().isEmpty()) flash.addFlashAttribute("appointmentWarnings",result.warnings().stream().map(w -> switch (w.code()) {
+            case END_TIME_UNSPECIFIED -> "Orario di fine non indicato.";
+            case PROVIDER_OVERLAP -> "L’erogatore ha già un appuntamento in questo orario.";
+            case POSSIBLE_OVERLAP_END_UNKNOWN -> "Verifica gli orari. Due appuntamenti potrebbero sovrapporsi.";
+        }).toList());
     }
     private String appointmentAction(UUID id, RedirectAttributes flash, String target, AppointmentForm form, Runnable work) {
         return action(id, flash, () -> {
@@ -285,10 +400,16 @@ public class BancoWorkflowController {
     @ResponseStatus(org.springframework.http.HttpStatus.NOT_FOUND)
     public void missing() {}
     public record AppointmentForm(String date,String startTime,String endTime,String mode,String municipalityCode,
-            String venue,String contactName,String contactPhone,String videoUrl) {
+            String venue,String contactName,String contactPhone,String videoUrl,
+            String latitude,String longitude,String positionApproximate) {
+        AppointmentForm(String date,String startTime,String endTime,String mode,String municipalityCode,
+                String venue,String contactName,String contactPhone,String videoUrl) {
+            this(date,startTime,endTime,mode,municipalityCode,venue,contactName,contactPhone,videoUrl,null,null,null);
+        }
         AppointmentDetails details() {
             return new AppointmentDetails(LocalDate.parse(date == null ? "" : date), LocalTime.parse(startTime == null ? "" : startTime),
-                    endTime==null || endTime.isBlank()?null:LocalTime.parse(endTime), DeliveryMode.valueOf(mode == null ? "" : mode), municipalityCode,venue,contactName,contactPhone,videoUrl);
+                    endTime==null || endTime.isBlank()?null:LocalTime.parse(endTime), DeliveryMode.valueOf(mode == null ? "" : mode), municipalityCode,venue,contactName,contactPhone,videoUrl,
+                    AppointmentPosition.parse(latitude, longitude, positionApproximate));
         }
         Map<String,String> errors(RuntimeException failure, DeclaredAvailability availability, Set<DeliveryMode> offeredModes) {
             Map<String,String> result = new LinkedHashMap<>();

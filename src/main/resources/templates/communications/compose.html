@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Nuova comunicazione', 'BANCO', 'communications')}">
+<head><title>Nuova comunicazione</title></head>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content comm-page" data-composer>
+<a class="comm-back picus-back-link" th:href="@{/banco/communications}">Torna allo storico</a>
+<header class="page-heading"><h1>Nuova comunicazione</h1><p>Scrivi il messaggio e controlla l’anteprima prima di inviarlo.</p></header>
+<ol class="comm-steps" aria-label="Fasi della composizione"><li>Destinatari selezionati</li><li aria-current="step" data-write-step>Messaggio</li><li data-review-step>Anteprima e invio</li></ol>
+<th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block><p class="comm-notice" data-draft-feedback role="status" hidden></p>
+<div class="comm-compose-layout"><div>
+<section class="comm-panel" th:unless="${preview.recipients().isEmpty()}">
+ <div data-editor-heading class="comm-section-heading"><h2>Componi il messaggio</h2><span class="comm-muted">Allegati facoltativi</span></div>
+ <form class="g3-form" method="post" enctype="multipart/form-data" data-message-form th:action="@{/banco/communications/send}">
+ <input type="hidden" name="token" th:value="${preview.token()}">
+ <div data-editor-fields class="comm-editor-fields">
+  <label>Oggetto<input name="subject" required maxlength="200" th:value="${subject}" placeholder="Un oggetto chiaro e riconoscibile" aria-describedby="subject-limit"></label><small class="comm-muted" id="subject-limit" data-subject-count>Massimo 200 caratteri</small>
+  <label>Messaggio<textarea name="body" required maxlength="10000" rows="12" th:text="${body}" placeholder="Scrivi qui la comunicazione…" aria-describedby="body-limit"></textarea></label><small class="comm-muted" id="body-limit" data-body-count>Massimo 10.000 caratteri</small>
+  <div class="comm-upload"><label for="comm-files"><svg th:replace="~{communications/ui :: icon('file')}"></svg>Allegati <span class="comm-muted">(facoltativi)</span></label><input id="comm-files" type="file" name="attachments" multiple accept=".pdf,.txt" aria-describedby="file-rules file-error">
+   <p class="comm-muted" id="file-rules">PDF o TXT · fino a 5 file · 5 MB ciascuno, 15 MB in tutto.</p>
+   <p id="file-error" class="comm-error" role="alert" hidden></p><ul class="comm-files" data-files></ul>
+  </div>
+  <p class="comm-notice">Non inserire dati identificativi degli assistiti, nemmeno negli allegati.</p>
+  <footer class="comm-actions"><a class="secondary-button picus-back-link" th:href="@{/banco/communications}">Torna allo storico</a><button type="button" class="primary-button" data-open-review hidden>Anteprima messaggio<svg th:replace="~{communications/ui :: icon('next')}"></svg></button><noscript><button class="primary-button" type="submit">Conferma e invia</button></noscript></footer>
+ </div>
+ <section data-message-review hidden aria-labelledby="review-title"><h2 id="review-title" tabindex="-1">Anteprima del messaggio</h2><p class="comm-muted">Controlla contenuto, destinatari e allegati. L’invio sarà registrato dopo la conferma.</p><h3 class="comm-review-subject" data-review-subject></h3><div class="communication-body" data-review-body></div><h3>Allegati</h3><ul class="comm-files" data-review-files></ul><footer class="comm-actions"><button class="secondary-button" type="button" data-edit-message>Modifica messaggio</button><button type="submit" class="primary-button" data-send><svg th:replace="~{communications/ui :: icon('send')}"></svg>Conferma e invia</button></footer></section>
+ </form>
+</section>
+<section class="comm-panel comm-empty" th:if="${preview.recipients().isEmpty()}"><h2>Nessun destinatario autorizzato</h2><p>L’invio non è disponibile. Scegli un’altra categoria o modifica i membri del gruppo.</p><a class="primary-button" th:href="@{/banco/communications(compose=1)}">Cambia destinatari</a></section>
+</div>
+<aside class="comm-panel comm-recipient-panel" aria-labelledby="recipients-title"><h2 id="recipients-title"><svg th:replace="~{communications/ui :: icon('users')}"></svg>Destinatari</h2><p class="comm-target" th:text="${preview.targetLabel()}"></p><p class="comm-muted" th:text="|${preview.recipients().size()} account autorizzati|"></p>
+<p th:if="${preview.excludedMembers() > 0}" class="comm-notice" th:text="|${preview.excludedMembers()} membri non autorizzati esclusi dall’invio.|" role="status"></p>
+<details class="comm-recipient-details"><summary>Consulta gli account destinatari</summary><ul th:replace="~{communications/ui :: recipients(${preview.recipients()})}"></ul></details>
+<a class="secondary-button" th:href="@{/banco/communications(compose=1)}">Cambia destinatari</a><p class="comm-footnote">Se cambi i destinatari il testo resta, ma dovrai riallegare i file.</p>
+</aside>
+</div></div></main></body></html>

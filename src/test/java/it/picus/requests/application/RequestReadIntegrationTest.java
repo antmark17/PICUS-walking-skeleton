@@ -125,7 +125,7 @@ class RequestReadIntegrationTest extends AbstractLifecycleScenario {
     @Test void revokedProviderCannotSeeLaterAssignmentOrItsCompletion() {
         var old = published();
         lifecycle.replaceProvider(first.requestId(), expected(), LifecycleReason.PROVIDER_UNAVAILABLE);
-        UUID otherOpt = registerThirdOpt(); opt(otherOpt); var submitted = offers.submitOffer(new ProviderOfferCommand(first.measureId(), Set.of(DeliveryMode.REMOTE), null,
+        UUID otherOpt = registerThirdOpt(); TestProviderAccounts.forOpts(optAccounts, otherOpt); opt(otherOpt); var submitted = offers.submitOffer(new ProviderOfferCommand(first.measureId(), Set.of(DeliveryMode.REMOTE), null,
                 List.of(new WeeklyAvailability(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))), List.of()));
         banco(); var offer = offers.approve(submitted.id(), submitted.version());
         var proposed = proposals.propose(first.requestId(), new ProposeCommand(offer.id(), offer.version(), 1, ProposalSelectionReason.FOLLOW_RECOMMENDATION, true));

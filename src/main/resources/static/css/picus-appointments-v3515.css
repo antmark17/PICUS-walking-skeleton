@@ -1,0 +1,139 @@
+/* PICUS V35.15 — Banco appointments only. Existing PICUS semantic colors. */
+.picus-app .main > .content.v3515-appointments {display:grid;gap:16px;min-width:0;}
+.picus-app .main > .content.v3515-appointments > .page-heading {border-inline-start:0;padding-inline-start:0;margin:0;align-items:center;}
+.picus-app .main > .content.v3515-appointments > .page-heading h1 {font-size:26px;line-height:1.35;color:#064e3b;font-weight:650;}
+.picus-app .v3515-appointments {--ap-action:#92400e;--ap-muted:#52605b;--ap-line:var(--border,#dedfda);}
+.picus-app .v3515-appointments [hidden] {display:none!important;}
+.picus-app .v3515-appointments svg {width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.picus-app .v3515-appointments :is(.primary-button,.secondary-button) {min-height:36px;}
+.picus-app .v3515-appointments .v3515-controls {display:grid;gap:12px;padding:14px 16px;margin:0;min-width:0;}
+.picus-app .v3515-appointments :is(.v3515-toolbar-top,.v3515-list-heading,.v3515-pagination) {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.picus-app .v3515-appointments .v3515-muted {font-size:12px;color:var(--ap-muted);line-height:1.5;}
+.picus-app .v3515-appointments .v3515-view {display:inline-flex;gap:2px;border:1px solid var(--ap-line);border-radius:7px;padding:3px;background:#f5f5f1;}
+.picus-app .v3515-appointments :is(.v3515-view,.v3515-chips) button {display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 10px;border:1px solid transparent;border-radius:5px;background:transparent;color:#26382f;font:500 13px/1.35 var(--font);cursor:pointer;white-space:nowrap;}
+.picus-app .v3515-appointments .v3515-view button[aria-pressed=true] {background:white;color:#065f46;border-color:#cdd8d0;box-shadow:0 1px 2px #172b2010;}
+.picus-app .v3515-appointments .v3515-chips {display:flex;gap:6px;flex-wrap:wrap;}
+.picus-app .v3515-appointments .v3515-chips button {background:white;border-color:var(--ap-line);}
+.picus-app .v3515-appointments .v3515-chips button[aria-pressed=true] {background:#e8f2ed;border-color:#83b39f;color:#065f46;}
+.picus-app .v3515-appointments .v3515-chips button[data-zero=true]:not([aria-pressed=true]) {color:var(--ap-muted);}
+.picus-app .v3515-appointments [data-count] {background:#eef0ec;border-radius:4px;padding:1px 5px;font-size:12px;color:#42534a;font-variant-numeric:tabular-nums;}
+.picus-app .v3515-appointments .v3515-filters {display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.picus-app .v3515-appointments .v3515-search {flex:1 1 270px;display:flex;align-items:center;gap:8px;min-width:0;padding:0 10px;border:1px solid #cdd1cb;border-radius:5px;background:#fff;color:var(--ap-muted);}
+.picus-app .v3515-appointments .v3515-search input {width:100%;min-width:0;min-height:36px;border:0;background:transparent;font:400 14px/1.4 var(--font);color:var(--foreground);outline-offset:-2px;box-shadow:none;padding:6px 0;}
+.picus-app .v3515-appointments .v3515-period {display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ap-muted);}
+.picus-app .v3515-appointments .v3515-period select {min-height:36px;min-width:155px;border:1px solid #cdd1cb;border-radius:5px;background:#fff;color:#26382f;padding:6px 8px;font:400 14px/1.4 var(--font);}
+.picus-app .v3515-appointments .v3515-list {display:grid;gap:12px;padding:16px;margin:0;min-width:0;}
+.picus-app .v3515-appointments .v3515-list-heading h2 {margin:0;font-size:19px;font-weight:600;}
+.picus-app .v3515-appointments .v3515-table-wrap {position:relative;min-width:0;max-width:100%;overflow-x:auto;border:1px solid var(--ap-line);border-radius:6px;}
+.picus-app .v3515-appointments .v3515-table {width:100%;min-width:830px;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:14px;}
+.picus-app .v3515-appointments .v3515-table :is(th,td) {text-align:left;padding:9px 12px;vertical-align:middle;line-height:1.4;overflow-wrap:anywhere;}
+.picus-app .v3515-appointments .v3515-table th {background:#efefea;font-size:12px;font-weight:600;color:#26382f;}
+.picus-app .v3515-appointments .v3515-table th:nth-child(1){width:18%;}.picus-app .v3515-appointments .v3515-table th:nth-child(2){width:24%;}.picus-app .v3515-appointments .v3515-table th:nth-child(3){width:20%;}.picus-app .v3515-appointments .v3515-table th:nth-child(4){width:15%;}.picus-app .v3515-appointments .v3515-table th:nth-child(5){width:19%;}.picus-app .v3515-appointments .v3515-table th:nth-child(6){width:4%;}
+.picus-app .v3515-appointments .v3515-table td {border-top:1px solid var(--ap-line);background:#fff;}
+.picus-app .v3515-appointments .v3515-table tr[data-row] {cursor:pointer;}
+.picus-app .v3515-appointments .v3515-table tr[data-row]:is(:hover,:focus-within) td {background:#edf5ef;}
+.picus-app .v3515-appointments .v3515-table td :is(small,.g3-agenda-date span) {display:block;}
+.picus-app .v3515-appointments .v3515-table .g3-agenda-date {display:table-cell;}
+.picus-app .v3515-appointments .v3515-table .g3-agenda-date span {display:inline;margin-inline-start:5px;font-size:13px;color:#26382f;}
+.picus-app .v3515-appointments [data-v3515-detail] {color:#173b31;text-decoration:none;font-weight:600;}
+.picus-app .v3515-appointments [data-v3515-detail]:hover {text-decoration:underline;text-underline-offset:3px;}
+.picus-app .v3515-appointments .v3515-chevron {color:#52605b;text-align:center;}
+.picus-app .v3515-appointments .v3515-status {display:inline;font-size:13px;font-weight:500;line-height:1.4;white-space:normal;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#26382f;}
+.picus-app .v3515-appointments .v3515-status:is([data-state=READY],[data-state=CONFIRMED]) {color:var(--ap-action);font-weight:600;}
+.picus-app .v3515-appointments .v3515-status:is([data-state=PENDING_CONFIRMATION],[data-state=CANCELLED],[data-state=SUPERSEDED]) {color:var(--ap-muted);}
+.picus-app .v3515-appointments .v3515-status[data-state=PERFORMED] {color:#065f46;}
+.picus-app .v3515-appointments [data-sort] {display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:4px 0;}
+.picus-app .v3515-appointments .v3515-pagination {color:var(--ap-muted);font-size:13px;}
+.picus-app .v3515-appointments .v3515-pagination > div {display:flex;gap:10px;align-items:center;}
+.picus-app .v3515-appointments .v3515-empty {padding:24px 12px;color:var(--ap-muted);text-align:center;}
+.picus-app .v3515-appointments .v3515-calendar-note {margin:0;padding:12px 16px;background:#fff7ed;border:1px solid #f3d9bd;border-radius:6px;color:#92400e;font-size:13px;}
+.picus-app .v3515-appointments :is(button,a,input,select,[tabindex]):focus-visible {outline:2px solid #047857;outline-offset:2px;}
+.picus-app .main .v3515-appointments .v352-calendar :is(.v352-chip,.v352-state)[data-state=CONFIRMED] {background:#fff0df;color:#92400e;}
+.picus-app .main .v3515-appointments .v352-calendar :is(.v352-chip,.v352-state):is([data-state=PENDING_CONFIRMATION],[data-state=PUBLISHED],[data-state=CANCELLED],[data-state=SUPERSEDED]) {background:#f0f1ee;color:#52605b;}
+.picus-app .main .v3515-appointments .v352-calendar .v352-chip[data-state=CANCELLED] {text-decoration:line-through;}
+.picus-app .main .v3515-appointments .v352-calendar .v352-legend-item .v352-state {font-size:0;}
+.picus-app .main .v3515-appointments .v352-calendar {margin:0;}
+@media (min-width:1200px) {.picus-app .v3515-appointments .v3515-table-wrap {overflow:visible;}.picus-app .v3515-appointments .v3515-table thead th {position:sticky;top:64px;z-index:2;}}
+@media (max-width:767px) {.picus-app .v3515-appointments :is(.v3515-view,.v3515-chips) button,.picus-app .v3515-appointments :is(.primary-button,.secondary-button),.picus-app .v3515-appointments .v3515-period select,.picus-app .v3515-appointments .v3515-search input {min-height:44px;}.picus-app .v3515-appointments .v3515-period {flex:1 1 100%;}.picus-app .v3515-appointments .v3515-period select {flex:1;min-width:0;}.picus-app .v3515-appointments .v3515-controls,.picus-app .v3515-appointments .v3515-list {padding:12px;}}
+
+.picus-app .main .v3515-appointments #g3-appointment-list {max-height:none;overflow:visible;padding:0;scrollbar-gutter:auto;}
+
+.picus-app .v3515-appointments .v3515-table td {font-size:13px;}
+.picus-app .v3515-appointments .v3515-table .g3-agenda-date strong {white-space:nowrap;}
+
+.picus-app .v3515-appointments .v3515-table .g3-agenda-date strong {display:block;}
+.picus-app .v3515-appointments .v3515-table .g3-agenda-date span {margin-inline-start:0;}
+.picus-app .v3515-appointments .v3515-table .g3-agenda-date [data-relative] {display:inline;}
+.picus-app .v3515-appointments .v3515-table .g3-agenda-date [data-relative]:not(:empty)::before {content:" · ";}
+
+/* V35.16 — preserve the table formatting context, including on hover. */
+.picus-app .main .v3515-appointments .v3515-table td.g3-row-copy {display:table-cell;}
+.picus-app .main .v3515-appointments .v3515-table td.g3-row-copy > p[hidden] {display:none!important;}
+.picus-app .main .v3515-appointments .v3515-table tr[data-row]:is(:hover,:focus-within) > td {background:#edf5ef;}
+/* Banco calendar: separate day selection from real appointment links. */
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-workspace {grid-template-columns:minmax(0,2.4fr) minmax(240px,1fr);gap:20px;align-items:start;}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-workspace.v352-day-only {grid-template-columns:minmax(0,1fr);}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-grid {gap:0;border:1px solid #dedfda;border-radius:7px;overflow:hidden;background:#fff;}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-weekday {background:#efefea;color:#37483e;font-size:12px;padding:10px 0;}
+.v3516-calendar .v3516-day {min-width:0;min-height:100px;border-top:1px solid #e1e3df;border-inline-end:1px solid #e1e3df;padding:5px;display:flex;flex-direction:column;align-items:stretch;gap:4px;background:#fff;}
+.v3516-calendar .v3516-day:nth-child(7n) {border-inline-end:0;}
+.v3516-calendar .v3516-day[data-past=true] {background:#fafaf7;}
+.v3516-calendar .v3516-day[data-selected=true] {background:#f0f7f3;box-shadow:inset 0 0 0 2px #047857;}
+.v3516-calendar .v3516-day.v3516-outside {background:#f5f5f1;color:#66736a;}
+.v3516-calendar .v3516-day-number {display:inline-flex;align-self:start;align-items:center;justify-content:center;min-width:30px;min-height:30px;padding:3px;color:#26382f;background:transparent;border:0;border-radius:50%;font:600 13px/1.2 var(--font);}
+.v3516-calendar button.v3516-day-number {cursor:pointer;}
+.v3516-calendar button.v3516-day-number:hover {background:#e5eee8;}
+.v3516-calendar button.v3516-day-number[aria-current=date] {background:#047857;color:#fff;}
+.v3516-calendar .v3516-event-link {display:block;min-width:0;overflow-wrap:anywhere;line-height:1.35;font-size:11px;font-weight:600;color:#26382f;text-decoration:none;background:#eef0ec;border-radius:4px;padding:5px 6px;}
+.v3516-calendar .v3516-event-link[data-state=CONFIRMED] {background:#fff0df;color:#92400e;}
+.v3516-calendar .v3516-event-link[data-state=PERFORMED] {background:#eef0ec;color:#065f46;}
+.v3516-calendar .v3516-event-link:is([data-state=PENDING_CONFIRMATION],[data-state=SUPERSEDED],[data-state=CANCELLED]) {color:#52605b;}
+.v3516-calendar .v3516-event-link[data-state=CANCELLED] {text-decoration:line-through;}
+.v3516-calendar .v3516-event-link:hover {box-shadow:inset 0 0 0 1px currentColor;text-decoration:underline;}
+.v3516-calendar .v3516-event-place {display:block;font-weight:400;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.v3516-calendar .v3516-more {border:0;background:transparent;color:#065f46;font-size:11px;font-weight:600;text-align:left;padding:4px;cursor:pointer;}
+.v3516-calendar .v3516-mobile-marker {display:none;}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-grid[data-view=week] .v3516-day {min-height:170px;}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-detail {padding:16px;gap:14px;background:#f8f9f6;}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-detail-head h3 {font-size:16px;line-height:1.4;}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-event-list {grid-template-columns:minmax(0,1fr);gap:8px;}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-event {padding:12px;gap:7px;}
+.v3516-calendar .v3516-agenda-link {font-weight:600;color:#065f46;text-decoration:none;overflow-wrap:anywhere;font-size:14px;}
+.v3516-calendar .v3516-agenda-link:hover {text-decoration:underline;}
+.v3516-calendar .v3516-next {display:grid;gap:9px;padding-top:12px;border-top:1px solid #dedfda;}
+.v3516-calendar .v3516-next button {justify-self:start;}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-state[data-state=PERFORMED] {background:#e7f2ec;color:#065f46;}
+@media (max-width:1180px) {body.picus-app .main .v3515-appointments .v3516-calendar .v352-workspace {grid-template-columns:minmax(0,1fr);gap:14px;}}
+@media (max-width:700px) {
+  .v3516-calendar .v3516-day,body.picus-app .main .v3515-appointments .v3516-calendar .v352-grid[data-view=week] .v3516-day {min-height:49px;align-items:center;padding:2px;gap:1px;}
+  .v3516-calendar .v3516-day-number {align-self:center;min-height:36px;width:100%;border-radius:5px;}
+  .v3516-calendar .v3516-event-link,.v3516-calendar .v3516-more {display:none;}
+  .v3516-calendar .v3516-mobile-marker {display:block;width:5px;height:5px;background:#047857;border-radius:50%;}
+  body.picus-app .main .v3515-appointments .v3516-calendar .v352-detail {padding:12px;}
+  body.picus-app .main .v3515-appointments .v3516-calendar .v352-legend {gap:5px 12px;}
+}
+/* Existing Banco request workflow, appointment tab only. No form replacements. */
+.picus-app #g3-workflow-content[data-workspace-ready] .g3-appointment-history > .g3-item {padding:16px;gap:14px;}
+.picus-app #g3-workflow-content .g3-appointment-history .g3-banco-appointment-status {--g349-bg:transparent;--g349-ink:#52605b;background:transparent!important;padding:0!important;min-height:0!important;font-size:13px!important;font-weight:500!important;white-space:normal;}
+.picus-app #g3-workflow-content .g3-appointment-history .g3-banco-appointment-status[data-badge=CONFIRMED] {--g349-ink:#92400e;font-weight:600!important;}
+.picus-app #g3-workflow-content .g3-appointment-history .g3-banco-appointment-status[data-badge=PERFORMED] {--g349-ink:#065f46;}
+.picus-app #g3-workflow-content[data-workspace-ready] .g3-appointment-history .dashboard-profile {grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px 24px;padding-bottom:14px;}
+.picus-app #g3-workflow-content .g3-appointment-history .dashboard-profile dt {font-size:12px;color:#52605b;}
+.picus-app #g3-workflow-content .g3-appointment-history .dashboard-profile dd {font-size:14px;line-height:1.5;overflow-wrap:anywhere;}
+.picus-app #g3-workflow-content[data-workspace-ready] .g3-appointment-actions > form {padding:12px 14px;background:#fff7ed;border:1px solid #eadbc5;border-radius:6px;gap:12px;}
+.picus-app #g3-workflow-content .g3-appointment-actions > form .g3-appointment-action-label {color:#92400e;font-weight:600;font-size:14px;}
+.picus-app #g3-workflow-content .g3-appointment-actions > form > .g3-check {font-size:14px;color:#26382f;}
+.picus-app #g3-workflow-content .g3-appointment-options .g3-action-toolbar {justify-content:flex-end;}
+.picus-app #g3-workflow-content .g3-appointment-options .g3-action-trigger {min-height:36px;}
+.picus-app #g3-workflow-content .g3-appointment-options .g3-action-editor {background:#f8f9f6;padding:16px;}
+.picus-app #g3-workflow-content :is(.g3-appointment-options,.g3-schedule-panel) .g3-appointment-field {min-width:0;}
+.picus-app #g3-workflow-content .g3-appointment-options .g3-destructive-button {background:#b91c1c;color:white;border-color:#b91c1c;}
+.picus-app #g3-workflow-content .g3-appointment-options .g3-destructive-button:hover {background:#991b1b;color:white;}
+.picus-app #g3-workflow-content .g3-appointment-history :is(button,input,select,summary):focus-visible {outline:2px solid #047857;outline-offset:2px;}
+@media (max-width:767px) {.picus-app #g3-workflow-content[data-workspace-ready] .g3-appointment-history > .g3-item {padding:12px;}.picus-app #g3-workflow-content .g3-appointment-history .g3-appointment-head {flex-wrap:wrap;}.picus-app #g3-workflow-content .g3-appointment-options .g3-action-trigger {min-height:44px;}.picus-app #g3-workflow-content .g3-appointment-actions > form > button {min-height:44px;width:100%;}}
+.v3516-calendar .v3516-event-state {display:block;font-weight:400;font-size:10px;line-height:1.35;}
+.picus-app #g3-workflow-content .v3516-back {display:inline-flex;justify-self:start;margin:0 0 10px;color:#065f46;font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;}
+.picus-app #g3-workflow-content .v3516-publish-hint {display:block;margin-top:3px;font-size:13px;font-weight:400;color:#52605b;}
+.v3516-calendar .v3516-event-title {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+
+.picus-app #g3-workflow-content .g3-appointment-history .g3-banco-appointment-status[data-badge=CANCELLED]{--g349-ink:#991b1b;color:#991b1b!important}

@@ -11,6 +11,7 @@ import it.picus.requests.domain.RequestStatus;
 import it.picus.requests.domain.ServiceRequest;
 import it.picus.requests.domain.ServiceRequestRepository;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,11 +38,25 @@ class CatalogIntegrationTest {
         when(actors.currentActor()).thenReturn(new AuthenticatedActor("banco", ActorRole.BANCO, Optional.empty()));
     }
 
-    @Test void demoHasStableIdsAndExplicitRemoteCompatibility() {
+    @Test void officialCatalogHasTwelveStableMeasuresAndExplicitRemoteCompatibility() {
         assertEquals("Sostegno psicologico", lookup.findById(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT).orElseThrow().name());
         assertTrue(lookup.findById(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT).orElseThrow().remoteAllowed());
         assertFalse(lookup.findById(DemoCatalogSeed.SCHOOL_SUPPORT).orElseThrow().remoteAllowed());
-        assertEquals(3, catalog.listActiveMeasures().size());
+        assertEquals(12, catalog.listActiveMeasures().size());
+        assertEquals(Set.of(
+                "Accoglienza e ascolto",
+                "Informazione, consulenza e orientamento",
+                "Accompagnamento ai servizi",
+                "Sostegno psicologico",
+                "Educativa alimentare",
+                "Gestione del bilancio familiare",
+                "Sostegno scolastico",
+                "Sostegno educativo agli adulti",
+                "Orientamento alla ricerca di lavoro",
+                "Prima assistenza medica",
+                "Tutela legale",
+                "Altro"), catalog.listActiveMeasures().stream().map(MeasureView::name)
+                        .collect(java.util.stream.Collectors.toSet()));
     }
 
     @Test void newRequestsUseStableIdsAndKeepNameSnapshotAfterRenameAndDeactivation() {
@@ -126,7 +141,7 @@ class CatalogIntegrationTest {
         MeasureView reloaded = lookup.findById(demo.id()).orElseThrow();
         assertEquals("Nome deciso dal Banco", reloaded.name());
         assertFalse(reloaded.active());
-        assertEquals(3, measures.findAll().size());
+        assertEquals(12, measures.findAll().size());
     }
 
     @Test void legacyRequestsRemainReadableAndProcessableWithoutInferredMeasure() {

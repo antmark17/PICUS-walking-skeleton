@@ -32,7 +32,9 @@ The repository contains the integrated work of G1, G2, and G3, including the sec
 | Matching | Candidate discovery, eligibility checks, geographic ranking, appointment workload and search-cycle exclusions, with a remote PICUS fallback where allowed |
 | Proposals and appointments | Provider proposals, responses, scheduling, confirmation, cancellation and activity recording |
 | Reporting | Quarterly reports, completed-activity integration, review workflow and PDF/CSV export |
-| Statistics | OPT statistics by measure and reporting period |
+| Statistics | OPT statistics by measure and reporting period; aggregated Banco summaries with CSV export |
+| Communications | Messages with attachments, recipient groups, e-mail notifications with address verification (local test mailbox in `academic`) |
+| Appointments and availability | Map position picker and map view, `.ics` export, personal duty calendar |
 | Web interface | V34 redesign, role-specific dashboards, navigation, forms and integrated operational views |
 
 ## Architecture and team responsibilities
@@ -105,6 +107,30 @@ pom.xml                        Maven build definition
 | Version control and CI | Git, GitHub, GitHub Actions |
 
 ## Getting started
+
+### Avvio dell'ambiente accademico completo (consigliato)
+
+Un solo comando, in PowerShell, dalla cartella del progetto:
+
+```powershell
+$env:PICUS_DEMO_PASSWORD = '<almeno 12 caratteri>'
+.\tools\start-picus.ps1            # http://localhost:8136/login
+```
+
+Il primo avvio crea sul database `.local-data/academic/` le 344 OPT ufficiali, il territorio ISTAT (550 comuni, 1508 adiacenze), le posizioni già calcolate, il catalogo, le offerte, gli account e gli scenari simulati. Gli avvii successivi riusano i dati. `-Reset` mette da parte il database (non lo cancella) e lo ricrea. Utenti: `banco`, `opt_demo_01`, `operator_internal`, `operator_external`.
+
+Offerte, richieste, appuntamenti e comunicazioni di questo ambiente sono **simulati**. Non servono chiavi API. L'archivio ANNCSU è facoltativo (senza, la verifica degli indirizzi risulta non disponibile); le tessere cartografiche Esri richiedono la rete.
+
+Opzioni utili:
+
+- `-DataDirectory ./.local-data/video` lavora su un secondo ambiente, senza toccare quello abituale.
+- **Posta di prova** (menu del Banco): mostra le email generate, verifica indirizzo compresa. Nessun messaggio esce dal computer; i file `.eml` sono nella cartella `mail` dei dati.
+- Invio reale (fuori da `academic`): `PICUS_MAIL_MODE=smtp`, variabili `SPRING_MAIL_*`, `picus.mail.base-url` e `picus.mail.from`. **Non è stato collaudato con un server vero.**
+- Indirizzi: con l'archivio ANNCSU (`tools/anncsu-import.ps1`) la ricerca suggerisce vie e civici; senza, suggerisce le sedi registrate. In entrambi i casi si può scrivere l'indirizzo e indicare il punto sulla mappa.
+
+Scenari passo per passo: [docs/DEMO-SCENARIOS.md](docs/DEMO-SCENARIOS.md). Stato dei requisiti: [docs/REQUIREMENTS-TRACEABILITY-MATRIX.md](docs/REQUIREMENTS-TRACEABILITY-MATRIX.md). Resoconto della versione: [docs/V36.9-FINAL-COMPLETION.md](docs/V36.9-FINAL-COMPLETION.md).
+
+Le sezioni seguenti descrivono gli altri profili.
 
 Install JDK 21 and Git. Maven is provided by the repository's wrapper; a separate Maven installation is not required. Run the following commands from the repository root.
 
@@ -208,7 +234,7 @@ The initializer accepts only its dedicated file-based JDBC URL or its designated
 4. The matching policy filters offers and ranks eligible candidates. BANCO selects an appropriate provider and sends a proposal.
 5. The proposal and appointment workflows allow the relevant actors to coordinate the service and record the outcome.
 
-Matching requires a compatible active and approved offer, declared availability, a valid delivery mode and, for in-person services, a venue. The requesting OPT itself and providers excluded in the current search cycle are not candidates. For non-remote providers, a registered municipality is required. Geographic proximity affects ranking rather than automatically excluding candidates from other municipalities. Specific appointment availability is checked separately during scheduling.
+Matching requires a compatible active and approved offer, declared availability, a valid delivery mode and, for in-person services, a venue. The requesting OPT itself and providers excluded in the current search cycle are not candidates. For non-remote providers, a registered municipality is required. Territorial providers are candidates only when they are in the requesting OPT's municipality or in a directly adjacent one. Order: program operators in the same municipality, provider OPTs in the same municipality, adjacent program operators, adjacent provider OPTs; within a band, fewer assigned appointments first, then a stable tie-break. The PICUS remote centre is offered only when no territorial alternative is available. Specific appointment availability is checked separately during scheduling.
 
 ### Reporting and statistics
 
@@ -244,14 +270,14 @@ This table lists the core request entry points, not every route available in the
 
 ## Testing and continuous integration
 
-The integrated V34 branch was verified locally before merging PR #3 on 2 December 2026:
+V36.9 was verified locally on 16 December 2026 with `mvnw verify`:
 
 ```text
-Tests run: 551, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 935, Failures: 0, Errors: 0, Skipped: 1
 BUILD SUCCESS
 ```
 
-The executable Spring Boot JAR was generated successfully. Application startup and the Showcase launch configuration were also checked manually. The test count is a recorded baseline, not a substitute for running the current suite.
+The skipped test is a live Geoapify smoke test that needs an external key. The count is a recorded baseline, not a substitute for running the current suite.
 
 The automated suite includes domain, application, persistence, security, MVC and end-to-end checks. Relevant areas include matching, provider offers, proposals, appointments, reporting, identity and organization isolation.
 
@@ -291,10 +317,54 @@ See [TEAM_START.md](TEAM_START.md) for the Git commands and database precautions
 
 ## Scope and limitations
 
-PICUS is an academic integrated implementation with synthetic demonstration data. Production deployment, real organization and beneficiary data, production identity provisioning, official catalog validation, operational security, database migration and backup policies, and external notification infrastructure are not established by this README as production-ready. The demo catalog and synthetic municipalities must not be interpreted as official operational data.
+PICUS is an academic integrated implementation with synthetic demonstration data. Production deployment, real organization and beneficiary data, production identity provisioning, official catalog validation, operational security, database migration and backup policies, real e-mail delivery, load testing, user testing and import of `.ics` files into third-party calendars are not established by this README as production-ready. The demo catalog and synthetic municipalities must not be interpreted as official operational data.
 
 ---
 
 **Project:** PICUS — Banco Alimentare Campania\
-**Development baseline:** Integrated G1 + G2 + G3, iteration 2 / frontend V34\
+**Development baseline:** Integrated G1 + G2 + G3, V36.9\
 **Repository:** <https://github.com/antmark17/PICUS-walking-skeleton>
+## Academic demo V36.9.1
+
+See [video scenarios](docs/DEMO-SCENARIOS.md) and [verification notes](docs/V36.9.1-FINAL-POLISH.md). The academic profile shows seven initial measures and subsequent Banco additions. The standard twelve-entry seed and historical lookups remain available. Use a new data directory for a fresh recording.
+
+## Avvio rapido - Consegna accademica
+
+Prerequisiti:
+- Java 21 JDK.
+- Windows PowerShell.
+- Connessione Internet per il primo build Maven e le mappe.
+
+Dalla directory principale del progetto eseguire:
+
+    .\tools\start-picus.ps1
+
+Scegliere una password dimostrativa di almeno 12 caratteri,
+da conservare per gli avvii successivi.
+
+Aprire http://localhost:8136/login
+
+Account disponibili:
+- banco
+- opt_demo_01
+- opt_demo_02
+- opt_demo_04
+- opt_demo_12
+- operator_internal
+- operator_external
+
+Lo script prepara automaticamente:
+- Archivio geografico ANNCSU.
+- Database applicativo H2 persistente.
+- Anagrafiche OPT e coordinate preelaborate.
+- Territorio e confini comunali.
+- Account, offerte e scenari dimostrativi.
+
+Non sono necessari database esterni o chiavi API.
+Geoapify ed SMTP reale non sono attivi nella demo accademica.
+
+Gli avvii successivi conservano i dati esistenti.
+Per gli scenari dimostrativi consultare docs/DEMO-SCENARIOS.md.
+
+Il test live Geoapify e' stato rimosso dalla suite ordinaria.
+Restano i test automatici della geolocalizzazione con risposte simulate.

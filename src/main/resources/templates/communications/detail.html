@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Dettaglio comunicazione', ${area}, 'communications')}">
+<head><title>Dettaglio comunicazione</title></head>
+<body><main class="main" id="main-content" tabindex="-1"><div class="content comm-page" th:attr="data-message-sent=${isBanco and workflowSuccess != null}">
+<a class="comm-back picus-back-link" th:href="@{${base}}">Torna alle comunicazioni</a><th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+<header class="page-heading"><h1 th:text="${detail.summary().subject()}"></h1><p>Comunicazione del Banco Alimentare</p></header>
+<div class="comm-compose-layout" th:classappend="${!isBanco} ? 'comm-reader' : ''">
+<article class="comm-panel comm-message" aria-label="Messaggio"><dl class="comm-metadata"><div><dt>Mittente</dt><dd>Banco Alimentare</dd></div><div><dt>Inviata il</dt><dd th:text="${picusUi.dateTime(detail.summary().sentAt())}"></dd></div></dl>
+<h2 class="sr-only">Contenuto del messaggio</h2><div class="communication-body" th:text="${detail.body()}"></div>
+<section class="comm-attachments" aria-labelledby="attachments-title"><h2 id="attachments-title">Allegati <span class="comm-muted" th:text="${detail.attachments().size()}"></span></h2><p th:if="${detail.attachments().isEmpty()}" class="comm-muted">Questo messaggio non contiene allegati.</p>
+<ul class="comm-files"><li th:each="file : ${detail.attachments()}"><svg th:replace="~{communications/ui :: icon('file')}"></svg><div><a th:href="@{${base + '/' + detail.summary().id() + '/attachments/' + file.id()}}" th:text="${file.filename()}"></a><span class="comm-muted" th:text="|${file.size()} byte|"></span></div><a class="comm-download" th:href="@{${base + '/' + detail.summary().id() + '/attachments/' + file.id()}}" th:attr="aria-label=|Scarica ${file.filename()}|"><svg th:replace="~{communications/ui :: icon('download')}"></svg></a></li></ul></section>
+</article>
+<aside th:if="${isBanco}" class="comm-panel comm-recipient-panel"><h2><svg th:replace="~{communications/ui :: icon('users')}"></svg>Destinatari dell’invio</h2><p class="comm-target" th:text="${detail.targetLabel()}"></p><p class="comm-muted" th:text="|${detail.recipients().size()} account destinatari|"></p><p class="comm-footnote">Destinatari al momento dell’invio.</p><details class="comm-recipient-details" open><summary>Consulta i destinatari</summary><ul th:replace="~{communications/ui :: recipients(${detail.recipients()})}"></ul></details></aside>
+</div></div></main></body></html>

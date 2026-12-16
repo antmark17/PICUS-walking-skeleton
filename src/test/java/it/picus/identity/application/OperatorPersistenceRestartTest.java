@@ -2,6 +2,12 @@
 package it.picus.identity.application;
 
 import it.picus.PicusApplication;
+import it.picus.catalog.application.DemoCatalogSeed;
+import it.picus.territory.application.DemoTerritorySeed;
+import it.picus.operators.domain.Operator;
+import it.picus.identity.infrastructure.persistence.OptAccountService;
+import it.picus.organizations.api.DemoOrganizationIds;
+import java.util.Set;
 import it.picus.identity.infrastructure.persistence.OperatorAccountService;
 import it.picus.operators.api.DemoOperatorIds;
 import it.picus.operators.api.OperatorDirectory;
@@ -72,6 +78,14 @@ class OperatorPersistenceRestartTest {
                     DemoOperatorIds.INTERNAL
             ).orElseThrow().passwordHash();
 
+            var current = operators.findVersioned(DemoOperatorIds.INTERNAL).orElseThrow();
+            Operator op = current.operator();
+            operators.update(new Operator(op.id(), op.firstName(), op.lastName(), op.type(),
+                    op.email(), op.phone(), op.active(), op.organizationId(), DemoTerritorySeed.CENTRE,
+                    Set.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT)), current.version()).orElseThrow();
+            context.getBean(OptAccountService.class).disable(DemoOrganizationIds.OPT_A);
+            accounts.disable(DemoOperatorIds.INTERNAL);
+
             operators.setActive(
                     DemoOperatorIds.INTERNAL,
                     false
@@ -102,6 +116,10 @@ class OperatorPersistenceRestartTest {
             ).orElseThrow();
 
             assertFalse(internal.active());
+            var storedProfile = context.getBean(OperatorRepository.class).findById(DemoOperatorIds.INTERNAL).orElseThrow();
+            assertEquals(DemoTerritorySeed.CENTRE, storedProfile.municipalityCode());
+            assertEquals(Set.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT), storedProfile.measureIds());
+            assertFalse(context.getBean(OptAccountService.class).findByOrganizationId(DemoOrganizationIds.OPT_A).orElseThrow().enabled());
 
             var account = accounts.findByOperatorId(
                     DemoOperatorIds.INTERNAL
@@ -111,6 +129,7 @@ class OperatorPersistenceRestartTest {
                     originalHash,
                     account.passwordHash()
             );
+            assertFalse(account.enabled(), "La revoca deve sopravvivere al riavvio");
 
             assertTrue(
                     encoder.matches(

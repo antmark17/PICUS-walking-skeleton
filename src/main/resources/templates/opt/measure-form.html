@@ -4,53 +4,55 @@
 </head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-<div class="content g3-offer-refined dashboard-content g3-opt-page">
+<div class="content v364c-opt-shell v363-catalog v363b-editor g3-offer-refined dashboard-content g3-opt-page">
 <div class="page-heading">
-<h1>Offerta e disponibilità</h1><p>Indica modalità, luogo e disponibilità settimanale.</p>
+<h1>Offerte e rendicontazione</h1><p>Misure, disponibilità e conteggi trimestrali.</p>
 </div>
+<nav class="g3-tabs" aria-label="Offerte e rendicontazione"><a th:href="@{/opt/measures(tab='offers')}" aria-current="page">Le mie offerte</a><a th:href="@{/opt/statistics}">Conteggi trimestrali</a></nav>
 <p class="dashboard-notice g3-notice-success" role="status" th:if="${workflowSuccess != null}" th:text="${workflowSuccess}">
 </p>
 <p class="dashboard-notice" role="alert" th:if="${workflowError != null}" th:text="${workflowError}">
 </p>
-<div class="g3-professional-back"><a class="secondary-button g3-fit-action" th:href="@{/opt/measures(tab='offers')}">Torna alle offerte</a></div>
+<div class="g3-professional-back"><a class="v363b-back g3-fit-action picus-back-link" th:href="@{/opt/measures(tab='offers')}">Torna alle offerte</a></div>
 <section class="dashboard-panel g3-opt-offer-editor g3-professional-panel">
 <div class="g3-professional-head" th:if="${offer != null}"><div><h2 th:text="${measureName}"></h2></div><span class="dashboard-status" th:attr="data-badge=${offer.status().name()}" th:text="${picusUi.label(offer.status())}"></span></div>
-<form method="post" class="g3-form" th:action="@{${offer == null ? '/opt/measures/new' : '/opt/measures/' + offer.id()}}"><input type="hidden" name="version" th:value="${formData.version()}">
-<label th:if="${offer == null}">Misura<select name="measureId" required><option value="">Seleziona misura</option><option th:each="m : ${measures}" th:value="${m.id()}" th:text="${m.name()}" th:selected="${m.id().toString() == formData.measureId()}"></option></select>
+<th:block th:if="${offer != null}"><th:block th:replace="~{fragments/catalog-offers :: state(${offer})}"/></th:block>
+<form method="post" class="g3-form" th:action="@{${offer == null ? '/opt/measures/new' : '/opt/measures/' + offer.id()}}"><input type="hidden" name="version" th:value="${formData.version()}"><div class="v363-editor-heading"><h2 th:text="${offer == null ? 'Dati della nuova offerta' : 'Modifica la proposta'}"></h2></div>
+<label th:if="${offer == null}">Misura<select data-native-select name="measureId" required><option value="">Seleziona misura</option><option th:each="m : ${measures}" th:value="${m.id()}" th:text="${m.name()}" th:selected="${m.id().toString() == formData.measureId()}"></option></select>
 </label>
 <div th:if="${offer != null}">
 <input type="hidden" name="measureId" th:value="${formData.measureId()}">
 </div>
-<fieldset class="g3-fields">
+<fieldset class="g3-fields v363-delivery">
 <legend>Modalità di erogazione</legend>
 <label class="g3-check"><input type="checkbox" name="inPerson" value="true" th:checked="${formData.inPerson()}">In presenza</label>
 <label class="g3-check"><input type="checkbox" name="remote" value="true" th:checked="${formData.remote()}">Da remoto</label>
 </fieldset>
-<label>Luogo (per presenza)<input name="venue" maxlength="255" th:value="${formData.venue()}">
+<label>Sede di erogazione<input name="venue" maxlength="255" th:value="${formData.venue()}">
 </label>
 <fieldset class="g3-form g3-weekly-fields" data-rows>
-<legend>Disponibilità settimanale</legend>
+<legend>Disponibilità settimanale</legend><p class="v363-help">Aggiungi una o più fasce per giorno.</p>
 <div class="g3-fields" data-row th:each="w : ${formData.weeks()}">
-<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}" th:selected="${d.name() == w.day()}"></option></select>
+<label>Giorno<select name="day" data-native-select><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}" th:selected="${d.name() == w.day()}"></option></select>
 </label>
 <label>Inizio<input type="time" name="start" th:attr="step=${picusUi.minuteStep(w.start())}" th:value="${picusUi.minuteInput(w.start())}">
 </label>
 <label>Fine<input type="time" name="end" th:attr="step=${picusUi.minuteStep(w.end())}" th:value="${picusUi.minuteInput(w.end())}">
-</label><button type="button" class="g3-destructive-button" data-remove>Rimuovi intervallo</button>
+</label><button type="button" class="g3-destructive-button" data-remove aria-label="Rimuovi intervallo" title="Rimuovi intervallo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6m4-6v6"/></svg><span class="sr-only">Rimuovi intervallo</span></button>
 </div>
 <template>
 <div class="g3-fields" data-row>
-<label>Giorno<select name="day"><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></option></select>
+<label>Giorno<select name="day" data-native-select><option value="">Seleziona</option><option th:each="d : ${days}" th:value="${d.name()}" th:text="${d.name() == 'MONDAY' ? 'Lunedì' : d.name() == 'TUESDAY' ? 'Martedì' : d.name() == 'WEDNESDAY' ? 'Mercoledì' : d.name() == 'THURSDAY' ? 'Giovedì' : d.name() == 'FRIDAY' ? 'Venerdì' : d.name() == 'SATURDAY' ? 'Sabato' : 'Domenica'}"></option></select>
 </label>
 <label>Inizio<input type="time" step="60" name="start">
 </label>
 <label>Fine<input type="time" step="60" name="end">
-</label><button type="button" class="g3-destructive-button" data-remove>Rimuovi intervallo</button>
+</label><button type="button" class="g3-destructive-button" data-remove aria-label="Rimuovi intervallo" title="Rimuovi intervallo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6m4-6v6"/></svg><span class="sr-only">Rimuovi intervallo</span></button>
 </div>
 </template><button type="button" class="secondary-button" data-add>Aggiungi intervallo</button>
 </fieldset>
 <fieldset class="g3-form g3-exception-fields" data-rows>
-<legend>Eccezioni di indisponibilità (facoltative)</legend>
+<legend>Periodi di indisponibilità <span class="v363-optional">Facoltativi</span></legend><p class="v363-help">Indica eventuali periodi di indisponibilità.</p>
 <div class="g3-fields" data-row th:each="x : ${formData.exceptions()}">
 <label>Da<input type="datetime-local" name="from" th:attr="step=${picusUi.minuteStep(x.from())}" th:value="${picusUi.minuteInput(x.from())}">
 </label>
@@ -65,9 +67,9 @@
 </label><button class="g3-destructive-button" type="button" data-remove>Rimuovi eccezione</button>
 </div>
 </template><button class="secondary-button" type="button" data-add>Aggiungi eccezione</button>
-</fieldset><p class="g3-muted">Dopo il salvataggio, l’offerta deve essere approvata dal Banco.</p><div class="g3-opt-editor-actions"><button class="primary-button">Salva offerta</button></div>
+</fieldset><p class="g3-muted">Il salvataggio invia la proposta al Banco. La versione già approvata, se presente, resta operativa fino alla decisione o alla sospensione.</p><div class="g3-opt-editor-actions"><button class="primary-button">Salva offerta</button></div>
 </form>
-<footer class="g3-professional-footer" th:if="${offer != null and (offer.status().name() == 'APPROVED' or offer.status().name() == 'PENDING_APPROVAL')}"><div class="g3-professional-actions"><button type="button" class="secondary-button g3-warning-button" data-open-dialog="opt-offer-withdraw" th:text="${offer.status().name() == 'PENDING_APPROVAL' ? 'Ritira offerta' : 'Sospendi offerta'}"></button></div></footer>
+<footer class="g3-professional-footer v363b-secondary-actions" th:if="${offer != null and (offer.status().name() == 'APPROVED' or offer.status().name() == 'PENDING_APPROVAL')}"><div class="g3-professional-actions"><button type="button" class="secondary-button g3-warning-button" data-open-dialog="opt-offer-withdraw" th:text="${offer.status().name() == 'PENDING_APPROVAL' ? 'Ritira offerta' : 'Sospendi offerta'}"></button></div></footer>
 </section>
 <th:block th:if="${offer != null}"><th:block th:replace="~{fragments/offer-history :: history(${history})}"/></th:block>
 <th:block th:if="${offer != null and (offer.status().name() == 'APPROVED' or offer.status().name() == 'PENDING_APPROVAL')}"><th:block th:replace="~{fragments/offer-confirmation :: withdraw('opt-offer-withdraw',${'/opt/measures/' + offer.id() + '/suspend'},${offer.version()},${measureName},${offer.status().name() == 'PENDING_APPROVAL'},false)}"/></th:block>

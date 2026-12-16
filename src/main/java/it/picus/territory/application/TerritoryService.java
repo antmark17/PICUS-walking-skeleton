@@ -18,13 +18,18 @@ public class TerritoryService implements TerritoryUseCases, TerritoryLookup, Ter
     private final TerritoryRepository repository;
     private final CurrentActorProvider actors;
     private final OrganizationLookup organizations;
-    public TerritoryService(TerritoryRepository repository, CurrentActorProvider actors, OrganizationLookup organizations) {
+    private final IstatMunicipalities istat;
+    private final MunicipalityAliases aliases;
+    public TerritoryService(TerritoryRepository repository, CurrentActorProvider actors, OrganizationLookup organizations,
+            IstatMunicipalities istat, MunicipalityAliases aliases) {
         this.repository = repository; this.actors = actors; this.organizations = organizations;
+        this.istat = istat; this.aliases = aliases;
     }
 
     @Override public List<MunicipalityView> listMunicipalities() {
         actor();
-        return repository.listMunicipalities().stream().map(TerritoryService::view).toList();
+        return repository.listMunicipalities().stream().map(TerritoryService::view)
+                .sorted(Comparator.comparing(MunicipalityView::name, String.CASE_INSENSITIVE_ORDER).thenComparing(MunicipalityView::code)).toList();
     }
     @Override @Transactional public MunicipalityView registerMunicipality(String code, String name) {
         requireBanco();
@@ -42,6 +47,9 @@ public class TerritoryService implements TerritoryUseCases, TerritoryLookup, Ter
         String first = requireMunicipality(firstCode).code();
         String second = requireMunicipality(secondCode).code();
         if (first.equals(second)) throw new IllegalArgumentException("Un comune non confina con se stesso");
+        if (istat.byCode(first).isPresent() || istat.byCode(second).isPresent()) {
+            throw new TerritoryConflictException("I confini dei comuni ISTAT non sono modificabili");
+        }
         repository.setBorder(first, second, adjoining);
     }
     @Override @Transactional public OptTerritoryView assignOptMunicipality(UUID organizationId, Long expectedVersion, String code) {
@@ -80,13 +88,15 @@ public class TerritoryService implements TerritoryUseCases, TerritoryLookup, Ter
                 .map(TerritoryService::view).orElseThrow(() -> new IllegalArgumentException("Comune OPT non configurato"));
     }
     @Override public Set<String> adjacentCodes(String code) {
-        return repository.adjacentCodes(requireMunicipality(code).code());
+        return repository.adjacentCodes(aliases.canonical(requireMunicipality(code).code()));
     }
     @Override public boolean isLocal(String firstCode, String secondCode) {
-        String first = requireMunicipality(firstCode).code();
-        String second = requireMunicipality(secondCode).code();
+        String first = aliases.canonical(requireMunicipality(firstCode).code());
+        String second = aliases.canonical(requireMunicipality(secondCode).code());
         return first.equals(second) || repository.adjacentCodes(first).contains(second);
     }
+    @Override public String canonicalCode(String code) { return aliases.canonical(code); }
+
     private Municipality requireMunicipality(String code) {
         return repository.findMunicipality(Municipality.canonicalCode(code))
                 .orElseThrow(() -> new IllegalArgumentException("Comune non registrato"));

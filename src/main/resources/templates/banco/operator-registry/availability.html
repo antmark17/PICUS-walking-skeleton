@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Reperibilità operatori', 'BANCO', 'organizations')}">
+<head><title>Reperibilità operatori</title></head>
+<body>
+<main class="main" id="main-content" tabindex="-1">
+  <div class="content dashboard-content duty-page v361-registry">
+    <th:block th:replace="~{fragments/registry :: heading}"></th:block>
+    <nav th:replace="~{fragments/registry :: tabs('availability')}"></nav>
+    <form class="duty-filter g3-form" method="get" th:action="@{/banco/operators/registry/availability}">
+      <input type="hidden" name="month" th:value="${calendar.month()}">
+      <label>Operatore interno<select name="operatorId">
+        <option value="">Tutti gli operatori interni</option>
+        <option th:each="o : ${operators}" th:value="${o.id()}" th:text="${o.name()}" th:selected="${o.id() == operatorId}"></option>
+      </select></label>
+      <button class="secondary-button" type="submit">Mostra</button>
+    </form>
+    <p class="g3-muted">La reperibilità è un’informazione di supporto: non equivale all’accettazione di un incarico.</p>
+    <th:block th:replace="~{fragments/duty-calendar :: month(${calendar}, '/banco/operators/registry/availability', ${operatorId})}"></th:block>
+  </div>
+</main>
+</body>
+</html>

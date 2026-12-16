@@ -1,12 +1,12 @@
-
 package it.picus.identity.infrastructure;
 
 import it.picus.identity.api.ActorRole;
 import it.picus.identity.domain.OperatorAccount;
+import it.picus.identity.domain.OptAccount;
 import it.picus.identity.infrastructure.persistence.OperatorAccountService;
+import it.picus.identity.infrastructure.persistence.OptAccountService;
 import it.picus.operators.api.OperatorDirectory;
 import it.picus.operators.api.OperatorSummary;
-import it.picus.organizations.api.DemoOrganizationIds;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -15,36 +15,39 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
 /**
  * Servizio di autenticazione PICUS.
  *
- * BANCO e OPT: account dimostrativi in memoria.
- * OPERATORE: account persistenti nel database.
+ * BANCO: account dimostrativo in memoria.
+ * OPT e OPERATORE: account persistenti nel database.
  */
 @Service
 public final class DemoUserDetailsService
         implements UserDetailsService {
 
-    private final Map<String, PicusUserPrincipal> users;
+    private final PicusUserPrincipal banco;
 
     private final OperatorAccountService operatorAccounts;
     private final OperatorDirectory operatorDirectory;
+    private final OptAccountService optAccounts;
 
     public DemoUserDetailsService(
             PasswordEncoder encoder,
-            @Value("${PICUS_DEMO_PASSWORD:}") String configuredPassword,
+            @Value("${PICUS_DEMO_PASSWORD:}")
+            String configuredPassword,
             OperatorAccountService operatorAccounts,
-            OperatorDirectory operatorDirectory
+            OperatorDirectory operatorDirectory,
+            OptAccountService optAccounts
     ) {
 
         Objects.requireNonNull(encoder, "encoder");
 
         this.operatorAccounts = operatorAccounts;
         this.operatorDirectory = operatorDirectory;
+        this.optAccounts = optAccounts;
 
         String rawPassword =
                 configuredPassword == null
@@ -52,30 +55,11 @@ public final class DemoUserDetailsService
                         ? UUID.randomUUID().toString()
                         : configuredPassword;
 
-        this.users = Map.of(
+        this.banco = new PicusUserPrincipal(
                 "banco",
-                new PicusUserPrincipal(
-                        "banco",
-                        encoder.encode(rawPassword),
-                        ActorRole.BANCO,
-                        null
-                ),
-
-                "opt_a",
-                new PicusUserPrincipal(
-                        "opt_a",
-                        encoder.encode(rawPassword),
-                        ActorRole.OPT,
-                        DemoOrganizationIds.OPT_A
-                ),
-
-                "opt_b",
-                new PicusUserPrincipal(
-                        "opt_b",
-                        encoder.encode(rawPassword),
-                        ActorRole.OPT,
-                        DemoOrganizationIds.OPT_B
-                )
+                encoder.encode(rawPassword),
+                ActorRole.BANCO,
+                null
         );
     }
 
@@ -89,19 +73,41 @@ public final class DemoUserDetailsService
             );
         }
 
-        PicusUserPrincipal user = users.get(username);
-
-        if (user != null) {
-            return user;
+        if ("banco".equals(username)) {
+            return banco;
         }
 
-        if (!username.startsWith("operator_")) {
-            throw new UsernameNotFoundException(
-                    "Utente non trovato"
-            );
+        if (username.startsWith("opt_")) {
+            return loadOpt(username);
         }
 
-        return loadOperator(username);
+        if (username.startsWith("operator_")) {
+            return loadOperator(username);
+        }
+
+        throw new UsernameNotFoundException(
+                "Utente non trovato"
+        );
+    }
+
+    private PicusUserPrincipal loadOpt(String username) {
+
+        OptAccount account = optAccounts
+                .findByUsername(username)
+                .orElseThrow(() ->
+                        new UsernameNotFoundException(
+                                "Utente non trovato"
+                        )
+                );
+
+        return new PicusUserPrincipal(
+                account.username(),
+                account.passwordHash(),
+                ActorRole.OPT,
+                account.organizationId(),
+                null,
+                account.enabled()
+        );
     }
 
     private PicusUserPrincipal loadOperator(String username) {
@@ -124,7 +130,8 @@ public final class DemoUserDetailsService
 
         boolean enabled =
                 operator.active()
-                        && operator.personalAccountEligible();
+                        && operator.personalAccountEligible()
+                        && account.enabled();
 
         return new PicusUserPrincipal(
                 account.username(),

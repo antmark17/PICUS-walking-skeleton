@@ -47,7 +47,9 @@ class ProposalFlowIntegrationTest {
     private UUID requestId;
     private ProviderOfferView offer;
 
+    @Autowired it.picus.identity.infrastructure.persistence.OptAccountService optAccounts;
     @BeforeEach void setup() {
+        TestProviderAccounts.forOpts(optAccounts, DemoOrganizationIds.OPT_A, DemoOrganizationIds.OPT_B);
         optB(); var submitted = offers.submitOffer(offerCommand(9, 12));
         banco(); offer = offers.approve(submitted.id(), submitted.version());
         optA(); requestId = requests.submitRequestForMeasure(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT);
@@ -162,7 +164,7 @@ class ProposalFlowIntegrationTest {
         assertTrue(history.proposals().isEmpty()); assertEquals(0, history.currentCycle()); assertEquals(2, history.events().size());
     }
     @Test void choosingOutsideOrderRequiresExplicitReasonAndStoresItOnlyForBanco() {
-        UUID otherOpt = registerThirdOpt();
+        UUID otherOpt = registerThirdOpt(); TestProviderAccounts.forOpts(optAccounts, otherOpt);
         opt(otherOpt); var pendingOther = offers.submitOffer(offerCommand(9, 12));
         banco(); offers.approve(pendingOther.id(), pendingOther.version());
         assertEquals(otherOpt, matching.findCandidates(requestId).candidates().getFirst().provider().id());
@@ -173,6 +175,23 @@ class ProposalFlowIntegrationTest {
         assertEquals(2, decision.selectedRank());
         assertEquals(ProposalSelectionReason.BANCO_OPERATIONAL_CHOICE, decision.selectionReason());
         optB(); assertTrue(proposals.getProposalHistory(selected.id()).getFirst().reasonCode().isEmpty());
+    }
+    @Test void revocationAfterTheProposalKeepsHistoryAndLetsBancoMoveToTheNextProvider() {
+        UUID otherOpt = registerThirdOpt(); TestProviderAccounts.forOpts(optAccounts, otherOpt);
+        opt(otherOpt); var pendingOther = offers.submitOffer(offerCommand(9, 12));
+        banco(); var other = offers.approve(pendingOther.id(), pendingOther.version());
+        var proposal = proposals.propose(requestId, new ProposeCommand(other.id(), other.version(), 0,
+                ProposalSelectionReason.FOLLOW_RECOMMENDATION, true));
+        optAccounts.disable(otherOpt);
+        assertEquals(ProposalStatus.PENDING, proposals.getForRequest(requestId).proposals().getFirst().proposal().status(),
+                "la revoca non riscrive lo storico: decide il Banco");
+        proposals.withdraw(proposal.id(), proposal.version(), ProposalReason.PROVIDER_UNAVAILABLE);
+        var next = matching.findCandidates(requestId).candidates();
+        assertEquals(List.of(DemoOrganizationIds.OPT_B), next.stream().map(c -> c.provider().id()).toList());
+        proposals.propose(requestId, new ProposeCommand(offer.id(), offer.version(), 1,
+                ProposalSelectionReason.FOLLOW_RECOMMENDATION, true));
+        assertEquals(List.of(ProposalStatus.WITHDRAWN, ProposalStatus.PENDING),
+                proposals.getForRequest(requestId).proposals().stream().map(d -> d.proposal().status()).toList());
     }
     @Test void requesterCannotReceiveNewProposalEvenWithAnInconsistentMatchingResult() {
         optA(); var ownPending = offers.submitOffer(offerCommand(9, 12));
@@ -198,10 +217,17 @@ class ProposalFlowIntegrationTest {
         assertEquals(2, history.events().size());
         optA(); assertEquals(0, proposals.countPendingIncoming());
     }
+    @Test void proposalRemainsAcceptableWhilePreviousApprovedContentIsStillEffective() {
+        ProposalView pending = propose(0);
+        optB(); var changed = offers.updateMine(offer.id(), offer.version(), offerCommand(14, 16));
+        assertEquals(ProviderOfferStatus.PENDING_APPROVAL, changed.status());
+        assertEquals(ProposalStatus.ACCEPTED, proposals.accept(pending.id(), pending.version()).status());
+        banco();
+        assertEquals(RequestStatus.IN_ELABORAZIONE, requests.getForBanco(requestId).status());
+    }
     @Test void anOfferChangedAfterProposalCannotBeAcceptedUsingOldTerms() {
         ProposalView pending = propose(0);
         optB(); var changed = offers.updateMine(offer.id(), offer.version(), offerCommand(14, 16));
-        assertThrows(ProposalConflictException.class, () -> proposals.accept(pending.id(), pending.version()));
         banco(); offer = offers.approve(changed.id(), changed.version());
         optB(); assertThrows(ProposalConflictException.class, () -> proposals.accept(pending.id(), pending.version()));
         banco(); proposals.withdraw(pending.id(), pending.version(), ProposalReason.OFFER_CHANGED);

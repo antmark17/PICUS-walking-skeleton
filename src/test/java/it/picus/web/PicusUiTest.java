@@ -34,11 +34,11 @@ class PicusUiTest {
     }
 
     @Test void aliasesOnlyKnownDemoMunicipalities() {
-        assertEquals("Vico Equense (demo)", ui.municipality("Comune demo centrale"));
-        assertEquals("Castellammare di Stabia (demo)", ui.municipality("DEMO-NEIGHBOR"));
+        assertEquals("Vico Equense", ui.municipality("Comune demo centrale"));
+        assertEquals("Castellammare di Stabia", ui.municipality("DEMO-NEIGHBOR"));
         assertEquals("Vico Equense", ui.municipality("Vico Equense"));
-        assertEquals("Angri (demo)", ui.municipality("Comune F (demo)"));
-        assertEquals("Demo 01", ui.municipalityCodeLabel("DEMO-CENTRE"));
+        assertEquals("Angri", ui.municipality("Comune F (demo)"));
+        assertEquals("Senza codice ISTAT", ui.municipalityCodeLabel("DEMO-CENTRE"));
         assertEquals("123456", ui.municipalityCodeLabel("123456"));
     }
 }

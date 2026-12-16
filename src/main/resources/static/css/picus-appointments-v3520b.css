@@ -1,0 +1,164 @@
+/* PICUS shared split appointment detail, V35.20b. */
+.picus-app .v3520b-workspace{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px;min-width:0}
+.picus-app .v3520b-list{min-width:0;display:grid;gap:12px;align-content:start}
+.picus-app .v3520b-panel:not([open]){display:none!important}
+.picus-app .v3520b-panel[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:fixed;inset:0 0 0 auto;margin:0;width:min(480px,100%);height:100dvh;max-height:none;max-width:100%;border:0;border-left:1px solid #dedfda;padding:0;background:#fff;color:#26382f;overflow:hidden;box-shadow:-8px 0 24px #172b201a}
+.picus-app .v3520b-panel::backdrop{background:#18271f26;backdrop-filter:none}
+.picus-app .v3520b-panel>header,.picus-app .v3520b-panel>footer{padding:16px 18px;border-bottom:1px solid #dedfda;display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0}
+.picus-app .v3520b-panel>header h2{color:#064e3b;font-size:20px;line-height:1.35;margin:3px 0;overflow-wrap:anywhere}
+.picus-app .v3520b-panel>header button{flex:none;padding:8px;min-width:36px}
+.picus-app .v3520b-panel svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.picus-app .v3520b-panel .v3520-drawer-body{padding:18px;overflow:auto;min-width:0}
+.picus-app .v3520b-panel>footer{display:grid!important;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-content:start;max-height:48dvh;overflow:auto;border-bottom:0;border-top:1px solid #dedfda}
+.picus-app .v3520b-panel>footer[hidden]{display:none!important}
+.picus-app .v3520b-panel .v3520-situation{display:grid;gap:4px;padding:12px;border-radius:6px;background:#f3f5f2;color:#52605b;font-size:13px}
+.picus-app .v3520b-panel .v3520-situation[data-tone=action]{background:#fff7e9;color:#92400e}
+.picus-app .v3520b-panel .v3520-situation[data-tone=negative]{background:#feecec;color:#991b1b}
+.picus-app .v3520b-panel .v3520-situation[data-tone=positive]{background:#e8f3ec;color:#065f46}
+.picus-app .v3520b-panel .v3520-facts{margin:12px 0;display:grid;gap:0;min-width:0}
+.picus-app .v3520b-panel .v3520-facts>div{padding:10px 0;border-bottom:1px solid #e6e9e4;min-width:0}
+.picus-app .v3520b-panel dt{font-size:12px;color:#52605b}
+.picus-app .v3520b-panel dd{font-size:14px;font-weight:500;margin:3px 0 0;overflow-wrap:anywhere}
+.picus-app .v3520b-panel .v3520-facts a{color:#065f46;text-decoration:underline}
+.picus-app .v3520b-panel .v3520b-copy{display:inline-flex;min-height:28px;padding:4px 6px;vertical-align:middle;margin-left:4px}
+.picus-app .v3520b-panel .g3-form{display:grid;gap:10px;min-width:0;max-width:none;margin:0}
+.picus-app .v3520b-panel .g3-form :is(select,input:not([type=checkbox])){max-width:100%;min-width:0}
+.picus-app .v3520b-panel .g3-opt-appointment-actions{display:grid;gap:10px;min-width:0}
+.picus-app .v3520b-panel .v3520b-action,.picus-app .v3520b-panel .g3-opt-signal{border:1px solid #dedfda;border-radius:5px;padding:10px;min-width:0}
+.picus-app .v3520b-panel details[open]>form{margin-top:10px}
+.picus-app .v3520b-panel summary{cursor:pointer;color:#065f46;font-weight:500}
+.picus-app .v3515-table tr[data-selected-appointment]>td{background:#e3f0e9!important}
+.picus-app .v3515-table .g3-agenda-date strong,.picus-app .v3515-table .g3-agenda-date span{display:inline!important;white-space:nowrap}
+.picus-app .v3515-table .g3-agenda-date span:not(:empty)::before{content:' · '}
+.picus-app .v3515-table .g3-agenda-date small{display:block}
+.picus-app .v3515-table .g3-agenda-date small:empty{display:none}
+.picus-app .v3515-table .v3515-status[data-state=CANCELLED]{color:#991b1b!important;background:none!important;padding:0!important}
+.picus-app .v3515-list-heading{justify-content:flex-end;padding-block:4px!important;min-height:0!important}
+body.picus-app .main .v3515-appointments .v3516-calendar .v3516-event-title{white-space:normal;overflow-wrap:anywhere;display:block;overflow:visible;text-overflow:clip;line-height:1.3}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-chip-time{display:block;font-weight:600}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-legend-item .v352-state{border:0;border-radius:50%;width:9px;height:9px;background:currentColor}
+body.picus-app .main .v3515-appointments .v3516-calendar .v3516-day[data-past=true] .v3516-day-number{color:#65716a}
+body.picus-app .main .v3515-appointments .v3516-calendar :is(.v3516-event-link,.v352-state)[data-state=CANCELLED]{background:#feecec;color:#991b1b}
+body.picus-app .main .v3515-appointments .v3516-calendar .v3516-event-link[data-state=CANCELLED] .v3516-event-title{text-decoration:line-through}
+@media(min-width:1180px){
+ .picus-app .v3520b-workspace[data-panel-open=true]{grid-template-columns:minmax(0,1fr) minmax(340px,38%)}
+ .picus-app .v3520b-workspace[data-panel-open=true] .v3520b-panel[open]{position:sticky;top:76px;inset:auto;top:76px;width:100%;height:min(740px,var(--v3520b-panel-height,calc(100dvh - 96px)));border:1px solid #dfe4df;border-radius:8px;box-shadow:0 2px 12px #172b200c;margin:0}
+ .picus-app .v3520b-workspace[data-panel-open=true] .v3515-table{min-width:0!important;table-layout:auto!important}
+ .picus-app .v3520b-workspace[data-panel-open=true] .v3515-table :is(th,td){width:auto!important;padding:10px 8px;white-space:normal}
+ .picus-app .v3520b-workspace[data-panel-open=true] .v3515-table :is(th,td):nth-child(3),.picus-app [data-v3515-appointments] .v3520b-workspace[data-panel-open=true] .v3515-table :is(th,td):nth-child(4){display:none}
+ .picus-app .v3520b-workspace[data-panel-open=true] .v3515-table .g3-agenda-date span{display:block!important}
+ .picus-app .v3520b-workspace[data-panel-open=true] .v3515-table .g3-agenda-date span::before{content:none}
+ body.picus-app .main .v3520b-workspace[data-panel-open=true] .v3516-calendar .v352-workspace{grid-template-columns:minmax(0,1fr)}
+ body.picus-app .main .v3520b-workspace[data-panel-open=true] .v3516-calendar .v3516-event-link{font-size:10px;padding:3px}
+}
+@media(max-width:1179px){.picus-app .v3520b-panel[open]{width:min(480px,100%);height:100dvh;inset:0 0 0 auto}.picus-app .v3520b-panel button{min-height:44px}}
+
+.picus-app .v3515-appointments .v3515-list-heading{justify-content:flex-end}
+.picus-app .v3515-appointments .v3515-table thead th{position:static}
+.picus-app .v3515-appointments .v3515-table-wrap{overflow-x:auto}
+.picus-app .v3520b-panel .g3-opt-appointment-actions > a{justify-self:start}
+.picus-app .v3520b-panel .v3520b-action:has(.g3-destructive-button)>summary{color:#991b1b}
+.picus-app .v3520b-panel :is(button,a,summary,input,select):focus-visible{outline:2px solid #047857;outline-offset:2px}
+
+/* Footer remains within the viewport; facts compact enough for routine consultation. */
+.picus-app .v3520b-panel>header p{margin:0}
+.picus-app .v3520b-panel .v3520-facts>div{padding:8px 0}
+.picus-app .v3520b-panel .v3520-facts{margin:8px 0}
+.picus-app .v3520b-panel .v3520-facts dd{line-height:1.4}
+.picus-app .v3520b-panel>footer>.g3-form>.primary-button{width:100%}
+body.picus-app .main .v3515-appointments .v3516-calendar .v352-legend-item .v352-state[data-state=CANCELLED]{background:#991b1b!important}
+
+/* V35.20c: compact shared inspector; forms use independent native dialogs. */
+body.picus-app .main .v3515-appointments .v3520b-panel>footer{display:flex!important;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;max-height:none;overflow:visible;padding:12px 16px;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer[hidden]{display:none!important}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer>.g3-opt-appointment-actions{display:flex!important;align-items:center;justify-content:flex-end;flex-wrap:wrap;width:100%;gap:8px;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer :is(a,button){width:auto;max-width:100%;white-space:normal;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer .g3-form{margin:0;max-width:100%;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer .g3-opt-appointment-actions>form{width:auto;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer .v3520c-request-link{margin-right:auto;color:#065f46;text-decoration:underline;text-underline-offset:3px;font-size:13px;align-self:center;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer .v3520c-action-trigger{color:#34443c;background:#fff;border:1px solid #cbd4ce;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer .v3520c-action-trigger:hover{background:#f1f3f0;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer .v3520c-danger{color:#991b1b;border-color:#e4baba;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer .v3520c-danger:hover{background:#fee2e2;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v3520c-status{font-size:13px;color:#52605b;margin:5px 0 0;line-height:1.4;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v3520c-status[data-tone=action]{color:#92400e;font-weight:600;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v3520c-status[data-tone=negative]{color:#991b1b;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v3520c-status[data-tone=positive]{color:#065f46;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v3520-drawer-body{min-height:0;padding:12px 18px;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v3520-in-drawer:not(:has(.g3-opt-change-note)){display:none;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v3520-facts{margin:0;}
+body.picus-app .main .v3515-appointments .v3515-list-heading{justify-content:flex-start;}
+body.picus-app .main .v3515-appointments .v3515-table .g3-agenda-date strong,body.picus-app .main .v3515-appointments .v3515-table .g3-agenda-date span{display:inline!important;white-space:normal;margin-inline-start:0;}
+body.picus-app .main .v3515-appointments .v3515-table .g3-agenda-date span:not(:empty)::before{content:' · ';}
+body.picus-app .main .v3515-appointments .v3515-table .g3-agenda-date small{display:block;}
+body.picus-app .main .v3515-appointments .v3515-table .g3-agenda-date small::before{content:none!important;}
+body.picus-app .main .v3515-appointments .v3515-table .v3520c-banco-mode{display:none;}
+body.picus-app .main .v3515-appointments .v3520b-workspace[data-panel-open=true] .v3515-table .v3520c-banco-mode{display:block;}
+body.picus-app .v3520c-action-modal:not([open]){display:none!important;}
+body.picus-app .v3520c-action-modal[open]{position:fixed;inset:0;margin:auto;display:block;width:min(480px,calc(100% - 32px));max-width:100%;max-height:calc(100dvh - 32px);overflow:auto;background:white;color:#26382f;border:1px solid #dfe4df;border-radius:10px;padding:24px;box-shadow:0 12px 40px #172b2026;}
+body.picus-app .v3520c-action-modal::backdrop{background:#18271f40;backdrop-filter:none;}
+body.picus-app .v3520c-action-modal h3{margin:0 0 12px;font-size:19px;color:#064e3b;}
+body.picus-app .v3520c-action-modal>p{margin:0 0 12px;font-size:14px;}
+body.picus-app .v3520c-action-modal .g3-form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:none;}
+body.picus-app .v3520c-action-modal .g3-form label{display:grid;gap:5px;}
+body.picus-app .v3520c-action-modal .g3-form select{width:100%;}
+body.picus-app .v3520c-action-modal .v3520c-modal-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;}
+@media(min-width:1180px){body.picus-app .main .v3515-appointments .v3520b-workspace[data-panel-open=true] .v3520b-panel[open]{height:auto;max-height:min(740px,var(--v3520b-panel-height,calc(100dvh - 96px)));grid-template-rows:auto minmax(0,1fr) auto;}}
+@media(max-width:600px){body.picus-app .main .v3515-appointments .v3520b-panel[open]{width:100%;height:100dvh;}}
+@media(prefers-reduced-motion:no-preference){.picus-app .v3520b-panel[open]{animation:picus-appointment-enter 140ms ease-out;}@keyframes picus-appointment-enter{from{opacity:0;}to{opacity:1;}}}
+
+
+/* Banco appointment inspector: one primary task and a compact secondary disclosure. */
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions{
+ display:grid!important;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:start;gap:10px;
+ max-height:46dvh;overflow:auto;overscroll-behavior:contain;padding:14px 18px;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions[hidden]{display:none!important}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions>.v363-primary-action{
+ display:grid!important;grid-template-columns:minmax(0,1fr);justify-content:stretch;align-items:start;gap:10px;width:100%;min-width:0;margin:0;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-primary-action>.g3-appointment-action-label{
+ display:block;width:auto;min-width:0;text-align:left;white-space:normal;line-height:1.45;margin:0;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-primary-action>.g3-check{
+ display:grid!important;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;justify-content:start;
+ width:auto;min-width:0;white-space:normal;line-height:1.45;text-align:left;margin:0;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-primary-action>.g3-check>input[type=checkbox]{width:16px;height:16px;min-width:16px;min-height:16px;margin:2px 0 0;align-self:start;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-primary-action>.primary-button{
+ width:100%;min-height:40px;justify-content:center;white-space:normal;text-align:center;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions{margin:0;padding:0;border:1px solid #dfe4df;border-radius:6px;min-width:0;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions>summary{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;padding:10px 12px;min-height:40px;cursor:pointer;color:#34443c;font-size:13px;font-weight:600;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions>summary::-webkit-details-marker{display:none}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions>summary::after{content:'';width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:3px;flex:none;}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions[open]>summary::after{transform:rotate(225deg)}
+body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-items{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:4px 8px 8px;border-top:1px solid #e6e9e4;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-more-items>:is(a,button){
+ display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:38px;min-width:0;text-align:left;white-space:normal;padding:8px;border:0;border-radius:4px;background:transparent;color:#34443c;
+}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-more-items>:is(a,button):hover{background:#f1f3f0;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-more-items>.v3520c-danger{color:#991b1b;}
+body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions>.v3520c-request-link{justify-self:start;margin:0;min-height:28px;display:inline-flex;align-items:center;}
+@media(max-width:600px){
+ body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions{padding:12px 14px;}
+ body.picus-app .main .v3515-appointments .v3520b-panel .v363-more-actions>summary,
+ body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-more-items>:is(a,button),
+ body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-primary-action>.primary-button,
+ body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions>.v3520c-request-link{min-height:44px;}
+}
+
+/* V36.9: one colour per state, shared by legend and calendar entries. Orange = waiting for someone, green = published. */
+body.picus-app .main .v3516-calendar .v3516-event-link:is([data-state=CONFIRMED],[data-state=PENDING_CONFIRMATION],[data-state=OPT_ACTION]){background:#fff0d9;color:#7a3f0c}
+body.picus-app .main .v3516-calendar .v3516-event-link[data-state=PUBLISHED]{background:#e4f4ec;color:#065f46}
+body.picus-app .main .v3516-calendar .v3516-event-link:is([data-state=PERFORMED],[data-state=OPT_NEUTRAL],[data-state=SUPERSEDED]){background:#eef0ef;color:#2f3a34}
+body.picus-app .main .v3516-calendar .v3516-event-link[data-state=PERFORMED]{box-shadow:inset 3px 0 0 #064e3b}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state]{box-sizing:border-box;background:#8b948f!important;border:0;color:transparent}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state:is([data-state=CONFIRMED],[data-state=OPT_ACTION]){background:#e8790c!important}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=PENDING_CONFIRMATION]{background:#fff!important;border:2px solid #e8790c}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=PUBLISHED]{background:#10a36e!important}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=PERFORMED]{background:#064e3b!important}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=CANCELLED]{background:#991b1b!important}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=SUPERSEDED]{background:#fff!important;border:2px solid #8b948f}

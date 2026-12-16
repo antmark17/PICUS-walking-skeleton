@@ -1,5 +1,6 @@
 package it.picus.requests.web;
 
+import org.springframework.security.core.context.SecurityContextHolder;
 import it.picus.organizations.api.DemoOrganizationIds;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BancoDirectoryMvcIntegrationTest {
     private static final String PATH="/banco/organizations";
     @Autowired MockMvc mvc;
+    @Autowired it.picus.territory.api.TerritoryUseCases territories;
 
     @Test void listsOrganizationsWithoutActivityAndManagesRealTerritory() throws Exception {
         var banco=login("banco");
@@ -35,10 +37,12 @@ class BancoDirectoryMvcIntegrationTest {
         assertTrue(before.stream().anyMatch(o->o.id().equals(DemoOrganizationIds.OPT_B)));
         var a=before.stream().filter(o->o.id().equals(DemoOrganizationIds.OPT_A)).findFirst().orElseThrow();
         mvc.perform(get(PATH).session(opt)).andExpect(status().isForbidden());
-        mvc.perform(post(PATH+"/municipalities").session(banco)).andExpect(status().isForbidden());
-        mvc.perform(post(PATH+"/municipalities").session(opt).with(csrf()).param("code","G3-TEST").param("name","Comune sintetico")).andExpect(status().isForbidden());
+        // La geografia ufficiale non si modifica piu' dal web.
         mvc.perform(post(PATH+"/municipalities").session(banco).with(csrf()).param("code","G3-TEST").param("name","Comune sintetico"))
-                .andExpect(redirectedUrl(PATH)).andExpect(flash().attributeExists("workflowSuccess"));
+                .andExpect(status().is4xxClientError());
+        mvc.perform(post(PATH+"/borders").session(banco).with(csrf()).param("firstCode","DEMO-CENTRE").param("secondCode","DEMO-OUTSIDE").param("adjoining","true").param("confirmed","true"))
+                .andExpect(status().is4xxClientError());
+        register(banco);
         String assignment=PATH+"/"+a.id()+"/territory";
         String version=a.version()==null?"":a.version().toString();
         mvc.perform(post(assignment).session(banco).with(csrf()).param("version",version).param("municipalityCode","G3-TEST"))
@@ -48,11 +52,13 @@ class BancoDirectoryMvcIntegrationTest {
         assertNotNull(after.version());
         mvc.perform(post(assignment).session(banco).with(csrf()).param("version",version).param("municipalityCode","DEMO-CENTRE"))
                 .andExpect(redirectedUrl(PATH)).andExpect(flash().attributeExists("workflowError"));
-        mvc.perform(post(PATH+"/borders").session(banco).with(csrf()).param("firstCode","G3-TEST").param("secondCode","DEMO-CENTRE").param("adjoining","true"))
-                .andExpect(flash().attributeExists("workflowError"));
-        mvc.perform(post(PATH+"/borders").session(banco).with(csrf()).param("firstCode","G3-TEST").param("secondCode","DEMO-CENTRE").param("adjoining","true").param("confirmed","true"))
-                .andExpect(redirectedUrl(PATH)).andExpect(flash().attributeExists("workflowSuccess"));
         mvc.perform(get(PATH).session(banco)).andExpect(status().isOk()).andExpect(content().string(containsString("Comune sintetico")));
+    }
+
+    private void register(MockHttpSession banco) {
+        SecurityContextHolder.setContext((org.springframework.security.core.context.SecurityContext) banco.getAttribute("SPRING_SECURITY_CONTEXT"));
+        try { territories.registerMunicipality("G3-TEST", "Comune sintetico"); }
+        finally { SecurityContextHolder.clearContext(); }
     }
 
     @SuppressWarnings("unchecked")

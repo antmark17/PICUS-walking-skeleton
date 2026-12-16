@@ -1,0 +1,157 @@
+/* V36.1: anagrafiche, account e profilo OPT. Stesso linguaggio delle pagine Richieste e Catalogo. */
+.picus-app .main .content.v361-registry {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;}
+.picus-app .main > .content.v361-registry > .page-heading {border-inline-start:0;padding-inline-start:0;margin:0;}
+.picus-app .v361-registry > .page-heading::before {display:none;}
+.picus-app .v361-registry p,.picus-app .v361-registry ul {margin:0;}
+
+.picus-app .main .v361-tabs {display:flex;flex-wrap:wrap;align-self:stretch;justify-content:flex-start;width:100%;height:auto;padding:0;gap:4px;background:transparent;border-radius:0;border-bottom:1px solid var(--border);}
+.picus-app .main .v361-tabs a {min-height:40px;height:auto;padding:8px 14px;border-radius:4px 4px 0 0;color:var(--muted-foreground);background:transparent;box-shadow:none;border-bottom:2px solid transparent;}
+.picus-app .main .v361-tabs a[aria-current=page] {color:var(--foreground);font-weight:600;border-bottom-color:var(--brand-orange);}
+.picus-app .main .v361-tabs a:hover {background:var(--muted);color:var(--foreground);}
+
+/* Schede e intestazioni */
+.picus-app .main .v361-registry .v361-panel {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px;min-height:0;height:auto;align-content:start;}
+.picus-app .main .v361-registry .v361-panel h2 {margin:0;font:600 16px/24px var(--font);overflow-wrap:anywhere;}
+.picus-app .v361-panel-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;}
+.picus-app .v361-title {display:grid;gap:2px;min-width:0;}
+.picus-app .v361-registry .v361-total {font:400 13px/20px var(--font);color:var(--muted-foreground);}
+.picus-app .v361-registry .v361-note {max-width:75ch;font-size:13px;line-height:20px;color:var(--muted-foreground);}
+.picus-app .v361-actions {display:flex;flex-wrap:wrap;gap:8px;}
+.picus-app .v361-form-end {justify-content:flex-end;border-top:1px solid var(--border);padding-top:12px;}
+.picus-app .v361-stacked {flex-direction:column;align-items:stretch;}
+
+/* Chip e filtri */
+.picus-app .v361-chips {display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.picus-app .main .v361-chip {display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--foreground);font:500 13px/18px var(--font);cursor:pointer;}
+.picus-app .main .v361-chip:hover {background:var(--muted);}
+.picus-app .main .v361-chip[aria-pressed=true] {background:var(--brand-green-soft);border-color:var(--brand-green-ink);color:var(--brand-green-ink);}
+.picus-app .v361-chip [data-chip-count] {min-width:20px;padding:0 6px;border-radius:999px;background:var(--muted);color:var(--foreground);font-size:11px;font-variant-numeric:tabular-nums;text-align:center;}
+.picus-app .v361-chip:focus-visible,.picus-app .v361-registry :is(.v361-name,.v361-tag,.v361-back,.v361-todo,.v361-missing a):focus-visible {outline:2px solid var(--brand-green-ink);outline-offset:2px;}
+.picus-app .v361-filters {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.picus-app .main .content.v361-registry .v361-filters > input {flex:1 1 240px;max-width:420px;min-width:0;}
+.picus-app .v361-filters > :is(.g3-select,select) {flex:0 1 220px;min-width:0;}
+.picus-app .v361-filters [hidden] {display:none!important;}
+.picus-app .main .content.v361-registry .v367-filters > input {flex-basis:200px;}
+.picus-app .v367-filters > :is(.g3-select,select) {flex:1 1 150px;max-width:220px;}
+
+/* Tabelle */
+.picus-app .v361-table {display:block;position:relative;max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:6px;}
+.picus-app .v361-scroll {max-height:min(65vh,560px);overflow:auto;}
+.picus-app .v361-table table {display:table;width:100%;min-width:0;border-collapse:collapse;}
+.picus-app .v361-table :is(th,td) {padding:10px 12px;text-align:left;vertical-align:middle;line-height:20px;overflow-wrap:break-word;}
+.picus-app .v361-table th {background:var(--muted);color:var(--foreground);font:600 12px/18px var(--font);}
+.picus-app .v361-scroll thead th {position:sticky;top:0;z-index:1;}
+.picus-app .v361-table tbody tr + tr td {border-top:1px solid var(--border);}
+.picus-app .v361-table tbody tr:is(:hover,:focus-within) td {background:var(--brand-green-soft);}
+.picus-app .v361-table .v361-num {text-align:right;font-variant-numeric:tabular-nums;}
+.picus-app .v361-table .v361-action {width:1%;text-align:right;white-space:nowrap;}
+.picus-app .v361-registry .v361-name {display:block;font:600 14px/20px var(--font);color:var(--foreground);overflow-wrap:anywhere;text-decoration:none;}
+.picus-app .v361-registry a.v361-name:hover {text-decoration:underline;text-underline-offset:3px;}
+.picus-app .v361-registry .v361-sub {display:block;font:400 12px/18px var(--font);color:var(--muted-foreground);overflow-wrap:anywhere;}
+.picus-app .v361-muted {color:var(--muted-foreground);}
+.picus-app .v361-registry :is(.v361-back,.v361-todo,.v361-note a) {color:var(--brand-green-ink);text-decoration:underline;text-underline-offset:3px;}
+.picus-app .v361-todo {font-weight:600;}
+.picus-app .v361-registry :is([data-list-row],[data-list-empty],[data-organization-field],[data-account-fields])[hidden] {display:none!important;}
+
+/* Nomi e username restano interi: si va a capo solo se la parola non ci sta. */
+.picus-app .v361-registry .v361-table :is(.v361-sub,.v361-name) {overflow-wrap:break-word;}
+
+/* Stati: la regola condivisa legge queste due variabili, quindi colori identici alle altre schermate. */
+.picus-app .main .v361-registry .dashboard-status[data-tone] {justify-self:start;--g349-bg:var(--g349-neutral-bg,#e9edf2);--g349-ink:var(--g349-neutral-ink,#334155);background:var(--g349-bg)!important;color:var(--g349-ink)!important;white-space:nowrap;}
+.picus-app .main .v361-registry .dashboard-status[data-tone=ok] {--g349-bg:#dcfce7;--g349-ink:#166534;}
+.picus-app .main .v361-registry .dashboard-status[data-tone=warn] {--g349-bg:var(--g349-attention-bg,#ffedd5);--g349-ink:var(--g349-attention-ink,#9a3412);}
+.picus-app .main .v361-registry .dashboard-status[data-tone=off] {--g349-bg:var(--g349-negative-bg,#fee2e2);--g349-ink:var(--g349-negative-ink,#991b1b);}
+.dark .picus-app .main .v361-registry .dashboard-status[data-tone=ok] {--g349-bg:#14351f;--g349-ink:#bbf7d0;}
+
+/* Tipologia operatore: segno di riconoscimento, il testo resta l'informazione. */
+.picus-app .v361-type {display:inline-flex;align-items:center;gap:8px;font-weight:500;}
+.picus-app .v361-type::before {content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--brand-green-ink);}
+.picus-app .v361-type[data-type=ESTERNO_BANCO]::before {background:var(--brand-orange);}
+.picus-app .v361-type[data-type=ESTERNO_OPT]::before {background:transparent;border:2px solid var(--muted-foreground);box-sizing:border-box;}
+
+.picus-app .v361-progress {appearance:none;display:block;width:96px;height:4px;margin-top:6px;border:0;border-radius:2px;overflow:hidden;background:var(--border);}
+.picus-app .v361-progress::-webkit-progress-bar {background:var(--border);}
+.picus-app .v361-progress::-webkit-progress-value {background:var(--brand-green-ink);}
+.picus-app .v361-progress::-moz-progress-bar {background:var(--brand-green-ink);}
+.picus-app .v361-progress-wide {width:100%;height:8px;margin:0;border-radius:4px;}
+.picus-app .v361-missing {display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none;}
+.picus-app .v361-missing a {display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border-radius:6px;background:var(--g349-attention-bg,#ffedd5);color:var(--g349-attention-ink,#9a3412);font:500 13px/18px var(--font);text-decoration:none;}
+.picus-app .v361-missing a:hover {text-decoration:underline;}
+
+/* Territorio */
+.picus-app .v361-rows {padding:0;list-style:none;border:1px solid var(--border);border-radius:6px;}
+.picus-app .v361-territory-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:center;gap:8px 24px;padding:10px 12px;scroll-margin-top:80px;}
+.picus-app .v361-territory-row + .v361-territory-row {border-top:1px solid var(--border);}
+.picus-app .v361-territory-row:target {background:var(--brand-green-soft);}
+.picus-app .v361-territory-name {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-width:0;}
+.picus-app .main .v361-registry .g3-form.v361-inline-form {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;}
+.picus-app .v361-tags {display:flex;flex-wrap:wrap;gap:4px;}
+.picus-app .v361-tag {padding:2px 8px;border:1px solid var(--border);border-radius:4px;background:var(--card);font:400 12px/18px var(--font);color:var(--foreground);text-decoration:none;}
+.picus-app a.v361-tag:hover {background:var(--muted);}
+.picus-app .v361-no-tags {display:none;font-size:13px;}
+.picus-app .v361-tags:not(:has(.v361-tag)) + .v361-no-tags {display:inline;}
+
+/* Dettaglio: dati a sinistra, accesso e territorio a destra. */
+.picus-app .v361-record {display:grid;gap:4px;justify-items:start;}
+.picus-app .v361-record-title {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;}
+.picus-app .main .v361-record h2 {margin:0;font:700 21px/28px var(--font);overflow-wrap:anywhere;}
+.picus-app .v361-registry .v361-back {font-size:13px;line-height:20px;}
+.picus-app .v361-detail {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:16px;align-items:start;}
+.picus-app .v361-detail > *,.picus-app .v361-main,.picus-app .v361-aside {min-width:0;}
+.picus-app .v361-main,.picus-app .v361-aside,.picus-app .v361-profile:not(.v361-detail) {display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;}
+.picus-app .v361-facts {display:grid;gap:12px;margin:0;}
+.picus-app .v361-facts dt {font:400 12px/18px var(--font);color:var(--muted-foreground);}
+.picus-app .v361-facts dd {margin:2px 0 0;font:500 14px/20px var(--font);overflow-wrap:anywhere;}
+.picus-app .v361-record-facts {grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:16px 24px;}
+.picus-app .v361-detail.v361-profile .v361-record-facts {grid-template-columns:minmax(0,1fr);}
+.picus-app .v361-value {font:600 18px/26px var(--font);}
+
+/* Form */
+.picus-app .v361-registry .g3-form {display:grid;gap:16px;margin:0;max-width:none;}
+.picus-app .main .v361-registry .g3-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;align-items:start;}
+.picus-app .v361-registry .g3-fields>label {min-width:0;}
+.picus-app .v361-registry .g3-fields>.v361-full {grid-column:1/-1;}
+.picus-app .main .v361-registry .v361-aside .g3-fields {grid-template-columns:minmax(0,1fr);}
+.picus-app .v361-group {display:grid;gap:12px;min-width:0;margin:0;padding:0;border:0;}
+.picus-app .v361-group + .v361-group {padding-top:16px;border-top:1px solid var(--border);}
+.picus-app .v361-group legend {float:left;width:100%;padding:0;font:600 14px/20px var(--font);color:var(--brand-green-ink);}
+.picus-app .v361-hint {font:400 12px/18px var(--font);color:var(--muted-foreground);}
+.picus-app .v361-measures {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;}
+.picus-app .v361-registry .g3-form label.g3-check {display:flex;flex-direction:row;align-items:flex-start;gap:8px;font:400 14px/20px var(--font);}
+.picus-app .v361-registry .g3-form label.g3-check input {margin-top:2px;}
+.picus-app .main .content.v361-registry .g3-form input:user-invalid {border-color:var(--destructive);}
+.picus-app .v361-registry input[id^=f-] {scroll-margin-top:96px;}
+
+.picus-app dialog.g3-modal.v361-wide {width:min(720px,calc(100% - 32px));}
+.picus-app .v361-registry dialog.g3-modal .g3-form {gap:0;}
+.picus-app .v361-registry dialog.g3-modal .g3-dialog-body {gap:16px;}
+.picus-app .v361-registry dialog.v361-wide .g3-dialog-footer {position:sticky;bottom:0;z-index:1;}
+
+@media (max-width:1100px) {
+  .picus-app .v361-detail {grid-template-columns:minmax(0,1fr);}
+  .picus-app .v361-detail > .v361-aside {grid-row:1;}
+}
+/* Elenchi a schede quando le colonne non ci stanno: ogni valore conserva la sua etichetta. */
+@media (max-width:1000px) {
+  .picus-app .v361-table table.v361-stack,.picus-app .v361-stack :is(tbody,tr,td) {display:block;width:auto;}
+  .picus-app .v361-stack thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .picus-app .v361-stack tbody tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px;}
+  .picus-app .v361-stack tbody tr[hidden] {display:none;}
+  .picus-app .v361-stack tbody tr + tr {border-top:1px solid var(--border);}
+  .picus-app .v361-table .v361-stack tbody td {padding:0;border:0;background:transparent;text-align:left;width:auto;white-space:normal;}
+  .picus-app .v361-stack td[data-label]::before {content:attr(data-label);display:block;font:400 11px/16px var(--font);color:var(--muted-foreground);}
+  .picus-app .v361-stack :is(.v361-primary,.v361-action) {grid-column:1/-1;}
+  .picus-app .main .content.v361-registry .v361-stack .v361-action a {width:100%;justify-content:center;}
+  .picus-app .v361-territory-row {grid-template-columns:minmax(0,1fr);}
+  .picus-app .v361-scroll {max-height:none;}
+}
+@media (max-width:767px) {
+  .picus-app .main .v361-registry :is(.g3-fields,.v361-measures) {grid-template-columns:minmax(0,1fr);}
+  .picus-app .main .v361-registry .v361-panel {padding:12px;}
+  .picus-app .main .v361-tabs a,.picus-app .main .v361-chip,.picus-app .v361-missing a {min-height:44px;padding-inline:10px;}
+  .picus-app .main .content.v361-registry :is(.g3-form,.v361-filters) :is(input:not([type=checkbox]),select,.g3-select-trigger),
+  .picus-app .main .content.v361-registry :is(.primary-button,.secondary-button,.g3-destructive-button) {min-height:44px;height:auto;}
+  .picus-app .main .content.v361-registry .v361-filters > :is(input,.g3-select,select,button) {flex:1 1 100%;max-width:none;}
+  .picus-app .v361-registry .g3-form label.g3-check {min-height:44px;align-items:center;}
+  .picus-app .v361-registry .g3-form label.g3-check input {margin-top:0;}
+}

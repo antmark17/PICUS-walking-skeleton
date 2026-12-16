@@ -1,6 +1,5 @@
 package it.picus.providers.infrastructure;
 
-import it.picus.providers.api.ProviderOfferStatus;
 import it.picus.providers.domain.*;
 import java.util.*;
 import org.springframework.stereotype.Repository;
@@ -40,8 +39,8 @@ public class JpaProviderOfferRepositoryAdapter implements ProviderOfferRepositor
         return offers.findAllByOrderByOrganizationIdAscIdAsc().stream().map(ProviderOfferEntity::toDomain).toList();
     }
     @Override public List<ProviderOffer> findApprovedByMeasure(UUID measureId) {
-        return offers.findByMeasureIdAndStatusOrderByOrganizationIdAscIdAsc(measureId, ProviderOfferStatus.APPROVED)
-                .stream().map(ProviderOfferEntity::toDomain).toList();
+        return offers.findByMeasureIdOrderByOrganizationIdAscIdAsc(measureId).stream()
+                .map(ProviderOfferEntity::toDomain).filter(ProviderOffer::hasApprovedVersion).toList();
     }
     @Override @Transactional public void appendEvent(ProviderOfferEvent event) {
         events.saveAndFlush(new ProviderOfferEventEntity(event));

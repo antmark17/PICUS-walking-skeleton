@@ -17,6 +17,17 @@ public interface OperatorRepository {
 
     List<Operator> findActive();
 
+    record Versioned(Operator operator, long version) {}
+
+    List<Operator> findAll();
+
+    Optional<Versioned> findVersioned(UUID operatorId);
+
+    /** Da usare in una transazione di scrittura per coordinare profilo e account. */
+    Optional<Versioned> lockVersioned(UUID operatorId);
+
+    Optional<Operator> update(Operator operator, long expectedVersion);
+
     Optional<Operator> setActive(
             UUID operatorId,
             boolean active

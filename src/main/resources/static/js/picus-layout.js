@@ -18,6 +18,7 @@
       const filters=inbox.querySelector('[data-proposal-filters]');
       const cards=[...inbox.querySelectorAll('[data-proposal-status]')];
       if(!filters||!cards.length)return;
+      const opt=!!inbox.closest('.v3519c-proposals');
       const matches=(card,key)=>key==='all'||(key==='history'? !['PENDING','ACCEPTED'].includes(card.dataset.proposalStatus):card.dataset.proposalStatus===key);
       // Stable partition: pending first, original ordering within each group.
       [...cards.filter(c=>matches(c,'PENDING')),...cards.filter(c=>!matches(c,'PENDING'))].forEach(c=>inbox.append(c));
@@ -25,14 +26,17 @@
       const buttons=[...filters.querySelectorAll('[data-proposal-filter]')];
       buttons.forEach(button=>{
         const key=button.dataset.proposalFilter;
-        button.textContent+=` (${cards.filter(c=>matches(c,key)).length})`;
+        const count=cards.filter(c=>matches(c,key)).length;
+        if(opt){const badge=document.createElement('span');badge.className='v3519-filter-count';badge.textContent=String(count);button.append(badge);button.dataset.zero=String(count===0);}else button.textContent+=` (${count})`;
         button.addEventListener('click',()=>{
           buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
           let visible=0;cards.forEach(c=>{c.hidden=!matches(c,key);if(!c.hidden)visible++;});
           if(empty)empty.hidden=visible!==0;
+          if(opt){const url=new URL(location.href);if(key==='all')url.searchParams.delete('filter');else url.searchParams.set('filter',key);history.replaceState(null,'',url.pathname+url.search+url.hash);}
         });
       });
       filters.hidden=false;
+      if(opt){const key=new URLSearchParams(location.search).get('filter');buttons.find(b=>b.dataset.proposalFilter===key)?.click();}
     });
     const dialogs=document.querySelectorAll('dialog.g3-modal,dialog.confirmation-dialog');
     dialogs.forEach(dialog=>{
@@ -54,7 +58,7 @@
     // Native select is the single source of truth. No duplicate names, no synthetic form submission.
     const enhanced=new Map();let opened=null;let seq=0;
     function enhance(select){
-      if(enhanced.has(select)||select.multiple||select.size>1||select.querySelector('optgroup')||select.closest('template')||select.hidden)return;
+      if(select.hasAttribute('data-native-select')||enhanced.has(select)||select.multiple||select.size>1||select.querySelector('optgroup')||select.closest('template')||select.hidden)return;
       const root=document.createElement('span');root.className='g3-select';
       const trigger=document.createElement('button');trigger.type='button';trigger.className='g3-select-trigger';trigger.setAttribute('role','combobox');trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
       const labelEl=select.labels?.[0];const labelText=labelEl?[...labelEl.childNodes].filter(n=>n.nodeType===3||(n.nodeType===1&&n.classList.contains('sr-only'))).map(n=>n.textContent).join(' ').trim():'';
@@ -101,8 +105,16 @@
     if (!menuButton || !sidebar || !backdrop || !collapseButton || !shell) return;
 
     const mobileMedia = window.matchMedia('(max-width: 767px)');
+    const background = [...document.querySelectorAll('.skip-link, .app-inset > :not(.topbar), .topbar > :not(#openMenu)')];
+    const previousInert = new Map();
     function toggleMobileMenu(open) {
       if (!mobileMedia.matches) open = false;
+      background.forEach(element => {
+        if (open && !previousInert.has(element)) previousInert.set(element, element.inert);
+        if (open) element.inert = true;
+        else if (previousInert.has(element)) element.inert = previousInert.get(element);
+      });
+      if (!open) previousInert.clear();
       sidebar.classList.toggle('is-open', open);
       sidebar.inert = mobileMedia.matches && !open;
       backdrop.hidden = !open;
@@ -127,5 +139,14 @@
       collapseButton.setAttribute('aria-label', collapsed ? 'Espandi menu laterale' : 'Comprimi menu laterale');
     });
   }
+  // Reperibilita: scegliere un giorno nel calendario compila il form, senza digitare la data.
+  document.addEventListener('click', e => {
+    const add = e.target.closest('[data-duty-add]');
+    const date = add && document.querySelector('.duty-panel form input[name="date"]');
+    if (!date) return;
+    date.value = add.dataset.date;
+    date.closest('form').scrollIntoView({ block: 'nearest' });
+    date.form.querySelector('input[name="start"]').focus();
+  });
   document.addEventListener('DOMContentLoaded', init);
 })();

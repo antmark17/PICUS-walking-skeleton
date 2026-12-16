@@ -1,6 +1,5 @@
 package it.picus.providers.infrastructure;
 
-import it.picus.providers.api.ProviderOfferStatus;
 import java.util.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -15,5 +14,5 @@ public interface SpringDataProviderOfferRepository extends JpaRepository<Provide
     Optional<ProviderOfferEntity> findByOrganizationIdAndMeasureId(UUID organizationId, UUID measureId);
     List<ProviderOfferEntity> findByOrganizationIdOrderByIdAsc(UUID organizationId);
     List<ProviderOfferEntity> findAllByOrderByOrganizationIdAscIdAsc();
-    List<ProviderOfferEntity> findByMeasureIdAndStatusOrderByOrganizationIdAscIdAsc(UUID measureId, ProviderOfferStatus status);
+    List<ProviderOfferEntity> findByMeasureIdOrderByOrganizationIdAscIdAsc(UUID measureId);
 }

@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -94,6 +95,7 @@ public class OperatorAccountService {
         entity.passwordHash =
                 passwordEncoder.encode(rawPassword);
 
+        entity.revoked = false;
         repository.saveAndFlush(entity);
     }
 
@@ -113,6 +115,55 @@ public class OperatorAccountService {
                 .map(this::toDomain);
     }
 
+    @Transactional
+    public void resetPassword(UUID operatorId, String newPassword) {
+        Objects.requireNonNull(operatorId, "operatorId");
+        if (newPassword == null || newPassword.isBlank()
+                || newPassword.length() < 12
+                || newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password non valida");
+        }
+        OperatorAccountEntity entity = requireAccount(operatorId);
+        if (!operatorDirectory.findById(operatorId)
+                .filter(OperatorSummary::personalAccountEligible).isPresent()) {
+            throw new IllegalArgumentException("Operatore non abilitato all'account personale");
+        }
+        if (passwordEncoder.matches(newPassword, entity.passwordHash)) {
+            throw new IllegalArgumentException("La nuova password deve essere diversa dalla precedente");
+        }
+        entity.passwordHash = passwordEncoder.encode(newPassword);
+        repository.saveAndFlush(entity);
+    }
+
+    @Transactional
+    public void disable(UUID operatorId) {
+        OperatorAccountEntity entity = requireAccount(operatorId);
+        entity.revoked = true;
+        repository.saveAndFlush(entity);
+    }
+
+    @Transactional
+    public void restoreAccess(UUID operatorId, String newPassword) {
+        OperatorAccountEntity entity = requireAccount(operatorId);
+        if (!Boolean.TRUE.equals(entity.revoked)) {
+            throw new IllegalArgumentException("Account non revocato");
+        }
+        if (operatorDirectory.findById(operatorId)
+                .filter(o -> o.active() && o.personalAccountEligible()).isEmpty()) {
+            throw new IllegalArgumentException("Operatore non attivo o non idoneo");
+        }
+        // resetPassword ruota l'hash, impedendo il riutilizzo delle vecchie sessioni.
+        resetPassword(operatorId, newPassword);
+        entity.revoked = false;
+        repository.saveAndFlush(entity);
+    }
+
+    private OperatorAccountEntity requireAccount(UUID operatorId) {
+        Objects.requireNonNull(operatorId, "operatorId");
+        return repository.findById(operatorId).orElseThrow(() ->
+                new NoSuchElementException("Account operatore non trovato"));
+    }
+
     private OperatorAccount toDomain(
             OperatorAccountEntity entity
     ) {
@@ -120,7 +171,8 @@ public class OperatorAccountService {
         return new OperatorAccount(
                 entity.operatorId,
                 entity.username,
-                entity.passwordHash
+                entity.passwordHash,
+                !Boolean.TRUE.equals(entity.revoked)
         );
     }
 }

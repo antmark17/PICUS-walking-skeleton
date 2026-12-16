@@ -34,7 +34,9 @@ class ProposalConcurrencyTest {
     private UUID requestId;
     private ProviderOfferView offer;
 
+    @Autowired it.picus.identity.infrastructure.persistence.OptAccountService optAccounts;
     @BeforeEach void setup() {
+        TestProviderAccounts.forOpts(optAccounts, DemoOrganizationIds.OPT_A, DemoOrganizationIds.OPT_B);
         when(actors.currentActor()).thenAnswer(call -> {
             var current = actor.get();
             if (current == null) throw new AccessDeniedException("Attore del thread mancante");

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Riepiloghi', 'BANCO', 'summary')}">
+<head><title>Riepiloghi</title></head>
+<body>
+<main class="main" id="main-content" tabindex="-1">
+  <div class="content dashboard-content summary-page">
+    <div class="page-heading summary-heading">
+      <div><h1>Riepiloghi</h1><p>Richieste registrate in PICUS e prestazioni confermate dal Banco. Sono distinte dalle schede trimestrali.</p></div>
+      <a class="secondary-button" th:href="@{/banco/summary/export.csv(from=${filter.from()},to=${filter.to()},status=${filter.status()},measureId=${filter.measureId()},municipality=${filter.municipalityCode()},category=${filter.category()})}" download>Esporta CSV</a>
+    </div>
+
+    <form class="dashboard-panel summary-filters g3-form" method="get" th:action="@{/banco/summary}">
+      <label>Dal<input type="date" name="from" th:value="${filter.from()}"></label>
+      <label>Al<input type="date" name="to" th:value="${filter.to()}"></label>
+      <label>Stato<select name="status"><option value="">Tutti</option><option th:each="s : ${statuses}" th:value="${s}" th:text="${picusUi.label(s)}" th:selected="${s == filter.status()}"></option></select></label>
+      <label>Misura<select name="measureId"><option value="">Tutte</option><option th:each="m : ${summary.measures()}" th:value="${m.value()}" th:text="${m.label()}" th:selected="${filter.measureId() != null and m.value() == filter.measureId().toString()}"></option></select></label>
+      <label>Comune<select name="municipality"><option value="">Tutti</option><option th:each="m : ${summary.municipalities()}" th:value="${m.value()}" th:text="${m.label()}" th:selected="${m.value() == filter.municipalityCode()}"></option></select></label>
+      <label>Categoria erogatore<select name="category"><option value="">Tutte</option><option th:each="c : ${categories}" th:value="${c}" th:text="${c.label()}" th:selected="${c == filter.category()}"></option></select></label>
+      <div class="summary-filter-actions"><button class="primary-button" type="submit">Applica filtri</button><a class="secondary-button" th:href="@{/banco/summary}">Azzera</a></div>
+    </form>
+
+    <dl class="summary-totals">
+      <div class="dashboard-panel"><dt>Richieste registrate</dt><dd th:text="${summary.registered()}">0</dd></div>
+      <div class="dashboard-panel"><dt>Prestazioni confermate dal Banco</dt><dd th:text="${summary.completed()}">0</dd></div>
+    </dl>
+
+    <p class="dashboard-panel summary-empty" role="status" th:if="${summary.registered() == 0}">Nessuna richiesta corrisponde ai filtri.</p>
+
+    <div class="summary-grid" th:unless="${summary.registered() == 0}">
+      <section th:replace="~{::group('Per stato', 'Stato', ${summary.byStatus()})}"></section>
+      <section th:replace="~{::group('Per misura', 'Misura', ${summary.byMeasure()})}"></section>
+      <section th:replace="~{::group('Per comune della OPT richiedente', 'Comune', ${summary.byMunicipality()})}"></section>
+      <section th:replace="~{::group('Per categoria di erogatore', 'Categoria', ${summary.byProvider()})}"></section>
+    </div>
+
+    <section class="dashboard-panel summary-group" th:fragment="group(title, column, rows)" th:if="${rows != null}">
+      <h2 th:text="${title}">Raggruppamento</h2>
+      <table class="summary-table">
+        <thead><tr><th scope="col" th:text="${column}">Voce</th><th scope="col">Registrate</th><th scope="col">Confermate</th></tr></thead>
+        <tbody>
+          <tr th:each="r : ${rows}">
+            <th scope="row"><span th:text="${r.label()}">Voce</span><span class="summary-bar" aria-hidden="true"><span th:style="|width:${summary.registered() == 0 ? 0 : (r.registered() * 100.0 / summary.registered())}%|"></span></span>
+              <span class="summary-bar completed" aria-hidden="true"><span th:style="|width:${summary.registered() == 0 ? 0 : (r.completed() * 100.0 / summary.registered())}%|"></span></span></th>
+            <td th:text="${r.registered()}">0</td>
+            <td th:text="${r.completed()}">0</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+</body>
+</html>

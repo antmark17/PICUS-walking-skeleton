@@ -15,6 +15,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import static org.mockito.Mockito.when;
 
 abstract class AbstractAppointmentScenario {
+    @Autowired it.picus.identity.infrastructure.persistence.OptAccountService optAccounts;
     @Autowired protected CatalogUseCases catalog;
     @Autowired protected ProviderOfferUseCases offers;
     @Autowired protected RequestUseCases requests;
@@ -33,6 +34,7 @@ abstract class AbstractAppointmentScenario {
     protected AuthenticatedActor bancoIdentity() { return new AuthenticatedActor("banco", ActorRole.BANCO, Optional.empty()); }
     protected AuthenticatedActor optBIdentity() { return new AuthenticatedActor("opt_b", ActorRole.OPT, Optional.of(DemoOrganizationIds.OPT_B)); }
     protected Scenario scenario(UUID provider, UUID requester) {
+        TestProviderAccounts.forOpts(optAccounts, provider);
         banco(); var measure = catalog.createMeasure(new MeasureCommand("Appuntamenti " + UUID.randomUUID(), "Misura sintetica per i test", true));
         opt(provider); var pending = offers.submitOffer(new ProviderOfferCommand(measure.id(), Set.of(DeliveryMode.REMOTE, DeliveryMode.IN_PERSON), "Sede demo",
                 List.of(new WeeklyAvailability(DayOfWeek.MONDAY, LocalTime.of(9, 0), LocalTime.of(17, 0))), List.of()));

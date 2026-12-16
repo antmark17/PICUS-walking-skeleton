@@ -26,9 +26,11 @@ public class OperatorReportsController {
     private final TerritoryUseCases territory;
     private final ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures;
     private final ObjectProvider<CompletedActivityLookup> completed;
+    private final it.picus.organizations.api.OrganizationLookup organizations;
     public OperatorReportsController(QuarterlyReportUseCases reports,CatalogUseCases catalog,TerritoryUseCases territory,
-                                     ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures,ObjectProvider<CompletedActivityLookup> completed){
-        this.reports=reports;this.catalog=catalog;this.territory=territory;this.reportingMeasures=reportingMeasures;this.completed=completed;
+                                     ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures,ObjectProvider<CompletedActivityLookup> completed,
+                                     it.picus.organizations.api.OrganizationLookup organizations){
+        this.organizations=organizations;this.reports=reports;this.catalog=catalog;this.territory=territory;this.reportingMeasures=reportingMeasures;this.completed=completed;
     }
     @GetMapping
     public String index(@RequestParam(required=false) Integer year,@RequestParam(required=false) Integer quarter,@RequestParam(required=false) ReportStatus status,Model model,Principal principal,jakarta.servlet.http.HttpServletRequest request){
@@ -78,7 +80,7 @@ public class OperatorReportsController {
          catch(IllegalStateException ex){response.setStatus(409);return importView(id,model,principal,response,"Importazione non disponibile. Nessuna importazione confermata.",params);}
     }
     @GetMapping("/{id}/revisions")
-    public String revisions(@PathVariable UUID id,Model model,Principal principal){var report=reports.getMine(id);model.addAttribute("report",report);model.addAttribute("revisions",reports.listRevisions(id));ReportWebSupport.account(model,principal);return "operator/reports/revisions";}
+    public String revisions(@PathVariable UUID id,Model model,Principal principal){var report=reports.getMine(id);model.addAttribute("report",report);model.addAttribute("revisions",reports.listRevisions(id));var organizationNames=new HashMap<UUID,String>();organizations.listKnown().forEach(o->organizationNames.put(o.id(),o.name()));model.addAttribute("organizationNames",organizationNames);ReportWebSupport.account(model,principal);return "operator/reports/revisions";}
     @GetMapping("/{id}/export")
     public ResponseEntity<byte[]> export(@PathVariable UUID id,@RequestParam ReportExportFormat format){return ReportWebSupport.download(reports.export(id,format));}
     @ExceptionHandler(ReportNotFoundException.class) @ResponseStatus(HttpStatus.NOT_FOUND) public void notFound(){}
@@ -86,10 +88,14 @@ public class OperatorReportsController {
         var editable=ReportWebSupport.editable(report);List<MeasureView> measures=List.of();boolean catalogAvailable=false;
         if(editable){try{measures=catalog.listActiveMeasures();catalogAvailable=reportingMeasures.getIfAvailable()!=null;}catch(AccessDeniedException ex){/* Il catalogo G2 attuale non ammette OPERATORE. */}}
         model.addAttribute("report",report);model.addAttribute("unsavedForm",error!=null);model.addAttribute("formData",form);model.addAttribute("editable",editable);model.addAttribute("measures",measures);model.addAttribute("catalogAvailable",catalogAvailable);
-        var municipalities=editable?territory.listMunicipalities():List.<it.picus.territory.api.MunicipalityView>of();model.addAttribute("municipalities",municipalities);model.addAttribute("measureIds",measures.stream().map(m->m.id().toString()).toList());model.addAttribute("municipalityNames",municipalities.stream().map(m->m.name()).toList());model.addAttribute("importAvailable",completed.getIfAvailable()!=null);
+        var municipalities=editable?territory.listMunicipalities():List.<it.picus.territory.api.MunicipalityView>of();model.addAttribute("municipalities",municipalities);model.addAttribute("organizations",editable?organizations.listKnown().stream().sorted(Comparator.comparing(o->o.name(),String.CASE_INSENSITIVE_ORDER)).toList():List.of());model.addAttribute("measureIds",measures.stream().map(m->m.id().toString()).toList());model.addAttribute("municipalityNames",municipalities.stream().map(m->m.name()).toList());model.addAttribute("importAvailable",completed.getIfAvailable()!=null);
+        var organizationNames=new HashMap<UUID,String>();organizations.listKnown().forEach(o->organizationNames.put(o.id(),o.name()));model.addAttribute("organizationNames",organizationNames);
         var descriptions=new LinkedHashMap<String,String>();report.activities().forEach(a->descriptions.put(a.measureId().toString(),a.measureDescription()));model.addAttribute("measureDescriptions",descriptions);
         var imported=new HashMap<String,ReportActivityDto>();report.activities().stream().filter(a->a.origin()==ActivityOrigin.PICUS).forEach(a->imported.put(a.id().toString(),a));model.addAttribute("importedDetails",imported);model.addAttribute("hasIncompleteActivities",report.activities().stream().anyMatch(ReportActivityDto::requiresEndTimeCompletion));
-        if(error!=null)model.addAttribute("reportError",error);ReportWebSupport.account(model,principal);return "operator/reports/detail";
+        if(error!=null)model.addAttribute("reportError",error);
+        model.addAttribute("sheetProfessions",it.picus.reporting.api.OperatorSheet.Profession.values());
+        model.addAttribute("sheetContracts",it.picus.reporting.api.OperatorSheet.Contract.values());
+        model.addAttribute("sheetLevels",it.picus.reporting.api.OperatorSheet.Level.values());ReportWebSupport.account(model,principal);return "operator/reports/detail";
     }
     private String importView(UUID id,Model model,Principal principal,HttpServletResponse response,String error,MultiValueMap<String,String> values){
         var report=reports.getMine(id);if(!ReportWebSupport.editable(report))throw new ResponseStatusException(HttpStatus.CONFLICT,"Scheda non modificabile");

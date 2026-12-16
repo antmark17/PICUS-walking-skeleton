@@ -54,18 +54,61 @@ public record ReportForm(String expectedVersion, List<ManualRow> manual, List<Im
 
     public record Counts(String totalDistinctBeneficiaries, String withDisability, String thirdCountryNationals,
             String foreignersAndMinorities, String homeless, String minors, String adults18To64, String seniors65Plus,
-            String familyUnits) {
+            String familyUnits, String women, String men, String adults18To29, String adults30To64, String seniorsOver65,
+            SheetFields sheet) {
+        public Counts(String totalDistinctBeneficiaries, String withDisability, String thirdCountryNationals,
+                String foreignersAndMinorities, String homeless, String minors, String adults18To64, String seniors65Plus,
+                String familyUnits, String women, String men, String adults18To29, String adults30To64,
+                String seniorsOver65) {
+            this(totalDistinctBeneficiaries, withDisability, thirdCountryNationals, foreignersAndMinorities, homeless,
+                    minors, adults18To64, seniors65Plus, familyUnits, women, men, adults18To29, adults30To64,
+                    seniorsOver65, SheetFields.EMPTY);
+        }
+        public Counts(String totalDistinctBeneficiaries, String withDisability, String thirdCountryNationals,
+                String foreignersAndMinorities, String homeless, String minors, String adults18To64, String seniors65Plus,
+                String familyUnits) {
+            this(totalDistinctBeneficiaries, withDisability, thirdCountryNationals, foreignersAndMinorities,
+                    homeless, minors, adults18To64, seniors65Plus, familyUnits, "", "", "", "", "");
+        }
         BeneficiaryStatisticsDto command() {
             return new BeneficiaryStatisticsDto(Integer.parseInt(totalDistinctBeneficiaries),
                     Integer.parseInt(withDisability), Integer.parseInt(thirdCountryNationals),
                     Integer.parseInt(foreignersAndMinorities), Integer.parseInt(homeless), optional(minors),
-                    optional(adults18To64), optional(seniors65Plus), optional(familyUnits));
+                    optional(adults18To64), optional(seniors65Plus), optional(familyUnits),
+                    optional(women), optional(men), optional(adults18To29), optional(adults30To64), optional(seniorsOver65),
+                    sheet.command());
         }
 
         static Counts from(BeneficiaryStatisticsDto s) {
             return new Counts(str(s.totalDistinctBeneficiaries()), str(s.withDisability()),
                     str(s.thirdCountryNationals()), str(s.foreignersAndMinorities()), str(s.homeless()),
-                    str(s.minors()), str(s.adults18To64()), str(s.seniors65Plus()), str(s.familyUnits()));
+                    str(s.minors()), str(s.adults18To64()), str(s.seniors65Plus()), str(s.familyUnits()),
+                    str(s.women()), str(s.men()), str(s.adults18To29()), str(s.adults30To64()), str(s.seniorsOver65()),
+                    SheetFields.from(s.sheet()));
+        }
+    }
+
+    public record SheetFields(String birthPlace, String birthDate, String fiscalCode, String profession,
+            String contract, String level, String hourlyCost, String hoursWorked, String publicServiceHouseholds,
+            String privateServiceHouseholds) {
+        static final SheetFields EMPTY = new SheetFields("", "", "", "", "", "", "", "", "", "");
+
+        OperatorSheet command() {
+            return OperatorSheet.of(birthPlace, birthDate.isBlank() ? null : LocalDate.parse(birthDate), fiscalCode,
+                    profession.isBlank() ? null : OperatorSheet.Profession.valueOf(profession),
+                    contract.isBlank() ? null : OperatorSheet.Contract.valueOf(contract),
+                    level.isBlank() ? null : OperatorSheet.Level.valueOf(level), decimal(hourlyCost),
+                    decimal(hoursWorked), optional(publicServiceHouseholds), optional(privateServiceHouseholds));
+        }
+
+        private static java.math.BigDecimal decimal(String x) {
+            return x.isBlank() ? null : new java.math.BigDecimal(x.strip().replace(',', '.'));
+        }
+
+        static SheetFields from(OperatorSheet s) {
+            return s == null ? EMPTY : new SheetFields(str(s.birthPlace()), str(s.birthDate()), str(s.fiscalCode()),
+                    str(s.profession()), str(s.contract()), str(s.level()), str(s.hourlyCost()), str(s.hoursWorked()),
+                    str(s.publicServiceHouseholds()), str(s.privateServiceHouseholds()));
         }
     }
 
@@ -132,7 +175,12 @@ public record ReportForm(String expectedVersion, List<ManualRow> manual, List<Im
                 new Counts(value(p, "totalDistinctBeneficiaries"), value(p, "withDisability"),
                         value(p, "thirdCountryNationals"), value(p, "foreignersAndMinorities"), value(p, "homeless"),
                         value(p, "minors"), value(p, "adults18To64"), value(p, "seniors65Plus"),
-                        value(p, "familyUnits")),
+                        value(p, "familyUnits"), value(p, "women"), value(p, "men"),
+                        value(p, "adults18To29"), value(p, "adults30To64"), value(p, "seniorsOver65"),
+                        new SheetFields(value(p, "birthPlace"), value(p, "birthDate"), value(p, "fiscalCode"),
+                                value(p, "profession"), value(p, "contract"), value(p, "level"), value(p, "hourlyCost"),
+                                value(p, "hoursWorked"), value(p, "publicServiceHouseholds"),
+                                value(p, "privateServiceHouseholds"))),
                 value(p, "note"));
     }
 

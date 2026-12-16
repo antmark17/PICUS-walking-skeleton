@@ -157,16 +157,16 @@ public final class PicusUi {
         return s.matches(".*(?:T|^)[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?$") ? "any" : "60";
     }
 
-    /** Display aliases for the six showcase municipalities; persisted identifiers and borders remain synthetic. */
+    /** Names shown for the six internal municipality records kept for historical data; identifiers are unchanged. */
     public String municipality(String name) {
         if (name == null) return "—";
         return switch (name) {
-            case "Comune demo centrale", "DEMO-CENTRE", "Comune A (demo)" -> "Vico Equense (demo)";
-            case "Comune demo confinante", "DEMO-NEIGHBOR", "Comune B (demo)" -> "Castellammare di Stabia (demo)";
-            case "Comune demo esterno", "DEMO-OUTSIDE", "Comune C (demo)" -> "Gragnano (demo)";
-            case "DEMO-D", "Comune D (demo)" -> "Pompei (demo)";
-            case "DEMO-E", "Comune E (demo)" -> "Scafati (demo)";
-            case "DEMO-F", "Comune F (demo)" -> "Angri (demo)";
+            case "Comune demo centrale", "DEMO-CENTRE", "Comune A (demo)" -> "Vico Equense";
+            case "Comune demo confinante", "DEMO-NEIGHBOR", "Comune B (demo)" -> "Castellammare di Stabia";
+            case "Comune demo esterno", "DEMO-OUTSIDE", "Comune C (demo)" -> "Gragnano";
+            case "DEMO-D", "Comune D (demo)" -> "Pompei";
+            case "DEMO-E", "Comune E (demo)" -> "Scafati";
+            case "DEMO-F", "Comune F (demo)" -> "Angri";
             default -> name;
         };
     }
@@ -175,12 +175,12 @@ public final class PicusUi {
     public String municipalityCodeLabel(String code) {
         if (code == null) return "—";
         return switch (code) {
-            case "DEMO-CENTRE" -> "Demo 01";
-            case "DEMO-NEIGHBOR" -> "Demo 02";
-            case "DEMO-OUTSIDE" -> "Demo 03";
-            case "DEMO-D" -> "Demo 04";
-            case "DEMO-E" -> "Demo 05";
-            case "DEMO-F" -> "Demo 06";
+            case "DEMO-CENTRE" -> "Senza codice ISTAT";
+            case "DEMO-NEIGHBOR" -> "Senza codice ISTAT";
+            case "DEMO-OUTSIDE" -> "Senza codice ISTAT";
+            case "DEMO-D" -> "Senza codice ISTAT";
+            case "DEMO-E" -> "Senza codice ISTAT";
+            case "DEMO-F" -> "Senza codice ISTAT";
             default -> code;
         };
     }

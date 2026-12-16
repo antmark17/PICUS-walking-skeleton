@@ -30,6 +30,12 @@ class MatchingOptIntegrationTest {
     @Autowired CatalogUseCases catalog;
     @Autowired MeasureLookup measures;
     @MockitoBean CurrentActorProvider actors;
+    @Autowired it.picus.identity.infrastructure.persistence.OptAccountService optAccounts;
+
+    @org.junit.jupiter.api.BeforeEach void providerAccounts() {
+        it.picus.requests.application.TestProviderAccounts.forOpts(optAccounts,
+                DemoOrganizationIds.OPT_A, DemoOrganizationIds.OPT_B);
+    }
 
     @Test void realApprovedOptIsRankedWithAllProviderSourcesAvailable() {
         UUID requestId = request(true);
@@ -68,7 +74,7 @@ class MatchingOptIntegrationTest {
         assertEquals(List.of(approvedOther.id()), result.candidates().stream().map(ProviderCandidateDto::offerId).toList());
         assertTrue(result.candidates().stream().noneMatch(c -> c.offerId().equals(approvedOwn.id())));
     }
-    @Test void changedOfferIsExcludedUntilBancoApprovesAgain() {
+    @Test void previousApprovedOfferRemainsSelectableUntilBancoApprovesRevision() {
         UUID requestId = request(true);
         opt(DemoOrganizationIds.OPT_B);
         var pending = offers.submitOffer(command(9, 12));
@@ -78,9 +84,15 @@ class MatchingOptIntegrationTest {
         opt(DemoOrganizationIds.OPT_B);
         var changed = offers.updateMine(approved.id(), approved.version(), command(14, 16));
         banco();
-        assertTrue(matching.findCandidates(requestId).candidates().isEmpty());
-        offers.approve(changed.id(), changed.version());
-        assertEquals(LocalTime.of(14, 0), matching.findCandidates(requestId).candidates().getFirst().availability().getFirst().start());
+        var retained = matching.findCandidates(requestId).candidates();
+        assertEquals(1, retained.size());
+        assertEquals(approved.id(), retained.getFirst().offerId());
+        assertEquals(approved.version(), retained.getFirst().offerVersion());
+        assertEquals(LocalTime.of(9, 0), retained.getFirst().availability().getFirst().start());
+        var reapproved = offers.approve(changed.id(), changed.version());
+        var updated = matching.findCandidates(requestId).candidates().getFirst();
+        assertEquals(reapproved.version(), updated.offerVersion());
+        assertEquals(LocalTime.of(14, 0), updated.availability().getFirst().start());
     }
     @Test void roleStateHistoricalMeasureAndCatalogActivityAreCheckedServerSide() {
         UUID requestId = request(false);

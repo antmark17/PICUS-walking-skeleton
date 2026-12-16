@@ -84,6 +84,10 @@ class ProfessionalOfferIntegrationTest {
                 approved.measureId(), DemoTerritorySeed.NEIGHBOR, Set.of(DeliveryMode.IN_PERSON), "Nuova sede",
                 slots(), List.of()));
         assertEquals(ProviderOfferStatus.PENDING_APPROVAL, changed.status());
+        assertTrue(changed.eligible(), "La versione professionale approvata deve restare operativa");
+        assertEquals(DemoTerritorySeed.CENTRE, lookup.findEligibleById(changed.id()).orElseThrow()
+                .municipalityCode().orElseThrow());
+        assertEquals(approved.version(), lookup.findEligibleById(changed.id()).orElseThrow().version());
         banco();
         assertThrows(ProviderOfferConflictException.class, () -> offers.approve(changed.id(), approved.version()));
         assertTrue(offers.approve(changed.id(), changed.version()).eligible());
@@ -94,6 +98,26 @@ class ProfessionalOfferIntegrationTest {
                 Optional.empty(), Optional.of(other)));
         assertThrows(ProviderOfferNotFoundException.class,
                 () -> offers.updateMine(changed.id(), changed.version(), command(ProviderKind.PROGRAM_OPERATOR)));
+    }
+
+    @Test void rejectedProfessionalRevisionRestoresApprovedDetails() {
+        var pending = offers.submitMine(command(ProviderKind.PROGRAM_OPERATOR));
+        banco(); var approved = offers.approve(pending.id(), pending.version());
+        operator(); var revision = offers.updateMine(approved.id(), approved.version(), new ProfessionalOfferCommand(
+                approved.measureId(), DemoTerritorySeed.NEIGHBOR, Set.of(DeliveryMode.IN_PERSON), "Nuova sede",
+                slots(), List.of()));
+        banco(); var restored = offers.reject(revision.id(), revision.version(), OfferReviewReason.CAPACITY_NOT_CONFIRMED);
+
+        assertEquals(ProviderOfferStatus.APPROVED, restored.status());
+        assertTrue(restored.version() > revision.version(), "Persistence version must advance after rejection");
+        assertEquals(DemoTerritorySeed.CENTRE, restored.municipalityCode().orElseThrow());
+        assertEquals("Sede professionista", restored.venue().orElseThrow());
+        assertTrue(lookup.findEligibleById(restored.id()).isPresent());
+        assertEquals(approved.version(), lookup.findEligibleById(restored.id()).orElseThrow().version());
+        var rejection = offers.getHistory(restored.id()).getLast();
+        assertEquals(ProviderOfferStatus.REJECTED, rejection.status());
+        assertTrue(rejection.approvedVersionRetained());
+        assertEquals(OfferReviewReason.CAPACITY_NOT_CONFIRMED, rejection.reason().orElseThrow());
     }
 
     private ProfessionalOfferCommand command(ProviderKind kind) {

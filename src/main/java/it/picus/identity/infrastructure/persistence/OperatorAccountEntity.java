@@ -35,6 +35,10 @@ public class OperatorAccountEntity {
     )
     String passwordHash;
 
+    // Null per le righe V34 gia presenti: equivale a non revocato.
+    @Column(name = "revoked")
+    Boolean revoked;
+
     @Version
     @Column(nullable = false)
     Long version;

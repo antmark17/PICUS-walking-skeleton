@@ -1,80 +1,58 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Richieste ricevute', 'BANCO', 'requests')}">
-<head><title>PICUS · Richieste ricevute</title></head>
+      th:replace="~{fragments/app-layout :: layout(~{::main}, 'Richieste', 'BANCO', 'requests')}">
+<head><title>PICUS · Richieste</title></head>
 <body>
 <main class="main" id="main-content" tabindex="-1">
-  <div class="content g3-requests-v7">
+  <div class="content g3-requests-v7 v3510-requests">
     <div class="page-heading">
       <h1>Richieste</h1>
-      <p>Gestione delle richieste ricevute dalle OPT.</p>
+      <p>Consulta le richieste e individua quelle che richiedono un intervento del Banco.</p>
     </div>
-    <section class="g3-kpi-grid g3-kpi-four g3-summary-grid" aria-label="Indicatori richieste"><article class="dashboard-card"><p>Totale</p><strong class="metric-value" th:text="${#lists.size(requests)}">0</strong></article><article class="dashboard-card"><p>Da valutare</p><strong class="metric-value" th:text="${#lists.size(requests.?[stato == 'DA_VALUTARE'])}">0</strong></article><article class="dashboard-card"><p>In elaborazione</p><strong class="metric-value" th:text="${#lists.size(requests.?[stato == 'IN_ELABORAZIONE'])}">0</strong></article><article class="dashboard-card"><p>Completate</p><strong class="metric-value" th:text="${#lists.size(requests.?[stato == 'COMPLETATA'])}">0</strong></article></section>
-    <section class="requests g3-requests-panel" aria-label="Elenco delle richieste ricevute"><div class="g3-request-list-heading"><h2>Elenco richieste</h2><p id="bancoResultCount" class="result-count" aria-live="polite" th:text="|${#lists.size(requests)} di ${#lists.size(requests)} richieste|">0 di 0 richieste</p></div>
-      <div class="toolbar" role="search">
+    <section class="requests g3-requests-panel" aria-label="Elenco delle richieste"><div class="g3-request-list-heading"><h2>Elenco richieste</h2><p id="bancoResultCount" class="result-count" aria-live="polite" th:text="|${#lists.size(requests)} di ${#lists.size(requests)} richieste|">0 di 0 richieste</p></div>
+      <div class="toolbar v359-request-filters" role="search" aria-label="Filtra le richieste">
         <div class="toolbar-left">
           <label class="search-field" for="bancoSearchRequests">
             <span class="sr-only">Cerca codice, misura, comune o data</span>
             <input id="bancoSearchRequests" type="search" autocomplete="off" placeholder="Cerca codice, misura, comune o data">
           </label>
           <div class="toolbar-divider" aria-hidden="true"></div>
-          <label class="status-filter" for="bancoStatusFilter">
+          <label class="status-filter v359-status-select" for="bancoStatusFilter">
             <span class="sr-only">Filtra per stato</span>
-            <select id="bancoStatusFilter">
+            <select data-native-select id="bancoStatusFilter">
               <option value="all">Tutti gli stati</option>
               <option value="DA_VALUTARE">Da valutare</option>
-              <option value="IN_ELABORAZIONE">In elaborazione</option><option value="COMPLETATA">Completata</option><option value="ANNULLATA">Annullata</option><option value="RIFIUTATA">Rifiutata</option>
+              <option value="IN_ELABORAZIONE">In elaborazione</option><option value="COMPLETATA">Completate</option><option value="ANNULLATA">Annullate</option><option value="RIFIUTATA">Rifiutate</option>
             </select>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
           </label>
-          <label class="status-filter"><span class="sr-only">Filtra per misura</span><select id="bancoMeasureFilter"><option value="all">Tutte le misure</option></select></label>
-          <label class="status-filter"><span class="sr-only">Filtra per OPT</span><select id="bancoOrgFilter"><option value="all">Tutte le OPT</option></select></label>
-          <label class="status-filter"><span class="sr-only">Chi deve intervenire</span><select id="bancoActorFilter"><option value="all">Tutti gli interventi</option><option value="BANCO">Azione Banco</option><option value="OPT">Attesa OPT</option><option value="OPERATOR">Attesa operatore</option><option value="NONE">Nessuna azione</option><option value="UNKNOWN">Non disponibile</option></select></label>
+          <label class="status-filter"><span class="sr-only">Filtra per misura</span><select data-native-select id="bancoMeasureFilter"><option value="all">Tutte le misure</option></select><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></label>
+          <label class="status-filter"><span class="sr-only">Filtra per OPT</span><select data-native-select id="bancoOrgFilter"><option value="all">Tutte le OPT</option></select><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></label>
+          <label class="status-filter v359-actor-filter"><span class="sr-only">Chi deve intervenire</span><select data-native-select id="bancoActorFilter"><option value="all">Responsabile: tutti</option><option value="BANCO">Da gestire dal Banco</option><option value="OPT">In attesa di OPT</option><option value="OPERATOR">In attesa di operatore</option><option value="NONE">Nessuna azione</option><option value="UNKNOWN">Non disponibile</option></select><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></label>
           <button type="button" id="bancoResetFilters" class="reset-filter">Azzera filtri</button>
         </div>
       </div>
-      <div class="table-wrap">
-        <table class="requests-table banco-table">
-          <thead><tr><th scope="col">Codice</th><th scope="col">OPT</th><th scope="col">Misura</th><th scope="col" title="Comune attuale dell'OPT">Comune</th><th scope="col">Data</th><th scope="col">Stato</th><th scope="col" class="actions-heading">Azioni</th></tr></thead>
+      <div class="table-wrap v3510-table-scroll" tabindex="0" role="region" aria-label="Tabella delle richieste, scorribile">
+        <table class="requests-table banco-table v3518-reference-table">
+          <thead><tr><th scope="col">Misura</th><th scope="col" class="v3518-ref-heading">Rif. richiesta</th><th scope="col">Comune · OPT</th><th scope="col" aria-sort="descending"><button type="button" class="v3510-sort" id="bancoSortDate">Data <span aria-hidden="true">↓</span></button></th><th scope="col">Prossima azione</th><th scope="col">Stato</th><th scope="col"><span class="sr-only">Apri richiesta</span></th></tr></thead>
           <tbody id="bancoRequestsBody">
             <tr class="request-row" th:each="request : ${requests}"
                 th:with="phaseActor=${nextActionActors == null ? 'UNKNOWN' : (nextActionActors.get(request.id) ?: 'UNKNOWN')},phaseLabel=${nextActionLabels == null ? request.statoLabel : (nextActionLabels.get(request.id) ?: request.statoLabel)}"
-                th:attr="data-status=${request.stato},data-actor=${phaseActor},data-search=|${request.searchText} ${request.dataInvio} ${picusUi.municipality(municipalityLabels.get(request.organizationId))}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
-              <td><abbr class="id-code" th:text="${request.idBreve}" th:title="${request.id}">—</abbr></td><td class="banco-organization" th:text="${request.organizationLabel}">—</td><td class="measure-cell" th:text="${request.misuraRichiesta}">—</td><td th:text="${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')}">—</td><td class="date-cell" th:text="${request.dataInvio}">—</td><td class="g3-state-cell"><span class="status-pill g3-operational-status" th:attr="data-badge=${request.stato},data-actor=${phaseActor}" th:title="${request.statoLabel}" th:text="${phaseLabel}">Da valutare</span>
-              </td><td class="banco-action-cell"><form hidden th:if="${request.avviabile}" method="post" class="banco-start-form js-confirm-start"
+                th:attr="data-status=${request.stato},data-actor=${phaseActor},data-search=|${request.searchText} ${request.idBreve} ${request.dataInvio} ${picusUi.municipality(municipalityLabels.get(request.organizationId))}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
+              <td class="measure-cell"><a class="v3510-request-link" th:href="@{/banco/requests/{id}/workflow(id=${request.id})}" th:text="${request.misuraRichiesta}">—</a></td>
+              <td class="v3518-ref-cell"><code class="v3518-ref" th:text="${request.idBreve}" th:title="${request.id.toString()}">—</code></td>
+              <td class="v3518-place-cell"><span th:text="${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')}">—</span><span class="v3510-org" th:text="| · ${request.organizationLabel}|"> · OPT</span></td>
+              <td class="date-cell"><span data-v3510-date th:text="${request.dataInvio}">—</span><small class="v3510-age" data-v3510-age></small></td>
+              <td class="v359-next-cell"><span class="v3510-task" th:if="${request.stato == 'DA_VALUTARE' or request.stato == 'IN_ELABORAZIONE'}" th:attr="data-actor=${phaseActor}" th:text="${request.stato == 'DA_VALUTARE' ? 'Avvia elaborazione' : (phaseActor == 'UNKNOWN' ? 'Non disponibile' : phaseLabel)}">Scegli erogatore</span><span class="v3510-no-task" th:unless="${request.stato == 'DA_VALUTARE' or request.stato == 'IN_ELABORAZIONE'}" aria-label="Nessuna azione">—</span></td>
+              <td class="g3-state-cell"><span class="v3510-state" th:attr="data-state=${request.stato}" th:text="${request.statoLabel}">Da valutare</span></td>
+              <td class="v3510-chevron"><span aria-hidden="true" data-picus-icon="chevron-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 18 6-6-6-6"/></svg></span><form hidden th:if="${request.avviabile}" method="post" class="banco-start-form js-confirm-start"
                       th:action="@{/banco/requests/{id}/start(id=${request.id})}">
                   <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                   <button class="banco-inline-start" type="submit">Avvia elaborazione</button>
-                </form><a class="action-detail" th:href="@{/banco/requests/{id}(id=${request.id})}" th:attr="data-workflow-url=@{/banco/requests/{id}/workflow(id=${request.id})},data-request-title=|Richiesta ${request.idBreve}|,data-request-subtitle=|${request.organizationLabel} · ${request.misuraRichiesta} · ${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')} · ${request.dataInvio}|">Dettagli</a></td>
+                </form></td>
             </tr>
           </tbody>
         </table>
-      </div>
-      <div id="bancoMobileCards" class="mobile-cards" aria-label="Richieste ricevute per dispositivi mobili">
-        <article class="mobile-card request-card" th:each="request : ${requests}"
-                th:with="phaseActor=${nextActionActors == null ? 'UNKNOWN' : (nextActionActors.get(request.id) ?: 'UNKNOWN')},phaseLabel=${nextActionLabels == null ? request.statoLabel : (nextActionLabels.get(request.id) ?: request.statoLabel)}"
-                 th:attr="data-status=${request.stato},data-actor=${phaseActor},data-search=|${request.searchText} ${request.dataInvio} ${picusUi.municipality(municipalityLabels.get(request.organizationId))}|,data-measure=${request.misuraRichiesta},data-org=${request.organizationId},data-org-label=${request.organizationLabel}">
-          <div class="mobile-card-top">
-            <span class="status-pill g3-operational-status" th:attr="data-badge=${request.stato},data-actor=${phaseActor}" th:title="${request.statoLabel}" th:text="${phaseLabel}">Da valutare</span>
-            <span class="mobile-date" th:text="${request.dataInvio}">—</span>
-          </div>
-          <p class="banco-mobile-org" th:text="${request.organizationLabel}">—</p>
-          <h2 class="mobile-measure" th:text="${request.misuraRichiesta}">—</h2><p class="g3-muted" th:text="${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')}"></p>
-          
-          <div class="banco-mobile-processing" hidden>
-            <form th:if="${request.avviabile}" method="post" class="banco-start-form js-confirm-start"
-                  th:action="@{/banco/requests/{id}/start(id=${request.id})}">
-              <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-              <button class="banco-inline-start" type="submit">Avvia elaborazione</button>
-            </form>
-            <button th:unless="${request.avviabile}" type="button" class="banco-inline-start" disabled th:text="${request.statoLabel}">In elaborazione</button>
-          </div>
-          <div class="mobile-card-bottom">
-            <abbr class="id-code" th:text="${request.idBreve}" th:title="${request.id}">—</abbr>
-            <a class="action-detail" th:href="@{/banco/requests/{id}(id=${request.id})}" th:attr="data-workflow-url=@{/banco/requests/{id}/workflow(id=${request.id})},data-request-title=|Richiesta ${request.idBreve}|,data-request-subtitle=|${request.organizationLabel} · ${request.misuraRichiesta} · ${picusUi.municipality(municipalityLabels.get(request.organizationId) ?: '—')} · ${request.dataInvio}|">Dettagli
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
-          </div>
-        </article>
       </div>
       <p class="empty-state" id="bancoEmptyState" role="status"
          th:hidden="${not #lists.isEmpty(requests)}" hidden>Nessuna richiesta trovata.</p>
@@ -99,7 +77,7 @@
       <button class="primary-button" type="button" id="bancoConfirmProcessing">Conferma</button>
     </div>
   </dialog>
-<th:block th:replace="~{fragments/request-dialog :: requestDialog}"></th:block>
+
 </main>
 </body>
 </html>

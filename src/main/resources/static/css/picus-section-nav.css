@@ -1,0 +1,58 @@
+/* Page navigation only: not status filters, view switches or wizard steps. */
+body.picus-app .main .content nav:is(.g3-tabs,.comm-nav,.v3519-sections){display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:stretch;align-self:stretch;width:100%;height:auto;gap:4px;padding:0;margin:0;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none}
+body.picus-app .main .content nav:is(.g3-tabs,.comm-nav,.v3519-sections)>a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;height:auto;padding:8px 14px;border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:transparent;box-shadow:none;color:var(--muted-foreground);font:500 14px/1.45 var(--font);text-decoration:none}
+body.picus-app .main .content nav:is(.g3-tabs,.comm-nav,.v3519-sections)>a:is([aria-current=page],[aria-selected=true]){border-bottom-color:var(--brand-orange);color:var(--foreground);font-weight:600;background:transparent;box-shadow:none}
+body.picus-app .main .content nav:is(.g3-tabs,.comm-nav,.v3519-sections)>a:hover{background:var(--muted);color:var(--foreground)}
+body.picus-app .main .content nav:is(.g3-tabs,.comm-nav,.v3519-sections)>a:focus-visible{outline:2px solid var(--brand-green-ink);outline-offset:-3px}
+@media(max-width:767px){body.picus-app .main .content nav:is(.g3-tabs,.comm-nav,.v3519-sections)>a{min-height:44px;padding:8px 10px;font-size:13px}}
+/* The request workflow uses actual ARIA tabs rather than page links. Same visual grammar. */
+body.picus-app #g3-workflow-content .v359-workflow-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:0;border-bottom:1px solid var(--border)}
+body.picus-app #g3-workflow-content .v359-workflow-tabs [role=tab]{min-height:40px;padding:8px 14px;border:0;border-bottom:2px solid transparent;border-radius:4px 4px 0 0;background:transparent;box-shadow:none;color:var(--muted-foreground);font:500 14px/1.45 var(--font)}
+body.picus-app #g3-workflow-content .v359-workflow-tabs [role=tab][aria-selected=true]{border-bottom-color:var(--brand-orange);font-weight:600;color:var(--foreground);background:transparent}
+body.picus-app #g3-workflow-content .v359-workflow-tabs [role=tab]:hover{background:var(--muted);color:var(--foreground)}
+@media(max-width:767px){body.picus-app #g3-workflow-content .v359-workflow-tabs [role=tab]{min-height:44px;padding:8px 10px;font-size:13px}}
+/* Explicit specificity for the previously approved OPT detail workspace. */
+body.picus-app .main .content.v3519-detail nav.v3519-sections{margin:0;gap:4px;padding:0;border-bottom:1px solid var(--border)}
+body.picus-app .main .content.v3519-detail nav.v3519-sections>a{padding:8px 14px;min-height:40px;font:500 14px/1.45 var(--font);color:var(--muted-foreground);background:transparent;border-bottom:2px solid transparent}
+body.picus-app .main .content.v3519-detail nav.v3519-sections>a[aria-selected=true]{border-bottom-color:var(--brand-orange);font-weight:600;color:var(--foreground)}
+body.picus-app .main .content.v3519-detail nav.v3519-sections>a:hover{background:var(--muted);color:var(--foreground)}
+@media(max-width:767px){body.picus-app .main .content.v3519-detail nav.v3519-sections>a{min-height:44px;padding:8px 10px;font-size:13px}}
+
+/* Shared return navigation. Existing page-specific hooks and visibility are retained. */
+body.picus-app a.picus-back-link{display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;min-height:36px;width:fit-content;max-width:100%;margin:0;padding:5px 0;border:0!important;border-radius:4px;background:transparent!important;box-shadow:none!important;color:var(--brand-green-ink)!important;font:500 14px/20px var(--font)!important;text-decoration:none!important;align-self:start;justify-self:start;white-space:normal;overflow-wrap:anywhere}
+body.picus-app a.picus-back-link::before{content:"";display:inline-block;width:16px;height:16px;flex:0 0 16px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M5 12h14'/%3E%3C/svg%3E") center/contain no-repeat}
+body.picus-app a.picus-back-link:hover{text-decoration:underline!important;text-underline-offset:3px}
+body.picus-app a.picus-back-link:focus-visible{outline:2px solid var(--brand-green-ink);outline-offset:3px}
+/* More specific rules exist for earlier modules. Only normalize appearance, not visibility. */
+body.picus-app :is(.main .content,#g3-workflow-content) a.picus-back-link{width:fit-content;min-height:36px;padding:5px 0;margin:0;gap:7px;justify-content:flex-start}
+@media(max-width:767px){body.picus-app :is(.main .content,#g3-workflow-content) a.picus-back-link{min-height:44px}}
+/* Same outer frame for OPT offers, counts and their editors. Do not resize when the wizard initializes. */
+html{scrollbar-gutter:stable}
+body.picus-app .main>.content.v364c-opt-shell{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:1440px;margin-inline:auto;gap:16px;align-content:start}
+body.picus-app .main>.content.v364c-opt-shell>.page-heading{padding:0;margin:0;border:0;display:block;min-width:0}
+body.picus-app .main>.content.v364c-opt-shell>.page-heading h1{font:600 26px/32px var(--font);letter-spacing:-.025em;color:var(--foreground);margin:0}
+body.picus-app .main>.content.v364c-opt-shell>.page-heading p{font:400 14px/20px var(--font);margin:4px 0 0;color:var(--muted-foreground)}
+body.picus-app .main>.content.v364c-opt-shell .g3-professional-panel{max-width:none;width:100%;margin-inline:0;justify-self:stretch}
+body.picus-app .main>.content.v364c-opt-shell .v364b-editor{max-width:none;width:100%;margin-inline:0;justify-self:stretch}
+@media(max-width:767px){body.picus-app .main>.content.v364c-opt-shell>.page-heading h1{font-size:24px;line-height:30px}}
+/* Tab labels do not change width when the active destination changes. */
+body.picus-app .main .content nav:is(.g3-tabs,.comm-nav,.v3519-sections)>a,
+body.picus-app .main .content nav:is(.g3-tabs,.comm-nav,.v3519-sections)>a:is([aria-current=page],[aria-selected=true]){font-weight:600}
+body.picus-app .main>.content.v364c-catalog-shell{display:grid;grid-template-columns:minmax(0,1fr);max-width:1440px;width:100%;margin-inline:auto;gap:16px;align-content:start}
+body.picus-app .main>.content.v364c-catalog-shell>.page-heading{padding:0;margin:0;border:0}
+body.picus-app .main>.content.v364c-catalog-shell>.page-heading h1{font:600 26px/32px var(--font);letter-spacing:-.025em;color:var(--foreground);margin:0}
+body.picus-app .main>.content.v364c-catalog-shell>.page-heading p{font:400 14px/20px var(--font);margin:4px 0 0;color:var(--muted-foreground)}
+body.picus-app .comm-section-heading .v364c-comm-list-title{display:grid;gap:4px;min-width:0}
+body.picus-app .comm-section-heading>.comm-actions{flex-wrap:wrap;justify-content:flex-end;min-width:0}
+@media(max-width:767px){body.picus-app .main>.content.v364c-catalog-shell>.page-heading h1{font-size:24px;line-height:30px}body.picus-app .comm-section-heading>.comm-actions{justify-content:flex-start}}
+/* Native checkbox and radio accents follow the PICUS primary color. */
+body.picus-app input:is([type=checkbox],[type=radio]){accent-color:var(--primary,#047857)}
+
+/* V36.9 Titoli: una sola voce in tutte le aree. Antracite, stessa scala; il verde resta ad azioni e stati. */
+body.picus-app #main-content h1{font:650 26px/32px var(--font);letter-spacing:-.025em;color:var(--foreground);overflow-wrap:anywhere;text-wrap:balance}
+body.picus-app #main-content :is(h2,h3,h4):not(.v352-action-panel h2),
+body.picus-app dialog :is(h1,h2,h3,h4){color:var(--foreground)}
+@media(max-width:720px){body.picus-app #main-content h1{font-size:22px;line-height:28px}}
+/* Data e orario di un appuntamento non si spezzano a meta intervallo. */
+body.picus-app #main-content .g3-agenda-date :is(strong,span){white-space:nowrap}
+body.picus-app #main-content .v363-measure .v363-actions>*{min-width:88px}
