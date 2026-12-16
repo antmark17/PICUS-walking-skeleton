@@ -45,7 +45,7 @@
                          data-search=|${op.firstName()} ${op.lastName()} ${op.email()} ${op.phone()} ${account == null ? '' : account.username()}|">
               <td class="v361-primary">
                 <a class="v361-name" th:href="@{/banco/operators/registry/{id}(id=${op.id()})}" th:text="|${op.firstName()} ${op.lastName()}|"></a>
-                <span class="v361-sub" th:text="${op.email() != null ? op.email() : (op.phone() != null ? op.phone() : 'Contatti non indicati')}"></span>
+                <span class="v361-sub" th:text="${op.email() != null ? op.email() : (op.phone() != null ? op.phone() : 'Contatti non indicati')}"></span><span class="dashboard-status" data-tone="warn" th:if="${op.active() and !#lists.isEmpty(op.missingProfileData())}" th:attr="title=|Mancano: ${#strings.listJoin(op.missingProfileData(), ', ')}|">Da completare</span>
               </td>
               <td data-label="Tipologia">
                 <span class="v361-type" th:attr="data-type=${op.type().name()}"><th:block th:replace="~{fragments/registry :: operatorType(${op.type()})}"></th:block></span>

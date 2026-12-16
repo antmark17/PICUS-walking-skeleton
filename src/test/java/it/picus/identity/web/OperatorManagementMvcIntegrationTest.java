@@ -48,7 +48,7 @@ class OperatorManagementMvcIntegrationTest {
         String username = username();
         mvc.perform(post(BASE + "/create").session(banco).with(csrf())
                 .param("firstName", "Nuovo").param("lastName", "Professionista")
-                .param("type", "INTERNO_BANCO").param("email", "test@example.test")
+                .param("type", "INTERNO_BANCO").param("email", "test@example.test").param("phone", "+39 000 000 0000")
                 .param("municipalityCode", DemoTerritorySeed.CENTRE)
                 .param("measureIds", DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT.toString(), DemoCatalogSeed.SCHOOL_SUPPORT.toString())
                 .param("organizationId", "").param("username", username).param("password", PASSWORD))
@@ -75,14 +75,18 @@ class OperatorManagementMvcIntegrationTest {
         mvc.perform(post(BASE + "/" + op.id() + "/update").session(banco).with(csrf())
                 .param("version", Long.toString(version)).param("active", "true")
                 .param("firstName", "Operatore").param("lastName", "Test")
-                .param("type", "ESTERNO_OPT").param("organizationId", DemoOrganizationIds.OPT_A.toString()))
+                .param("type", "ESTERNO_OPT").param("organizationId", DemoOrganizationIds.OPT_A.toString())
+                .param("email", "test@example.test").param("phone", "+39 000 000 0000")
+                .param("municipalityCode", DemoTerritorySeed.CENTRE).param("measureIds", DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT.toString()))
                 .andExpect(flash().attributeExists("workflowSuccess"));
         assertFalse(accounts.findByOperatorId(op.id()).orElseThrow().enabled());
         mvc.perform(formLogin().user(username).password(PASSWORD)).andExpect(redirectedUrl("/login?error")).andExpect(unauthenticated());
         long newVersion = operators.findVersioned(op.id()).orElseThrow().version();
         mvc.perform(post(BASE + "/" + op.id() + "/update").session(banco).with(csrf())
                 .param("version", Long.toString(newVersion)).param("active", "true")
-                .param("firstName", "Operatore").param("lastName", "Test").param("type", "ESTERNO_BANCO"))
+                .param("firstName", "Operatore").param("lastName", "Test").param("type", "ESTERNO_BANCO")
+                .param("email", "test@example.test").param("phone", "+39 000 000 0000")
+                .param("municipalityCode", DemoTerritorySeed.CENTRE).param("measureIds", DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT.toString()))
                 .andExpect(flash().attributeExists("workflowSuccess"));
         assertFalse(accounts.findByOperatorId(op.id()).orElseThrow().enabled());
         mvc.perform(post(BASE + "/" + op.id() + "/account/restore").session(banco).with(csrf())

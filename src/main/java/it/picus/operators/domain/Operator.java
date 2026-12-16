@@ -3,6 +3,8 @@ package it.picus.operators.domain;
 
 import it.picus.operators.api.OperatorType;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -118,6 +120,16 @@ public record Operator(
                 newActive,
                 organizationId, municipalityCode, measureIds
         );
+    }
+
+    /** Dati che il profilo deve avere (US-ACC-03) e che un record precedente puo non avere ancora. */
+    public List<String> missingProfileData() {
+        var missing = new ArrayList<String>();
+        if (email == null) missing.add("email");
+        if (phone == null) missing.add("telefono");
+        if (municipalityCode == null) missing.add("territorio");
+        if (measureIds.isEmpty()) missing.add("misure erogabili");
+        return List.copyOf(missing);
     }
 
     private static String normalizeOptionalContact(String value) {

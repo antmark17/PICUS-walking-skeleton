@@ -1,5 +1,6 @@
 package it.picus.identity.web;
 
+import it.picus.operators.application.ProfileValidationException;
 import it.picus.catalog.api.CatalogUseCases;
 import it.picus.identity.application.OperatorAccountManagementService;
 import it.picus.operators.api.OperatorType;
@@ -72,6 +73,9 @@ public class BancoOperatorManagementController {
                     type, email, phone, organizationId, municipalityCode, measureIds), username, password);
             flash.addFlashAttribute("workflowSuccess", "Operatore registrato.");
             return "redirect:" + BASE + "/" + saved.id();
+        } catch (ProfileValidationException ex) {
+            flash.addFlashAttribute("workflowError", ex.getMessage());
+            return "redirect:" + BASE;
         } catch (IllegalArgumentException | DataIntegrityViolationException ex) {
             flash.addFlashAttribute("workflowError", "Registrazione non riuscita: controlla dati e credenziali.");
             return "redirect:" + BASE;
@@ -133,6 +137,8 @@ public class BancoOperatorManagementController {
             flash.addFlashAttribute("workflowSuccess", "Operazione completata.");
         } catch (OptimisticLockingFailureException ex) {
             flash.addFlashAttribute("workflowError", "Profilo modificato: ricarica e verifica i dati.");
+        } catch (ProfileValidationException ex) {
+            flash.addFlashAttribute("workflowError", ex.getMessage());
         } catch (IllegalArgumentException | DataIntegrityViolationException ex) {
             flash.addFlashAttribute("workflowError", "Operazione non riuscita: verifica dati e stato.");
         }

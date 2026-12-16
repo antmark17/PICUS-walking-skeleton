@@ -19,22 +19,22 @@
   </fieldset>
   <fieldset class="v361-group"><legend>Contatti e territorio</legend>
     <div class="g3-fields">
-      <label>Email professionale<input name="email" type="email" maxlength="255" th:value="${op == null ? '' : op.email()}"></label>
-      <label>Telefono professionale<input name="phone" type="tel" maxlength="255" th:value="${op == null ? '' : op.phone()}"></label>
-      <label>Comune di riferimento<select name="municipalityCode">
-        <option value="">Non indicato</option>
+      <label>Email professionale<input name="email" type="email" maxlength="255" th:required="${op == null}" th:value="${op == null ? '' : op.email()}"></label>
+      <label>Telefono professionale<input name="phone" type="tel" maxlength="255" th:required="${op == null}" th:value="${op == null ? '' : op.phone()}"></label>
+      <label>Comune di riferimento<select name="municipalityCode" th:required="${op == null}">
+        <option value="">Seleziona</option>
         <option th:each="municipality : ${municipalities}" th:value="${municipality.code()}" th:text="${picusUi.municipality(municipality.name())}"
                 th:selected="${op != null and op.municipalityCode() == municipality.code()}"></option>
       </select></label>
     </div>
   </fieldset>
   <fieldset class="v361-group"><legend>Misure dichiarate nel profilo</legend>
-    <p class="g3-muted">Non sostituiscono le offerte e le disponibilità approvate nel catalogo.</p>
+    <p class="g3-muted">Indica almeno una misura. Non sostituiscono le offerte e le disponibilità approvate nel catalogo.</p>
     <div class="v361-measures">
-      <label class="g3-check" th:each="measure : ${measures}">
+      <label class="g3-check" th:each="measure : ${measures}" th:if="${measure.active() or (op != null and op.measureIds().contains(measure.id()))}">
         <input type="checkbox" name="measureIds" th:value="${measure.id()}"
                th:checked="${op != null and op.measureIds().contains(measure.id())}">
-        <span th:text="${measure.name() + (measure.active() ? '' : ' (inattiva)')}"></span>
+        <span th:text="${measure.name() + (measure.active() ? '' : ' (disattivata)')}"></span>
       </label>
     </div>
     <p class="g3-muted" th:if="${#lists.isEmpty(measures)}">Nessuna misura registrata.</p>

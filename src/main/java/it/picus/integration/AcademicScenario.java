@@ -179,7 +179,10 @@ public class AcademicScenario {
         var current = operators.detail(id);
         var o = current.operator();
         operators.update(id, current.version(), o.active(), new OperatorManagementService.ProfileData(o.firstName(),
-                o.lastName(), o.type(), o.email(), o.phone(), o.organizationId(), town, measures), null, null);
+                o.lastName(), o.type(),
+                // Recapiti sintetici solo per gli operatori dimostrativi che non ne hanno.
+                Objects.requireNonNullElse(o.email(), "operatore." + id.toString().substring(0, 8) + "@example.test"),
+                Objects.requireNonNullElse(o.phone(), "+39 000 000 0000"), o.organizationId(), town, measures), null, null);
     }
 
     private void sendCommunications() {

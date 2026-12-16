@@ -1,5 +1,6 @@
 package it.picus.operators.application;
 
+import it.picus.catalog.api.MeasureCommand;
 import it.picus.catalog.application.DemoCatalogSeed;
 import it.picus.identity.infrastructure.persistence.OperatorAccountService;
 import it.picus.operators.api.OperatorType;
@@ -29,6 +30,7 @@ class OperatorManagementIntegrationTest {
     @Autowired private OperatorManagementService service;
     @Autowired private OperatorRepository repository;
     @Autowired private OperatorAccountService accounts;
+    @Autowired private it.picus.catalog.api.CatalogUseCases catalog;
     @Autowired private ProfessionalOfferUseCases offers;
 
     @ParameterizedTest
@@ -153,6 +155,54 @@ class OperatorManagementIntegrationTest {
         assertThrows(AccessDeniedException.class, () -> service.update(id, 0, true, data(OperatorType.INTERNO_BANCO, null), null, null));
         assertThrows(AccessDeniedException.class, () -> service.createAccount(id, username(), PASSWORD));
         assertThrows(AccessDeniedException.class, () -> service.restoreAccess(id, NEW_PASSWORD));
+    }
+
+    @Test @WithUserDetails("banco")
+    void everyActiveProfileNeedsContactsTerritoryAndAtLeastOneMeasure() {
+        int before = repository.findAll().size();
+        for (var incomplete : java.util.List.of(
+                profile(null, "123456", DemoTerritorySeed.CENTRE, Set.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT)),
+                profile("senza-chiocciola", "123456", DemoTerritorySeed.CENTRE, Set.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT)),
+                profile("test@example.test", " ", DemoTerritorySeed.CENTRE, Set.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT)),
+                profile("test@example.test", "123456", null, Set.of(DemoCatalogSeed.PSYCHOLOGICAL_SUPPORT)),
+                profile("test@example.test", "123456", DemoTerritorySeed.CENTRE, Set.of()))) {
+            assertThrows(ProfileValidationException.class, () -> service.register(incomplete, null, null));
+        }
+        assertEquals(before, repository.findAll().size());
+    }
+
+    @Test @WithUserDetails("banco")
+    void legacyIncompleteProfileIsFlaggedAndCanBeDeactivatedWithoutInventingData() {
+        Operator legacy = repository.create(new Operator(UUID.randomUUID(), "Profilo", "Storico", OperatorType.ESTERNO_OPT,
+                null, null, true, DemoOrganizationIds.OPT_A));
+        assertEquals(java.util.List.of("email", "telefono", "territorio", "misure erogabili"), legacy.missingProfileData());
+        var same = new OperatorManagementService.ProfileData("Profilo", "Storico", OperatorType.ESTERNO_OPT,
+                null, null, DemoOrganizationIds.OPT_A, null, Set.of());
+        long version = service.detail(legacy.id()).version();
+        assertThrows(ProfileValidationException.class, () -> service.update(legacy.id(), version, true, same, null, null));
+        Operator off = service.update(legacy.id(), version, false, same, null, null);
+        assertFalse(off.active());
+        assertNull(off.email());
+    }
+
+    @Test @WithUserDetails("banco")
+    void deactivatedMeasuresCannotBeNewlyAssignedButExistingOnesAreKept() {
+        Operator saved = service.register(data(OperatorType.ESTERNO_OPT, DemoOrganizationIds.OPT_A), null, null);
+        var retired = catalog.createMeasure(new MeasureCommand("Ritirata " + UUID.randomUUID(), "Test", false));
+        var assigned = profile("test@example.test", "123456", DemoTerritorySeed.CENTRE, Set.of(retired.id()));
+        catalog.setMeasureActive(retired.id(), retired.version(), false);
+        assertThrows(ProfileValidationException.class, () -> service.register(assigned, null, null));
+        repository.update(new Operator(saved.id(), "Nome", "Cognome", OperatorType.ESTERNO_OPT, "test@example.test", "123456",
+                true, DemoOrganizationIds.OPT_A, DemoTerritorySeed.CENTRE, Set.of(retired.id())), service.detail(saved.id()).version());
+        var keep = new OperatorManagementService.ProfileData("Nome", "Cognome", OperatorType.ESTERNO_OPT, "test@example.test",
+                "123456", DemoOrganizationIds.OPT_A, DemoTerritorySeed.CENTRE, Set.of(retired.id()));
+        assertEquals(Set.of(retired.id()),
+                service.update(saved.id(), service.detail(saved.id()).version(), true, keep, null, null).measureIds());
+    }
+
+    private static OperatorManagementService.ProfileData profile(String email, String phone, String town, Set<UUID> measures) {
+        return new OperatorManagementService.ProfileData("Nome", "Cognome", OperatorType.ESTERNO_OPT, email, phone,
+                DemoOrganizationIds.OPT_A, town, measures);
     }
 
     private static OperatorManagementService.ProfileData data(OperatorType type, UUID opt) {

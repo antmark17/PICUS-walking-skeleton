@@ -58,6 +58,7 @@ public class OperatorManagementService {
     public Operator register(ProfileData data, String username, String password) {
         requireBanco();
         Operator candidate = validated(UUID.randomUUID(), true, data);
+        requireCompleteProfile(candidate, Set.of());
         requireCredentials(candidate.isPersonalAccountEligible(), username, password);
         Operator saved = operators.create(candidate);
         if (saved.isPersonalAccountEligible()) {
@@ -75,6 +76,8 @@ public class OperatorManagementService {
             throw new OptimisticLockingFailureException("Profilo modificato: ricaricare la pagina");
         }
         Operator candidate = validated(id, active, data);
+        // Un profilo storico incompleto si puo sempre disattivare: non si inventano recapiti.
+        if (active) requireCompleteProfile(candidate, current.operator().measureIds());
         var account = accounts.findAccount(id);
         boolean needsNewAccount = candidate.canLogin() && account.isEmpty();
         requireCredentials(needsNewAccount, username, password);
@@ -132,6 +135,20 @@ public class OperatorManagementService {
         return result;
     }
 
+    private void requireCompleteProfile(Operator candidate, Set<UUID> alreadyAssigned) {
+        var missing = candidate.missingProfileData();
+        if (!missing.isEmpty()) {
+            throw new ProfileValidationException("Completa i dati obbligatori del profilo: " + String.join(", ", missing) + ".");
+        }
+        if (!candidate.email().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            throw new ProfileValidationException("Indirizzo email non valido.");
+        }
+        for (UUID measureId : candidate.measureIds()) {
+            if (!alreadyAssigned.contains(measureId) && !measures.findById(measureId).orElseThrow().active()) {
+                throw new ProfileValidationException("Una misura disattivata non puo essere aggiunta al profilo.");
+            }
+        }
+    }
     private void requireCredentials(boolean needed, String username, String password) {
         boolean hasUsername = username != null && !username.isBlank();
         boolean hasPassword = password != null && !password.isBlank();

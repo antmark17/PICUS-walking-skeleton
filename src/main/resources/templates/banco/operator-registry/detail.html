@@ -18,6 +18,8 @@
       <p class="v361-sub"><span class="v361-type" th:attr="data-type=${operator.type().name()}"><th:block th:replace="~{fragments/registry :: operatorType(${operator.type()})}"></th:block></span></p>
     </header>
 
+    <p class="g3-match-alert" role="status" th:if="${operator.active() and !#lists.isEmpty(operator.missingProfileData())}" th:text="|Profilo da completare: ${#strings.listJoin(operator.missingProfileData(), ', ')}.|"></p>
+
     <div class="v361-detail">
       <div class="v361-main">
         <section class="dashboard-panel v361-panel">
