@@ -11,3 +11,7 @@ body.mail-verify{margin:0;min-height:100vh;display:grid;place-items:center;backg
 .mail-verify h1{font-size:20px;margin:0 0 12px}
 .mail-verify button{min-height:44px;padding:0 20px;border:0;border-radius:8px;background:#047857;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 .mail-verify a{color:#047857;font-weight:600}
+.mail-message p{margin:0;overflow-wrap:anywhere}
+.mail-message h2{margin:0;font-size:16px}
+.mail-message time,.mail-recipient{color:var(--muted-foreground,#475569);font-size:13px}
+.mail-empty{padding:20px}

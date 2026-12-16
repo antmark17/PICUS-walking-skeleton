@@ -89,4 +89,9 @@ class NewPagesMvcIntegrationTest {
                 .andExpect(flash().attribute("workflowError", containsString("non valido")));
         mvc.perform(get("/opt/notifications").session(session)).andExpect(status().isForbidden());
     }
+
+    @Test void theTestMailboxDoesNotExistUnlessMessagesStayOnThisComputer() throws Exception {
+        mvc.perform(get("/banco/mail").session(banco())).andExpect(status().isNotFound());
+        mvc.perform(get("/banco/mail").with(user("opt").roles("OPT"))).andExpect(status().isForbidden());
+    }
 }

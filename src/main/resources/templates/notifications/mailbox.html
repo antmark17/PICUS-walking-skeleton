@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Posta di prova', 'BANCO', 'mailbox')}">
+<head><title>Posta di prova</title></head>
+<body>
+<main class="main" id="main-content" tabindex="-1">
+  <div class="content dashboard-content mail-page">
+    <div class="page-heading"><h1>Posta di prova</h1><p>Le email generate da PICUS in questo ambiente restano sul computer: nessun destinatario le riceve.</p></div>
+    <p class="dashboard-panel mail-empty" th:if="${#lists.isEmpty(messages)}">Nessun messaggio. Le email compaiono qui pochi secondi dopo l’evento che le genera.</p>
+    <article class="dashboard-panel mail-panel mail-message" th:each="m : ${messages}">
+      <div class="mail-head"><h2 th:text="${m.subject()}"></h2><time th:if="${m.sentAt() != null}" th:text="${picusUi.dateTime(m.sentAt())}"></time></div>
+      <p class="mail-recipient">A <span th:text="${m.recipient()}"></span></p>
+      <th:block th:each="l : ${m.lines()}">
+        <p th:if="${l.href() == null and !l.text().isEmpty()}" th:text="${l.text()}"></p>
+        <p th:if="${l.href() != null}"><span th:text="${l.text()}"></span> <a class="secondary-button" th:href="@{${l.href()}}">Apri il collegamento</a></p>
+      </th:block>
+    </article>
+  </div>
+</main>
+</body>
+</html>
