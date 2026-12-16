@@ -149,3 +149,16 @@ body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions
  body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions .v363-primary-action>.primary-button,
  body.picus-app .main .v3515-appointments .v3520b-panel>footer.v363-banco-actions>.v3520c-request-link{min-height:44px;}
 }
+
+/* V36.9: one colour per state, shared by legend and calendar entries. Orange = waiting for someone, green = published. */
+body.picus-app .main .v3516-calendar .v3516-event-link:is([data-state=CONFIRMED],[data-state=PENDING_CONFIRMATION],[data-state=OPT_ACTION]){background:#fff0d9;color:#7a3f0c}
+body.picus-app .main .v3516-calendar .v3516-event-link[data-state=PUBLISHED]{background:#e4f4ec;color:#065f46}
+body.picus-app .main .v3516-calendar .v3516-event-link:is([data-state=PERFORMED],[data-state=OPT_NEUTRAL],[data-state=SUPERSEDED]){background:#eef0ef;color:#2f3a34}
+body.picus-app .main .v3516-calendar .v3516-event-link[data-state=PERFORMED]{box-shadow:inset 3px 0 0 #064e3b}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state]{box-sizing:border-box;background:#8b948f!important;border:0;color:transparent}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state:is([data-state=CONFIRMED],[data-state=OPT_ACTION]){background:#e8790c!important}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=PENDING_CONFIRMATION]{background:#fff!important;border:2px solid #e8790c}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=PUBLISHED]{background:#10a36e!important}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=PERFORMED]{background:#064e3b!important}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=CANCELLED]{background:#991b1b!important}
+body.picus-app .main .v3516-calendar .v352-legend .v352-legend-item .v352-state[data-state=SUPERSEDED]{background:#fff!important;border:2px solid #8b948f}

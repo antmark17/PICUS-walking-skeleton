@@ -123,7 +123,7 @@ public record BeneficiaryStatistics(
         validateCount(men, totalDistinctBeneficiaries, "Uomini");
         validateCount(adults18To29, totalDistinctBeneficiaries, "Eta 18-29");
         validateCount(adults30To64, totalDistinctBeneficiaries, "Eta 30-64");
-        validateCount(seniorsOver65, totalDistinctBeneficiaries, "Eta oltre 65");
+        validateCount(seniorsOver65, totalDistinctBeneficiaries, "Eta 65 anni e oltre");
 
         // Le righe V34 non hanno necessariamente questi dettagli.
         // Se si dichiara il genere, entrambi i conteggi devono quadrare.
@@ -135,9 +135,9 @@ public record BeneficiaryStatistics(
             }
         }
 
-        // Il modello ricevuto dice >65, non >=65. Non inventare una
-        // classificazione per chi ha esattamente 65 anni e non riscrivere
-        // il dato storico V34. Fino alla decisione si ammette un residuo.
+        // Convenzione provvisoria: l'ultima fascia e "65 anni e oltre" (il modello scrive >65 e
+        // lascia i 65 anni non assegnati). Il dato storico V34 non viene riscritto e, finche il
+        // committente non conferma, la somma delle fasce puo restare inferiore al totale.
         if (adults18To29 != null || adults30To64 != null || seniorsOver65 != null) {
             if (minors == null || adults18To29 == null
                     || adults30To64 == null || seniorsOver65 == null) {

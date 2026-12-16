@@ -202,7 +202,7 @@ public class AcademicScenario {
     /** OPT statistics and operator sheets: one submitted with the completed activity, one still a draft. */
     private void reporting(LocalDate performed) {
         LocalDate today = LocalDate.now(ROME);
-        var figures = new BeneficiaryStatisticsDto(40, 5, 8, 10, 2, 12, 20, 8, 6);
+        var figures = new BeneficiaryStatisticsDto(40, 5, 8, 10, 2, 12, null, null, 6, 22, 18, 7, 13, 8);
         for (String user : List.of(REQUESTER, SECOND_REQUESTER)) {
             as(user);
             for (UUID measure : List.of(DemoCatalogSeed.SCHOOL_SUPPORT, DemoCatalogSeed.WELCOME_AND_LISTENING)) {
@@ -219,7 +219,7 @@ public class AcademicScenario {
         var manual = new ManualActivityInput(null, day, LocalTime.of(14, 0), LocalTime.of(15, 0), measure,
                 null, ActivityMode.REMOTE, null, 8, BeneficiaryType.COLLECTIVE);
         var detail = reports.saveDraft(summary.id(), new SaveQuarterlyReportCommand(summary.version(), List.of(manual),
-                List.of(), new BeneficiaryStatisticsDto(8, 1, 2, 2, 0, 2, 5, 1, 1), ReportNote.DATI_AGGREGATI_DA_REGISTRI));
+                List.of(), new BeneficiaryStatisticsDto(8, 1, 2, 2, 0, 2, null, null, 1, 5, 3, 2, 3, 1), ReportNote.DATI_AGGREGATI_DA_REGISTRI));
         if (!submit) return;
         var imports = reports.listImportableActivities(summary.id()).stream().filter(CompletedActivityDto::hasRequiredDetails)
                 .map(a -> new ImportActivityInput(a.appointmentId(), 4, BeneficiaryType.COLLECTIVE)).toList();

@@ -149,11 +149,6 @@
             </span>
 
         </p>
-
-        <p class="g3-muted"
-            th:if="${report.summary().totalParticipations() != report.summary().totalDistinctBeneficiaries()}">
-            Partecipazioni e beneficiari unici sono conteggi distinti.
-        </p>
     </section>
     <section class="dashboard-panel" th:fragment="reviews(items)">
         <h2>Esiti di verifica</h2>
