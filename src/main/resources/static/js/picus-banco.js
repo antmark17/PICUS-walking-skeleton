@@ -144,7 +144,7 @@ function g3InitModes(scope) {
         const fieldset = form.querySelector(selector);
         if (!fieldset) continue;
         fieldset.hidden = !visible; fieldset.disabled = !visible;
-        fieldset.querySelectorAll('input,select').forEach(field => {field.required = visible;});
+        fieldset.querySelectorAll('input:not([type=hidden]),select').forEach(field => {field.required = visible;});
       }
     };
     select.addEventListener('change', update); update();

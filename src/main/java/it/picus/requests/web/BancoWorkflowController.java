@@ -154,6 +154,7 @@ public class BancoWorkflowController {
             model.addAttribute("declaredSlots", slots);
             model.addAttribute("declaredExceptions", exceptions);
             model.addAttribute("declaredModes", modesAvailable.stream().map(m -> m == DeliveryMode.IN_PERSON ? "In presenza" : "Da remoto").toList());
+            providerSeat(accepted).ifPresent(seat -> model.addAttribute("providerSeat", seat));
         }
         return "banco/workflow";
     }
@@ -162,6 +163,32 @@ public class BancoWorkflowController {
                 ? providerAccounts.organizationHasActiveAccount(recipient.id())
                 : providerAccounts.operatorHasActiveAccount(recipient.id());
     }
+    /** Sede dichiarata da chi eroga: la posizione c'e solo se e la sede gia posizionata della OPT. */
+    public record ProviderSeat(String venue, String townCode, Double latitude, Double longitude, Boolean approximate) {}
+
+    private Optional<ProviderSeat> providerSeat(ProposalView accepted) {
+        Optional<String> venue;
+        Optional<String> town;
+        if (accepted.provider().kind() == ProviderKind.OPT) {
+            var offer = optOffers.listForBanco().stream().filter(o -> o.id().equals(accepted.offerId())).findFirst();
+            venue = offer.flatMap(o -> o.venue());
+            town = offer.flatMap(o -> o.municipalityCode());
+        } else {
+            var offer = professionalOffers.listForBanco().stream().filter(o -> o.id().equals(accepted.offerId())).findFirst();
+            venue = offer.flatMap(o -> o.venue());
+            town = offer.flatMap(o -> o.municipalityCode());
+        }
+        if (venue.isEmpty() || venue.get().isBlank()) return Optional.empty();
+        var code = town.map(places::canonicalCode);
+        var profile = accepted.provider().kind() == ProviderKind.OPT
+                ? geography.profiles().get(accepted.provider().id()) : null;
+        boolean placed = profile != null && code.flatMap(places::findMunicipality)
+                .map(m -> OrganizationGeography.seatMatches(profile, m.name(), venue.get())).orElse(false);
+        return Optional.of(new ProviderSeat(it.picus.integration.PlaceSearchService.readable(venue.get()), code.orElse(null),
+                placed ? profile.latitude() : null, placed ? profile.longitude() : null,
+                placed ? !"precise".equals(profile.precision()) : null));
+    }
+
     private record DeclaredOffer(DeclaredAvailability availability, Set<DeliveryMode> modes) {}
 
     private Optional<DeclaredOffer> declaredOffer(ProposalView accepted) {

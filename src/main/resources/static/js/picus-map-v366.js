@@ -16,6 +16,14 @@ window.PicusMap = (() => {
     return getComputedStyle(element).getPropertyValue(name).trim() || fallback;
   }
 
+  /** One cartographic style for every map of the application. */
+  function tiles(map, onError) {
+    const esri = name => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${name}/MapServer/tile/{z}/{y}/{x}`,
+      { maxNativeZoom: 16, maxZoom: 17, referrerPolicy: 'strict-origin-when-cross-origin', attribution: 'Tiles © Esri' });
+    esri('World_Light_Gray_Base').on('tileerror', () => onError?.()).addTo(map);
+    esri('World_Light_Gray_Reference').addTo(map);
+  }
+
   /** Returns null when Leaflet is missing: the caller keeps its list usable. */
   function create(holder, { note, recenter, style }) {
     if (!window.L) {
@@ -24,10 +32,7 @@ window.PicusMap = (() => {
       return null;
     }
     const map = L.map(holder, { scrollWheelZoom: false, minZoom: 8, maxZoom: 17 }).setView([40.85, 14.9], 9);
-    const esri = name => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${name}/MapServer/tile/{z}/{y}/{x}`,
-      { maxNativeZoom: 16, maxZoom: 17, referrerPolicy: 'strict-origin-when-cross-origin', attribution: 'Tiles © Esri' });
-    esri('World_Light_Gray_Base').on('tileerror', () => { note.textContent = 'Cartografia Esri non disponibile: restano visibili confini, marker ed elenco.'; }).addTo(map);
-    esri('World_Light_Gray_Reference').addTo(map);
+    tiles(map, () => { note.textContent = 'Cartografia Esri non disponibile: restano visibili confini, marker ed elenco.'; });
 
     const tools = L.control({ position: 'topright' });
     tools.onAdd = () => {
@@ -123,5 +128,5 @@ window.PicusMap = (() => {
     return [lat, (best[0] + best[1]) / 2];
   }
 
-  return { boundaries, create, icon, marker, cluster, representative };
+  return { boundaries, tiles, create, icon, marker, cluster, representative };
 })();
