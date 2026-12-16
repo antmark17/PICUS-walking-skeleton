@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Reperibilità', 'OPERATORE', 'availability')}">
+<head><title>Reperibilità</title></head>
+<body>
+<main class="main" id="main-content" tabindex="-1">
+  <div class="content dashboard-content duty-page">
+    <div class="page-heading"><h1>Reperibilità</h1><p>Indica quando sei reperibile. Le proposte di incarico si accettano a parte.</p></div>
+    <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+    <div class="duty-layout">
+      <th:block th:replace="~{fragments/duty-calendar :: month(${calendar}, '/operator/availability', null)}"></th:block>
+      <aside class="duty-aside">
+        <section class="dashboard-panel duty-panel" aria-labelledby="duty-add">
+          <h2 id="duty-add">Aggiungi intervallo</h2>
+          <form class="g3-form" method="post" th:action="@{/operator/availability}">
+            <label>Giorno<input type="date" name="date" required th:attr="min=${today}" th:value="${today}"></label>
+            <div class="duty-times"><label>Dalle<input type="time" name="start" required value="09:00"></label><label>Alle<input type="time" name="end" required value="13:00"></label></div>
+            <button class="primary-button" type="submit">Aggiungi</button>
+          </form>
+        </section>
+        <section class="dashboard-panel duty-panel" aria-labelledby="duty-list">
+          <h2 id="duty-list">Intervalli del mese</h2>
+          <p class="g3-muted" th:if="${#lists.isEmpty(periods)}">Nessun intervallo dichiarato in questo mese.</p>
+          <ul class="duty-list" th:unless="${#lists.isEmpty(periods)}">
+            <li th:each="p : ${periods}">
+              <div class="duty-item"><strong th:text="${picusUi.date(p.date())}"></strong><span th:text="|${picusUi.time(p.start())}–${picusUi.time(p.end())}|"></span></div>
+              <details th:if="${!p.date().isBefore(today)}"><summary>Modifica</summary>
+                <form class="g3-form" method="post" th:action="@{/operator/availability/{id}(id=${p.id()})}">
+                  <input type="hidden" name="version" th:value="${p.version()}">
+                  <label>Giorno<input type="date" name="date" required th:attr="min=${today}" th:value="${p.date()}"></label>
+                  <div class="duty-times"><label>Dalle<input type="time" name="start" required th:value="${picusUi.time(p.start())}"></label><label>Alle<input type="time" name="end" required th:value="${picusUi.time(p.end())}"></label></div>
+                  <button class="secondary-button" type="submit">Salva</button>
+                </form>
+                <form class="duty-remove" method="post" th:action="@{/operator/availability/{id}/remove(id=${p.id()})}">
+                  <input type="hidden" name="version" th:value="${p.version()}"><input type="hidden" name="month" th:value="${calendar.month()}">
+                  <button class="g3-destructive-button" type="submit">Elimina intervallo</button>
+                </form>
+              </details>
+            </li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </div>
+</main>
+</body>
+</html>

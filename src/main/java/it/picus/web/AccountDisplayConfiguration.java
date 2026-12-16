@@ -28,6 +28,7 @@ public class AccountDisplayConfiguration implements WebMvcConfigurer {
     private final ObjectProvider<OperatorDirectory> operators;
     @Autowired(required = false) private ProposalUseCases proposals;
     @Autowired(required = false) private AppointmentUseCases appointments;
+    @Autowired(required = false) private it.picus.operators.api.DutyRosterUseCases roster;
 
     public AccountDisplayConfiguration(ObjectProvider<CurrentActorProvider> actors,
             ObjectProvider<OrganizationLookup> organizations, ObjectProvider<OperatorDirectory> operators) {
@@ -45,6 +46,10 @@ public class AccountDisplayConfiguration implements WebMvcConfigurer {
                 String display = resolve(actors.getIfAvailable(), organizations.getIfAvailable(),
                         operators.getIfAvailable(), request.getUserPrincipal().getName());
                 view.addObject("sidebarAccountName", display);
+                // La voce Reperibilita compare solo agli operatori interni.
+                if (roster != null && request.isUserInRole("OPERATORE")) {
+                    view.addObject("operatorHasDutyRoster", roster.currentOperatorHasRoster());
+                }
                 String path = request.getRequestURI().substring(request.getContextPath().length());
                 boolean optPath = path.startsWith("/opt/");
                 boolean operatorPath = path.startsWith("/operator/");

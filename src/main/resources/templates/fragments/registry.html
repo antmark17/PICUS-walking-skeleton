@@ -10,6 +10,7 @@
   <a th:href="@{/banco/organizations}" th:attr="aria-current=${active == 'territory'} ? 'page' : null">Territorio</a>
   <a th:href="@{/banco/organizations/registry}" th:attr="aria-current=${active == 'opt'} ? 'page' : null">OPT</a>
   <a th:href="@{/banco/operators/registry}" th:attr="aria-current=${active == 'operators'} ? 'page' : null">Operatori</a>
+  <a th:href="@{/banco/operators/registry/availability}" th:attr="aria-current=${active == 'availability'} ? 'page' : null">Reperibilità</a>
 </nav>
 
 <header class="g3-dialog-header" th:fragment="dialogHeader(titleId,title,subtitle)">

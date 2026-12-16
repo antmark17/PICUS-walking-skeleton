@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"><body>
+<section class="dashboard-panel duty-calendar" th:fragment="month(calendar, base, operatorId)" aria-labelledby="duty-month">
+  <div class="duty-toolbar">
+    <h2 id="duty-month" th:text="${calendar.title()}">Mese</h2>
+    <nav class="duty-nav" aria-label="Cambia mese">
+      <a class="secondary-button" th:href="@{${base}(month=${calendar.previous()},operatorId=${operatorId})}">Precedente</a>
+      <a class="secondary-button" th:href="@{${base}(operatorId=${operatorId})}">Oggi</a>
+      <a class="secondary-button" th:href="@{${base}(month=${calendar.next()},operatorId=${operatorId})}">Successivo</a>
+    </nav>
+  </div>
+  <div class="duty-weekdays" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span></div>
+  <ol class="duty-grid">
+    <li th:each="day : ${calendar.days()}" class="duty-day" th:classappend="|${day.inMonth() ? '' : 'duty-day--outside'} ${day.today() ? 'duty-day--today' : ''} ${#lists.isEmpty(day.slots()) ? 'duty-day--free' : ''}|">
+      <time th:attr="datetime=${day.date()}"><span class="duty-day-number" th:text="${day.date().getDayOfMonth()}">1</span><span class="duty-day-label" th:text="${day.label()}">lunedì 1</span></time>
+      <ul th:unless="${#lists.isEmpty(day.slots())}">
+        <li th:each="slot : ${day.slots()}"><strong th:text="${slot.time()}">09:00–12:00</strong><span th:unless="${slot.who() == ''}" th:text="${slot.who()}">Operatore</span></li>
+      </ul>
+    </li>
+  </ol>
+</section>
+</body></html>
