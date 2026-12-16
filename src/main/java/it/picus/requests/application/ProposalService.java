@@ -35,6 +35,7 @@ public class ProposalService implements ProposalUseCases {
         this.recipients = recipients; this.matching = matching; this.offers = offers; this.queries = queries; this.clock = clock;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.context.ApplicationEventPublisher publisher;
     @Override @Transactional public ProposalView propose(UUID requestId, ProposeCommand command) {
         var actor = requireBanco();
         Objects.requireNonNull(command, "command");
@@ -82,7 +83,9 @@ public class ProposalService implements ProposalUseCases {
         ProviderProposal proposal = ProviderProposal.pending(requestId, cycle.number(), offer.offerId(), offer.offerVersion(),
                 offer.provider(), offer.recipient(), position + 1, command.selectionReason(),
                 result.missingDependencies(), command.incompleteSearchAcknowledged(), clock.instant());
-        return ProposalViews.proposal(save(proposal, RequestEventType.PROPOSAL_CREATED, actor, command.selectionReason().name()));
+        var saved = save(proposal, RequestEventType.PROPOSAL_CREATED, actor, command.selectionReason().name());
+        publisher.publishEvent(new ProposalSubmitted(saved.id(), saved.recipient(), request.getMisuraRichiesta()));
+        return ProposalViews.proposal(saved);
     }
     @Override @Transactional public ProposalView accept(UUID proposalId, long expectedVersion) {
         var recipient = recipients.currentRecipient();

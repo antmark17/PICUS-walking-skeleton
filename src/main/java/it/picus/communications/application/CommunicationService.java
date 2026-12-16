@@ -1,5 +1,6 @@
 package it.picus.communications.application;
 
+import it.picus.communications.api.CommunicationPublished;
 import it.picus.communications.api.CommunicationUseCases;
 import it.picus.communications.domain.AttachmentPolicy;
 import it.picus.communications.domain.CommunicationRepository;
@@ -46,6 +47,7 @@ public class CommunicationService implements CommunicationUseCases {
         validateMembers(current.role(), members, current.members());
         return repository.updateGroup(id, version, text(name, 120), members);
     }
+    @org.springframework.beans.factory.annotation.Autowired private org.springframework.context.ApplicationEventPublisher events;
     @Override public Preview preview(Selection selection) {
         requireBanco(); return resolve(selection, false, UUID.randomUUID(), Instant.now());
     }
@@ -61,6 +63,9 @@ public class CommunicationService implements CommunicationUseCases {
         var summary = new Summary(preview.token(), text(subject, 200), sender, Instant.now(), current.targetLabel());
         repository.publish(new CommunicationRepository.Message(summary, text(body, 10000),
                 current.targetLabel(), current.recipients()), validatedFiles);
+        // Il canale email si aggancia qui: scrive solo nell'outbox, quindi un errore SMTP non tocca la pubblicazione.
+        current.recipients().stream().collect(java.util.stream.Collectors.groupingBy(r -> r.role())).forEach((role, group) ->
+                events.publishEvent(new CommunicationPublished(summary.id(), role, group.stream().map(r -> r.id()).toList())));
         return summary.id();
     }
     @Override public List<Summary> listSent() { requireBanco(); return repository.sent(); }

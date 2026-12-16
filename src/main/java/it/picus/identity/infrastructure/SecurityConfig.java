@@ -54,7 +54,8 @@ public class SecurityConfig {
                                                                 "/css/**",
                                                                 "/js/**",
                                                                 "/images/**",
-                                                                "/assets/**")
+                                                                "/assets/**",
+                                                                "/notifications/verify")
                                                 .permitAll()
 
                                                 .requestMatchers("/opt/**")

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Notifiche email', ${area}, 'notifications')}">
+<head><title>Notifiche email</title></head>
+<body>
+<main class="main" id="main-content" tabindex="-1">
+  <div class="content dashboard-content mail-page">
+    <div class="page-heading"><h1>Notifiche email</h1><p>Un avviso in più quando il Banco ti scrive o ti propone un incarico. Tutto resta comunque disponibile in PICUS.</p></div>
+    <th:block th:replace="~{fragments/banco-forms :: feedback}"></th:block>
+    <p class="dashboard-notice" role="status" th:unless="${settings.deliveryConfigured()}">L’invio delle email non è configurato su questa installazione.</p>
+
+    <section class="dashboard-panel mail-panel" aria-labelledby="mail-address">
+      <div class="mail-head">
+        <h2 id="mail-address">Indirizzo</h2>
+        <span class="dashboard-status" th:if="${settings.address() != null}" th:attr="data-tone=${settings.verified() ? 'ok' : 'warn'}" th:text="${settings.verified() ? 'Verificato' : 'Da verificare'}"></span>
+      </div>
+      <form class="g3-form mail-row" method="post" th:action="@{${base} + '/address'}">
+        <label>Indirizzo email<input type="email" name="address" maxlength="254" required autocomplete="email" th:value="${settings.address()}"></label>
+        <button class="primary-button" type="submit" th:text="${settings.address() == null ? 'Registra' : 'Aggiorna'}">Registra</button>
+      </form>
+      <div class="mail-actions" th:if="${settings.address() != null}">
+        <form method="post" th:if="${!settings.verified()}" th:action="@{${base} + '/resend'}"><button class="secondary-button" type="submit">Invia di nuovo il collegamento</button></form>
+        <form method="post" th:action="@{${base} + '/remove'}"><button class="g3-destructive-button" type="submit">Rimuovi indirizzo</button></form>
+      </div>
+    </section>
+
+    <section class="dashboard-panel mail-panel" aria-labelledby="mail-choices" th:if="${settings.address() != null}">
+      <h2 id="mail-choices">Che cosa ricevere</h2>
+      <form class="g3-form" method="post" th:action="@{${base} + '/preferences'}">
+        <label class="g3-check"><input type="checkbox" name="communications" value="true" th:checked="${settings.communications()}"> Nuove comunicazioni del Banco</label>
+        <label class="g3-check"><input type="checkbox" name="proposals" value="true" th:checked="${settings.proposals()}"> Nuove proposte di erogazione</label>
+        <button class="secondary-button mail-save" type="submit">Salva preferenze</button>
+      </form>
+    </section>
+  </div>
+</main>
+</body>
+</html>
