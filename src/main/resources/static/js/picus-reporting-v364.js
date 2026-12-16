@@ -114,13 +114,10 @@
       const submit=root.querySelector('#report-submit'), confirmForm=root.querySelector('#report-submit-form');
       const historyTools=history.nextElementSibling;
       const countHeader=counts.querySelector('.g3-section-heading');
-      const stage2=group(saveForm,[counts],'Conteggi della scheda'); // preserve original section and form
-      // Split the numerical form into two readable steps, without cloning controls.
-      const demographics=make('section','dashboard-panel v364b-stage');demographics.id='report-demographics';
-      demographics.append(make('h2','v364b-stage-title','Genere ed età'),groups[2],groups[3],groups[4]);
-      stage2.after(demographics);
-      if(countHeader)countHeader.querySelector('h2').textContent='Beneficiari e categorie';
-      stage2.querySelector('.v364b-stage-title').classList.add('sr-only');
+      const professional=make('section','dashboard-panel v364b-stage');
+      professional.append(make('h2','v364b-stage-title','Dati professionali'),saveForm.querySelector('#report-sheet'));
+      activities.before(professional);
+      if(countHeader)countHeader.querySelector('h2').textContent='Beneficiari e conteggi';
       activities.querySelector('h2').textContent='Attività svolte';
       summary.querySelector('h2').textContent='Riepilogo e invio';
       activities.querySelectorAll('.v364-next').forEach(n=>n.hidden=true);
@@ -139,7 +136,7 @@
       };
       // Continue is navigation only. A draft can be saved on any editing step with original server validations.
       const start=root.querySelector('.g3-notice-success')?.textContent.includes('Bozza salvata')?3:0;
-      wizard({nav,form:saveForm,bar,primary:submit,stages:[{node:activities,title:'Attività'},{node:stage2,title:'Conteggi'},{node:demographics,title:'Genere ed età'},{node:stage4,title:'Riepilogo'}],validateOnSubmitOnly:true,start,onShow:(i,ctrl)=>{
+      wizard({nav,form:saveForm,bar,primary:submit,stages:[{node:professional,title:'Dati professionali'},{node:activities,title:'Attività svolte'},{node:counts,title:'Beneficiari e conteggi'},{node:stage4,title:'Riepilogo e invio'}],validateOnSubmitOnly:true,start,onShow:(i,ctrl)=>{
         if(save&&!bar.contains(save))bar.insertBefore(save,ctrl.next);
         syncActions(i,ctrl);
       }});
@@ -176,12 +173,22 @@
     figure.append(make('figcaption','','Beneficiari per categoria'));
     const available=data.slice(1).filter(entry=>entry.label!=='Nuclei familiari'&&entry.value!==null);
     if(total>0&&available.length){
+      const sections = new Map();
       available.forEach(({label,value})=>{
+        const title = ['Donne','Uomini'].includes(label) ? 'Genere'
+          : label.includes('precedente') ? 'Fasce di età precedenti'
+          : label === 'Minori' || label.startsWith('Età ') ? 'Fasce di età' : 'Categorie trasversali';
+        if (!sections.has(title)) {
+          const section = make('section','stat-distribution');
+          section.append(make('h3','',title));
+          sections.set(title, section);
+          figure.append(section);
+        }
         const row=make('div','v364-bar-row');row.append(make('span','',label),make('strong','',String(value)));
         if(value<=total){const track=make('div','v364-bar-track');track.setAttribute('aria-hidden','true');const fill=make('div','v364-bar-fill');fill.style.width=`${100*value/total}%`;track.append(fill);row.append(track);}
-        figure.append(row);
+        sections.get(title).append(row);
       });
-      figure.append(make('p','',`Base: ${total} beneficiari. Categorie sovrapponibili.`));
+      figure.append(make('p','',`Le categorie trasversali possono sovrapporsi.`));
     }else figure.append(make('p','','Grafico non disponibile. Consulta i conteggi.'));
     const numerical=make('details','v364b-stat-numbers');numerical.append(make('summary','','Tutti i conteggi'));numerical.append(table);
     body.append(figure,numerical);record.replaceChildren(detail);

@@ -39,7 +39,8 @@
         <thead><tr><th scope="col" th:text="${column}">Voce</th><th scope="col">Registrate</th><th scope="col">Confermate</th></tr></thead>
         <tbody>
           <tr th:each="r : ${rows}">
-            <th scope="row"><span th:text="${r.label()}">Voce</span><span class="summary-bar" aria-hidden="true"><span th:style="|width:${summary.registered() == 0 ? 0 : (r.registered() * 100 / summary.registered())}%|"></span></span></th>
+            <th scope="row"><span th:text="${r.label()}">Voce</span><span class="summary-bar" aria-hidden="true"><span th:style="|width:${summary.registered() == 0 ? 0 : (r.registered() * 100.0 / summary.registered())}%|"></span></span>
+              <span class="summary-bar completed" aria-hidden="true"><span th:style="|width:${summary.registered() == 0 ? 0 : (r.completed() * 100.0 / summary.registered())}%|"></span></span></th>
             <td th:text="${r.registered()}">0</td>
             <td th:text="${r.completed()}">0</td>
           </tr>

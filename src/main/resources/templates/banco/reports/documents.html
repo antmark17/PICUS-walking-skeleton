@@ -6,11 +6,11 @@
 <p><a th:href="@{/banco/reports}" class="picus-back-link">Torna alle schede guidate</a></p>
 <section class="dashboard-panel"><h2>Filtri</h2><form class="g3-form" method="get" th:action="@{/banco/reports/documents}"><div class="g3-fields">
 <label>Anno<input type="number" min="1" max="9999" name="year" th:value="${year}" placeholder="Tutti"></label>
-<label>Trimestre<select data-native-select name="quarter"><option value="">Tutti</option><option th:each="q : ${#numbers.sequence(1,4)}" th:value="${q}" th:selected="${q == quarter}" th:text="|T${q}|"></option></select></label>
+<label>Trimestre<select data-native-select name="quarter"><option value="">Tutti</option><option th:each="q : ${#numbers.sequence(1,4)}" th:value="${q}" th:selected="${q == quarter}" th:text="|${q}° trimestre|"></option></select></label>
 <label>Operatore<select data-native-select name="operatorId"><option value="">Tutti</option><option th:each="o : ${operators}" th:value="${o.key}" th:selected="${o.key == operatorId}" th:text="${o.value}"></option></select></label>
 </div><button class="secondary-button" type="submit">Filtra</button></form></section>
 <section class="dashboard-panel"><h2>Archivio documenti</h2><p class="g3-muted">La ricezione non certifica i contenuti: per la rendicontazione ministeriale fa fede il modello ufficiale.</p>
 <p th:if="${#lists.isEmpty(rows)}">Nessun documento per i filtri selezionati.</p><div class="table-wrap" th:unless="${#lists.isEmpty(rows)}"><table class="requests-table"><thead><tr><th>Operatore all'invio</th><th>Periodo</th><th>Documento</th><th>Ricezione</th><th>Azioni</th></tr></thead><tbody>
-<tr th:each="r : ${rows}"><td th:text="${r.operatorName()}"></td><td th:text="|T${r.quarter()} ${r.year()}|"></td><td th:text="${r.filename()}"></td><td th:text="${picusUi.dateTime(r.receivedAt())}"></td><td><a th:href="@{/banco/reports/documents/{id}(id=${r.id()})}">Consulta</a></td></tr>
+<tr th:each="r : ${rows}"><td th:text="${r.operatorName()}"></td><td th:text="|${r.quarter()}° trimestre ${r.year()}|"></td><td th:text="${r.filename()}"></td><td th:text="${picusUi.dateTime(r.receivedAt())}"></td><td><a th:href="@{/banco/reports/documents/{id}(id=${r.id()})}">Consulta</a></td></tr>
 </tbody></table></div></section>
 </div></main></body></html>

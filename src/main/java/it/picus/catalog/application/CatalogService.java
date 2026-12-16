@@ -24,6 +24,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class CatalogService implements CatalogUseCases, MeasureLookup {
+    @org.springframework.beans.factory.annotation.Value("${picus.catalog.academic:false}")
+    private boolean academic;
+
+    private boolean visible(Measure measure) {
+        return !academic || !DemoCatalogSeed.EXCLUDED_FROM_ACADEMIC.contains(measure.id());
+    }
+
     private final MeasureRepository repository;
     private final CurrentActorProvider actors;
 
@@ -37,12 +44,12 @@ public class CatalogService implements CatalogUseCases, MeasureLookup {
         if (actor.role() != ActorRole.OPT && actor.role() != ActorRole.BANCO && actor.role() != ActorRole.OPERATORE) {
             throw new AccessDeniedException("Accesso al catalogo non consentito");
         }
-        return repository.findActive().stream().map(CatalogService::view).toList();
+        return repository.findActive().stream().filter(this::visible).map(CatalogService::view).toList();
     }
 
     @Override public List<MeasureView> listForBanco() {
         requireBanco();
-        return repository.findAll().stream().map(CatalogService::view).toList();
+        return repository.findAll().stream().filter(this::visible).map(CatalogService::view).toList();
     }
 
     @Override @Transactional

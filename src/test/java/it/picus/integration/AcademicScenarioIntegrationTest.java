@@ -35,6 +35,7 @@ class AcademicScenarioIntegrationTest {
     @Autowired AppointmentUseCases appointments;
     @Autowired MatchingUseCases matching;
     @Autowired CatalogUseCases catalog;
+    @Autowired it.picus.catalog.api.MeasureLookup measures;
     @Autowired UserDetailsService users;
 
     @Test void anEmptyDatabaseYieldsEveryScenarioAndTheExpectedOrder() {
@@ -42,8 +43,12 @@ class AcademicScenarioIntegrationTest {
         assertFalse(scenario.prepare(), "lo scenario di avvio deve essere completo");
         as("banco");
         var inactive = catalog.listForBanco().stream().filter(m -> !m.active()).map(m -> m.id()).toList();
-        assertTrue(inactive.containsAll(AcademicDatasetLoader.NOT_OFFERED));
-        assertEquals(5, inactive.size());
+        assertTrue(inactive.isEmpty());
+        assertEquals(7, catalog.listForBanco().size());
+        for (var id : AcademicDatasetLoader.NOT_OFFERED) {
+            assertTrue(measures.findById(id).isPresent());
+            assertTrue(catalog.listForBanco().stream().noneMatch(m -> m.id().equals(id)));
+        }
         var all = requests.listForBanco();
         var statuses = all.stream().map(r -> r.status().name()).distinct().sorted().toList();
         System.out.println("SCENARI richieste=" + all.size() + " stati=" + statuses

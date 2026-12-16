@@ -22,7 +22,7 @@
             <dt>Uomini</dt>
             <dd th:classappend="${s.men() == null ? 'v364b-missing' : ''}" th:text="${s.men() == null ? 'Non dichiarato' : s.men()}"></dd>
         </div>
-        </dl></section><section class="v364b-stat-group"><h3>Fasce di età precedenti</h3><dl>
+        </dl></section><section class="v364b-stat-group" th:if="${s.adults18To64() != null or s.seniors65Plus() != null}"><h3>Fasce di età precedenti</h3><dl>
             <div>
             <dt>Adulti 18–64 (classificazione precedente)</dt>
             <dd th:classappend="${s.adults18To64() == null ? 'v364b-missing' : ''}" th:text="${s.adults18To64() == null ? 'Non dichiarato' : s.adults18To64()}"></dd>
@@ -113,7 +113,7 @@
     </div>
     <section class="dashboard-panel v364b-overview" th:fragment="reportOverview(report)">
         <header class="v364b-overview-head">
-        <h2 th:text="|T${report.summary().quarter()} ${report.summary().year()}|"></h2>
+        <h2 th:text="|${report.summary().quarter()}° trimestre ${report.summary().year()}|"></h2>
         <p class="dashboard-status" data-g3-label th:attr="data-badge=${report.summary().status().name()}"
             th:text="${picusUi.label(report.summary().status().name())}"></p>
         </header>

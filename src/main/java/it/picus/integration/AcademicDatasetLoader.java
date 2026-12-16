@@ -73,8 +73,7 @@ public class AcademicDatasetLoader {
     }
 
     /** Misure del catalogo ufficiale che l'ambiente accademico non offre (restano in catalogo e nello storico). */
-    static final List<UUID> NOT_OFFERED = List.of(DemoCatalogSeed.OTHER, DemoCatalogSeed.FOOD_EDUCATION,
-            DemoCatalogSeed.SERVICE_ACCOMPANIMENT, DemoCatalogSeed.SERVICE_GUIDANCE, DemoCatalogSeed.FAMILY_BUDGET);
+    static final List<UUID> NOT_OFFERED = DemoCatalogSeed.EXCLUDED_FROM_ACADEMIC;
 
     /** Solo le misure mai modificate: una riattivazione del Banco non viene annullata al riavvio. */
     @Order(2)

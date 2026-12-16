@@ -8,7 +8,7 @@
 <section class="dashboard-panel"><dl class="dashboard-profile">
 <div><dt>Identificativo ricevuta</dt><dd th:text="${receipt.id()}"></dd></div>
 <div><dt>Operatore all'invio</dt><dd th:text="${receipt.operatorName()}"></dd></div>
-<div><dt>Periodo</dt><dd th:text="|T${receipt.quarter()} ${receipt.year()}|"></dd></div>
+<div><dt>Periodo</dt><dd th:text="|${receipt.quarter()}° trimestre ${receipt.year()}|"></dd></div>
 <div><dt>Ricezione</dt><dd th:text="${picusUi.dateTime(receipt.receivedAt())}"></dd></div>
 <div><dt>Nome documento</dt><dd th:text="${receipt.filename()}"></dd></div>
 <div><dt>Dimensione in byte</dt><dd th:text="${receipt.size()}"></dd></div>

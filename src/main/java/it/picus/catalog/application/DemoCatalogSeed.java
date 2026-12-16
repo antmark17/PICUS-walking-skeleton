@@ -32,6 +32,9 @@ public class DemoCatalogSeed implements ApplicationRunner {
     public static final UUID LEGAL_PROTECTION = UUID.fromString("77000000-0000-4000-8000-000000000011");
     public static final UUID OTHER = UUID.fromString("77000000-0000-4000-8000-000000000012");
 
+    public static final List<UUID> EXCLUDED_FROM_ACADEMIC = List.of(
+            OTHER, FOOD_EDUCATION, SERVICE_ACCOMPANIMENT, SERVICE_GUIDANCE, FAMILY_BUDGET);
+
     private final MeasureRepository repository;
 
     public DemoCatalogSeed(MeasureRepository repository) {
