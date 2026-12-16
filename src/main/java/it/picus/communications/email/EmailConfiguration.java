@@ -57,7 +57,11 @@ public class EmailConfiguration {
 
     private static void writeEml(Path directory, String from, String to, String subject, String body) throws Exception {
         Files.createDirectories(directory);
-        var mime = message(new MimeMessage(jakarta.mail.Session.getInstance(new Properties())), from, to, subject, body);
+        // Without mail.from, JavaMail resolves the local host name to build the Message-ID:
+        // on Windows that takes several seconds per message.
+        var properties = new Properties();
+        properties.setProperty("mail.from", from);
+        var mime = message(new MimeMessage(jakarta.mail.Session.getInstance(properties)), from, to, subject, body);
         var file = directory.resolve(Instant.now().toEpochMilli() + "-" + UUID.randomUUID().toString().substring(0, 8) + ".eml");
         try (var out = Files.newOutputStream(file)) {
             mime.writeTo(out);
