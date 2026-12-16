@@ -111,3 +111,12 @@ Gli ADR 001–016 non riportano uno stato esplicito nell'issue.
 7. Firma della scheda solo sul documento originale.
 8. Email: consegna «almeno una volta», massimo 5 tentativi.
 9. Approvazione di ADR-017, 018, 019.
+
+## Aggiornamento puntuale V36.9.1
+
+- US-MIS-03/04. Seed di dodici conservato, viste accademiche filtrate per cinque UUID iniziali. Verifiche AcademicScenarioIntegrationTest e CatalogIntegrationTest. Nessuna modifica alla graduatoria.
+- US-REQ-08. RequestRejectionIntegrationTest verifica evento, motivo e isolamento OPT. Playwright conferma il testo del caso Prima assistenza medica.
+- US-INT-01/02/03. Via Roma 1 a Salerno selezionata e riletta dopo la creazione. Mappa in presenza, collegamento Google e calendario scaricato. Remoto senza mappa.
+- US-DISP-01 e US-COM-04. Cambio operatore automatico e allegato confrontato byte per byte.
+- US-REQ-01/07. Persona e nucleo compaiono nei vincoli di privacy e contatto. Lo scenario di usabilità nell’elaborato parla di selezione. Resta da confermare col committente l’obbligo di un campo nella richiesta.
+- SEC-01/02. Accesso OPT a Banco negato con 403 e login revocato respinto. Per limiti ed evidenze vedere V36.9.1-FINAL-POLISH.md.

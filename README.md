@@ -324,3 +324,6 @@ PICUS is an academic integrated implementation with synthetic demonstration data
 **Project:** PICUS — Banco Alimentare Campania\
 **Development baseline:** Integrated G1 + G2 + G3, V36.9\
 **Repository:** <https://github.com/antmark17/PICUS-walking-skeleton>
+## Academic demo V36.9.1
+
+See [video scenarios](docs/DEMO-SCENARIOS.md) and [verification notes](docs/V36.9.1-FINAL-POLISH.md). The academic profile shows seven initial measures and subsequent Banco additions. The standard twelve-entry seed and historical lookups remain available. Use a new data directory for a fresh recording.

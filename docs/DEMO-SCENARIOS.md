@@ -48,14 +48,14 @@ Per passare da un ruolo all'altro conviene tenere tre finestre separate (normale
 6. `banco` → Programma appuntamento. L'indirizzo è già quello della sede (Via Ligea), con la posizione. Si può cercare un altro indirizzo oppure toccare la mappa. Indicare data, orari, referente, telefono → Crea appuntamento. *Atteso:* «Attesa conferma OPT».
 7. `opt_demo_04` → Appuntamenti → apre l'appuntamento → **Conferma dettagli**.
 8. `banco` → stessa richiesta → Pubblica.
-9. `opt_demo_02` → Le mie richieste → la richiesta. *Atteso:* appuntamento «Pubblicato», mappa, «Apri in OpenStreetMap», **Aggiungi al calendario** (scarica il file `.ics`).
+9. `opt_demo_02` → Le mie richieste → la richiesta. *Atteso:* appuntamento «Pubblicato», mappa, «Apri in Google Maps», **Aggiungi al calendario** (scarica il file `.ics`).
 
 ## 3. Rifiuto definitivo (REQ-08)
 
 - `opt_demo_01` → Nuova richiesta → **Prima assistenza medica**.
 - `banco` → apre → Avvia elaborazione. *Atteso:* «Nessun erogatore disponibile».
 - Menu «Altre operazioni» (⋯) → Rifiuta richiesta → «Nessun erogatore idoneo» → conferma.
-- `opt_demo_01` → la richiesta. *Atteso:* «Rifiutata» e l'evento nella scheda Avanzamento.
+- `opt_demo_01` → la richiesta. *Atteso:* «Rifiutata», «Il Banco non ha trovato un erogatore idoneo per questa misura» e lo storico in Avanzamento.
 
 ## 4. Centro PICUS da remoto
 
@@ -89,7 +89,7 @@ In questo ambiente **nessuna email esce dal computer**: ogni messaggio è un fil
 
 ## 9. Rendicontazione e riepiloghi (REN-01, 02; MIS-05; REP-01, 02, 03)
 
-- `operator_internal` → Le mie schede: T4 «Inviata». `operator_external` → la bozza: compilare i campi e Salva bozza.
+- `operator_internal` → Le mie schede: 4° trimestre 2026 «Inviata». `operator_external` → la bozza: compilare i campi e Salva bozza.
 - `banco` → Rendicontazione → apre la scheda ricevuta → Scarica PDF / CSV.
 - `opt_demo_01` → Offerte e rendicontazione → Conteggi trimestrali; `banco` → Statistiche OPT.
 - `banco` → Riepiloghi → filtri → **Esporta CSV**. *Atteso:* solo conteggi aggregati.
@@ -105,3 +105,14 @@ In questo ambiente **nessuna email esce dal computer**: ogni messaggio è un fil
 Scenario 1 (ordine dei candidati) → 2 (richiesta fino al calendario) → 5 (comunicazione e posta di prova) → 7 (reperibilità) → 9 (riepiloghi ed esportazione) → 10 (accesso negato).
 
 Cosa non mostrare come fatto: invio di email reali, importazione nel calendario di un telefono se non è stata provata prima, prove di carico.
+
+## Ripresa V36.9.1 su dataset nuovo
+
+Per la registrazione di dicembre 2026 usare una directory dedicata mai aperta prima. Le date cambiano al primo avvio. Cercare le righe per misura, richiedente e azione. Non inquadrare credenziali o token. Usare le tre sessioni indicate in Preparazione.
+
+1. Con `banco`, Salerno, aprire Tutela legale di Croce Bianca con «Scegli erogatore». Mostrare mappa e graduatoria dello scenario 1 prima di modificare gli appuntamenti.
+2. In Richieste aprire Sostegno scolastico di +SUD con «Programma appuntamento». Sostituire la sede con «Via Roma 1» a Salerno, scegliere il primo suggerimento esatto e mostrare il punto. Indicare il prossimo martedì libero dalle 11 alle 12, referente «Referente Demo» e numero sintetico 390000000000. Creare e ricaricare. Atteso «Attesa OPT» e stesso indirizzo.
+3. Con `opt_demo_01`, Salerno, aprire l’appuntamento pubblicato Accoglienza e ascolto. Scorrere il dettaglio fino alla mappa, mostrare l’avviso di precisione e scaricare il calendario. Con `opt_demo_12`, Castellabate, mostrare Sostegno psicologico da remoto senza mappa.
+4. Tornare a `opt_demo_01` e aprire Prima assistenza medica già rifiutata. Leggere il motivo sopra lo storico. In Comunicazioni aprire «Calendario delle consegne di gennaio» e scaricare calendario-consegne.txt. Il testo riporta 12, 21 e 30 gennaio.
+5. Con `operator_external`, Cava de’ Tirreni, aprire la bozza in Le mie schede. Indicare Salerno come luogo di nascita simulato. Passare per attività e conteggi, tornare al primo passo e salvare. Riaprire e verificare il valore. Nel riepilogo confermare l’accuratezza e inviare. Questa azione cambia lo stato della bozza.
+6. Con `banco`, aprire Rendicontazione e la scheda dell’Operatore Esterno. Verificare Salerno e scaricare PDF e CSV. Chiudere con Statistiche OPT, Sostegno scolastico di Croce Bianca, quindi Riepiloghi. Le categorie trasversali possono sovrapporsi.

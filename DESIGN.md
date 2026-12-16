@@ -60,3 +60,7 @@ approssimativa / da confermare, grigio = non verificato. Mai rosso: l'indirizzo 
 
 Debito noto (rilevato con Hallmark, non corretto): molti colori sono scritti direttamente nei fogli storici invece che nei
 token e diverse spaziature escono dalla scala di 4 px. Un riordino va fatto come lavoro a sé, con confronto visivo.
+
+## V36.9.1 · gerarchia e densità
+
+Queste indicazioni prevalgono sulle precedenti. Inter, titoli antracite, verde per azioni e stati, arancione per selezione e precisione approssimativa. In picus-polish.css il titolo varia da 24 a 30 px, i pannelli usano 18 px e i gruppi 15 px. I conteggi hanno cifre tabulari. Nei riepiloghi la barra superiore indica le registrate e quella inferiore le confermate, con la stessa base. La scheda mantiene un solo form di salvataggio. Lo stepper porta il focus sul passaggio e conserva i controlli durante la navigazione. Le mappe usano PicusMap.tiles e riservano la numerazione al matching.
