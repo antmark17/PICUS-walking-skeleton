@@ -41,6 +41,7 @@ class SyntheticDemoDatasetIntegrationTest {
     @Autowired UserDetailsService users;
     @Autowired RequestUseCases requests;
     @Autowired MatchingUseCases matching;
+    @Autowired it.picus.identity.application.OptAccountManagementService accounts;
 
     @Test void populatesAcrossFiveProvincesThroughTheApprovalWorkflowOnlyOnce() throws Exception {
         try (var in = new ClassPathResource("data/official-opt/opt-campania-2026-12-15.json").getInputStream()) {
@@ -54,7 +55,11 @@ class SyntheticDemoDatasetIntegrationTest {
                 UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
         var all = offers.listForBanco();
         SecurityContextHolder.clearContext();
-        var synthetic = all.stream().filter(o -> o.venue().orElse("").startsWith(SyntheticDemoDataset.VENUE_PREFIX)).toList();
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities()));
+        var synthetic = all.stream().filter(o -> accounts.findAccount(o.organizationId())
+                .map(a -> a.username().startsWith("opt_demo_")).orElse(false)).toList();
+        SecurityContextHolder.clearContext();
         assertEquals(added, synthetic.size());
         assertTrue(synthetic.stream().allMatch(o -> o.status() == ProviderOfferStatus.APPROVED));
         long organizations = synthetic.stream().map(o -> o.organizationId()).distinct().count();

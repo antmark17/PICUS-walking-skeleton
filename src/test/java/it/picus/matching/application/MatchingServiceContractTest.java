@@ -62,7 +62,7 @@ class MatchingServiceContractTest {
         service = new MatchingService(actors, requests, measures, territories, List.of(optSource, operatorSource, remoteSource),
                 workloadProvider, attemptProvider, new ProviderRankingPolicy(), Clock.fixed(asOf, ZoneOffset.UTC));
     }
-    @Test void integratesAllPortsAndPrioritizesLocalOperatorOverFarOptDespiteHigherLoad() {
+    @Test void integratesAllPortsAndKeepsOnlyReachableProvidersWithoutRemoteFallback() {
         var farOpt = supply(ProviderKind.OPT, "FAR");
         var localOperator = supply(ProviderKind.PROGRAM_OPERATOR, "NEIGHBOR");
         var remote = supply(ProviderKind.PICUS_REMOTE, null);
@@ -74,9 +74,9 @@ class MatchingServiceContractTest {
         assertTrue(result.complete());
         assertTrue(result.loadOrderingComplete());
         assertEquals(asOf, result.searchedAt());
-        assertEquals(List.of(localOperator.provider(), farOpt.provider()), result.candidates().stream().map(ProviderCandidateDto::provider).toList());
+        assertEquals(List.of(localOperator.provider()), result.candidates().stream().map(ProviderCandidateDto::provider).toList());
         assertEquals(40, result.candidates().getFirst().activeAppointmentLoad().orElseThrow());
-        assertEquals(List.of(remote.provider()), result.remoteFallback().stream().map(ProviderCandidateDto::provider).toList());
+        assertTrue(result.remoteFallback().isEmpty(), "con un erogatore nel territorio il Centro PICUS non e proposto");
         verify(workloads).activeAssignedAppointments(Set.of(farOpt.provider(), localOperator.provider(), remote.provider()), asOf);
         verify(attempts).excludedInCurrentCycle(requestId);
     }
@@ -91,7 +91,7 @@ class MatchingServiceContractTest {
         var result = service.findCandidates(requestId);
         assertTrue(result.complete());
         assertEquals(List.of(professional.provider(), other.provider()), result.candidates().stream().map(ProviderCandidateDto::provider).toList());
-        assertEquals(List.of(remote.provider()), result.remoteFallback().stream().map(ProviderCandidateDto::provider).toList());
+        assertTrue(result.remoteFallback().isEmpty());
         verify(workloads).activeAssignedAppointments(Set.of(other.provider(), professional.provider(), remote.provider()), asOf);
     }
     @Test void historyExcludesDeclinedOrUnavailableProviderUsingStableIdentity() {

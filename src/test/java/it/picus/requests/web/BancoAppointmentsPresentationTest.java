@@ -21,7 +21,7 @@ class BancoAppointmentsPresentationTest {
         var appointments = mock(AppointmentUseCases.class);
         var controller = new BancoWorkflowController(null, null, mock(RequestReadUseCases.class), lifecycle,
                 mock(MatchingUseCases.class), proposals, appointments, mock(TerritoryUseCases.class),
-                mock(OrganizationLookup.class), mock(OperatorDirectory.class), requests);
+                mock(OrganizationLookup.class), mock(OperatorDirectory.class), requests, java.time.Clock.systemUTC());
         UUID org = UUID.randomUUID();
         var ready = new RequestView(UUID.randomUUID(), org, "Misura", RequestStatus.IN_ELABORAZIONE, Instant.now());
         var pending = new RequestView(UUID.randomUUID(), org, "Misura", RequestStatus.IN_ELABORAZIONE, Instant.now());

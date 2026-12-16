@@ -23,7 +23,8 @@
       const li = make('li'); const dot = make('i', 'v366-dot', text); dot.dataset.kind = kind; li.append(dot, label); legend.append(li);
     }
     const note = make('p', 'v361-note'); note.setAttribute('role', 'status');
-    frame.append(holder); column.append(frame, legend, note); board.prepend(column);
+    const remoteNote = make('p', 'v361-note', 'Servizio da remoto: non ha una sede sulla mappa.'); remoteNote.hidden = true;
+    frame.append(holder); column.append(frame, legend, remoteNote, note); board.prepend(column);
     board.classList.add('is-enhanced');
 
     let map = null, layer = null, selected = cards[0], fitted = false;
@@ -78,6 +79,7 @@
     function select(card, move) {
       selected = card;
       cards.forEach(c => { c.hidden = c !== card; });
+      remoteNote.hidden = card.dataset.mapRemote !== 'true';
       links.forEach(a => a.dataset.rank === card.dataset.offer ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
       const at = place(card).at;
       if (map) {
@@ -121,14 +123,6 @@
       event.preventDefault();
       select(cards.find(c => c.dataset.offer === a.dataset.rank), true);
     }));
-    const workflow = root.closest('#g3-workflow-content');
-    const reject = workflow?.querySelector('form.g3-final-decision input[name="operation"][value="reject"]')?.closest('form')?.closest('details');
-    if (reject) {
-      const foot = make('div', 'v565-foot');
-      foot.append(make('span', '', 'Nessuna soluzione?'), button('secondary-button', 'Rifiuta richiesta', () => { reject.open = true; reject.scrollIntoView({ block: 'center' }); reject.querySelector('select,button')?.focus(); }));
-      board.querySelector('.v367-rank').append(foot);
-    }
-
     /* The panel may still be inside an inactive tab: build the map as soon as it has a size. */
     const resize = new ResizeObserver(() => { if (!holder.clientWidth) return; setup(); if (!fitted && points().length) { fitted = true; fit(); } });
     resize.observe(holder);
@@ -157,7 +151,7 @@
     const note = make('p', 'v361-note'); note.setAttribute('role', 'status');
     const legend = make('ul', 'v366-legend'); legend.setAttribute('aria-label', 'Legenda');
     for (const [kind, label, text] of [['precise', 'OPT, posizione precisa', ''], ['approx', 'OPT, posizione approssimativa', ''],
-      ['indicative', 'Posizione indicativa del comune', ''], ['professional', 'Operatore professionale (comune)', 'P'], ['selected', 'Selezionato', '']]) {
+      ['indicative', 'Posizione indicativa del comune', ''], ['professional', 'Operatore del programma (comune)', 'P'], ['selected', 'Selezionato', '']]) {
       const li = make('li'); const dot = make('i', 'v366-dot', text); dot.dataset.kind = kind; li.append(dot, label); legend.append(li);
     }
     for (const [cls, label] of [['v366-line', 'Verde: comuni con offerte']]) {
@@ -175,8 +169,9 @@
       if (!centres.has(code)) centres.set(code, byCode.has(code) ? P.representative(byCode.get(code).feature) : null);
       return centres.get(code);
     };
-    const kindOf = row => (row.querySelector('.g3-provider-name p')?.textContent || '').includes('Professionista') ? 'professional' : 'opt';
-    const title = row => row.querySelector('h3')?.textContent.trim() || 'Risultato';
+    const kindOf = row => row.dataset.providerKind === 'professional' ? 'professional' : 'opt';
+    // The selected card moves its body into the detail pane: the row identity is what always stays in the list.
+    const title = row => row.querySelector('.v363b-row-identity strong, h3')?.textContent.trim() || 'Offerta';
     function place(row) {
       if (row.dataset.mapRemote === 'true') return { precision: 'remote', at: null };
       if (row.dataset.mapLat) return { precision: row.dataset.mapPrecision, at: [Number(row.dataset.mapLat), Number(row.dataset.mapLon)] };
@@ -192,7 +187,7 @@
       const isSelected = row === selected;
       const professional = kindOf(row) === 'professional';
       const kind = isSelected ? 'selected' : professional ? 'professional' : precision;
-      const label = `${title(row)}. ${professional ? 'Operatore professionale' : 'OPT erogatrice'}. ${PLACE[precision]}`;
+      const label = `${title(row)}. ${professional ? 'Operatore del programma' : 'OPT erogatrice'}. ${PLACE[precision]}`;
       P.marker(layer, at, { icon: P.icon(kind, professional && !isSelected ? 'P' : ''), title: label, alt: label, zIndexOffset: isSelected ? 1000 : 0 }, () => focus(row, false, true));
     }
 
@@ -253,7 +248,7 @@
         const li = make('li', 'v356-result-row' + (row === selected ? ' is-focused' : '')); li.source = row;
         const copy = make('div', 'v356-result-copy');
         copy.append(button('v366-result-name', title(row), () => focus(row, true)),
-          make('span', '', [kindOf(row) === 'professional' ? 'Operatore professionale' : 'OPT erogatrice', where.precision === 'remote' ? '' : townName(row)].filter(Boolean).join(', ')),
+          make('span', '', [kindOf(row) === 'professional' ? 'Operatore del programma' : 'OPT erogatrice', where.precision === 'remote' ? '' : townName(row)].filter(Boolean).join(', ')),
           make('span', 'v366-item-meta', PLACE[where.precision]));
         li.append(copy, button('secondary-button v356-go', 'Mostra in elenco', () => { focus(row, false); show(row); }));
         list.append(li);

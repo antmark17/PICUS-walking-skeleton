@@ -90,6 +90,9 @@ class CommunicationMvcIntegrationTest {
         var detail = detail(BASE, message, banco);
         assertEquals(List.of(a), detail.recipients().stream().map(r -> r.id()).toList());
         assertEquals(List.of(), detail(OPT, message, aSession).recipients());
+        // La casella del destinatario deve rendersi anche quando contiene messaggi.
+        mvc.perform(get(OPT).session(aSession)).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-label=\"Mittente\">Banco Alimentare</td>")));
     }
     @Test void operatorGroupsAndAllOperatorsExcludeOptPersonnel() throws Exception {
         UUID ext = UUID.randomUUID();

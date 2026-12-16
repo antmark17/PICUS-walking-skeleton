@@ -26,9 +26,11 @@ public class OperatorReportsController {
     private final TerritoryUseCases territory;
     private final ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures;
     private final ObjectProvider<CompletedActivityLookup> completed;
+    private final it.picus.organizations.api.OrganizationLookup organizations;
     public OperatorReportsController(QuarterlyReportUseCases reports,CatalogUseCases catalog,TerritoryUseCases territory,
-                                     ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures,ObjectProvider<CompletedActivityLookup> completed){
-        this.reports=reports;this.catalog=catalog;this.territory=territory;this.reportingMeasures=reportingMeasures;this.completed=completed;
+                                     ObjectProvider<it.picus.reporting.api.MeasureLookup> reportingMeasures,ObjectProvider<CompletedActivityLookup> completed,
+                                     it.picus.organizations.api.OrganizationLookup organizations){
+        this.organizations=organizations;this.reports=reports;this.catalog=catalog;this.territory=territory;this.reportingMeasures=reportingMeasures;this.completed=completed;
     }
     @GetMapping
     public String index(@RequestParam(required=false) Integer year,@RequestParam(required=false) Integer quarter,@RequestParam(required=false) ReportStatus status,Model model,Principal principal,jakarta.servlet.http.HttpServletRequest request){
@@ -86,7 +88,7 @@ public class OperatorReportsController {
         var editable=ReportWebSupport.editable(report);List<MeasureView> measures=List.of();boolean catalogAvailable=false;
         if(editable){try{measures=catalog.listActiveMeasures();catalogAvailable=reportingMeasures.getIfAvailable()!=null;}catch(AccessDeniedException ex){/* Il catalogo G2 attuale non ammette OPERATORE. */}}
         model.addAttribute("report",report);model.addAttribute("unsavedForm",error!=null);model.addAttribute("formData",form);model.addAttribute("editable",editable);model.addAttribute("measures",measures);model.addAttribute("catalogAvailable",catalogAvailable);
-        var municipalities=editable?territory.listMunicipalities():List.<it.picus.territory.api.MunicipalityView>of();model.addAttribute("municipalities",municipalities);model.addAttribute("measureIds",measures.stream().map(m->m.id().toString()).toList());model.addAttribute("municipalityNames",municipalities.stream().map(m->m.name()).toList());model.addAttribute("importAvailable",completed.getIfAvailable()!=null);
+        var municipalities=editable?territory.listMunicipalities():List.<it.picus.territory.api.MunicipalityView>of();model.addAttribute("municipalities",municipalities);model.addAttribute("organizations",editable?organizations.listKnown().stream().sorted(Comparator.comparing(o->o.name(),String.CASE_INSENSITIVE_ORDER)).toList():List.of());model.addAttribute("measureIds",measures.stream().map(m->m.id().toString()).toList());model.addAttribute("municipalityNames",municipalities.stream().map(m->m.name()).toList());model.addAttribute("importAvailable",completed.getIfAvailable()!=null);
         var descriptions=new LinkedHashMap<String,String>();report.activities().forEach(a->descriptions.put(a.measureId().toString(),a.measureDescription()));model.addAttribute("measureDescriptions",descriptions);
         var imported=new HashMap<String,ReportActivityDto>();report.activities().stream().filter(a->a.origin()==ActivityOrigin.PICUS).forEach(a->imported.put(a.id().toString(),a));model.addAttribute("importedDetails",imported);model.addAttribute("hasIncompleteActivities",report.activities().stream().anyMatch(ReportActivityDto::requiresEndTimeCompletion));
         if(error!=null)model.addAttribute("reportError",error);ReportWebSupport.account(model,principal);return "operator/reports/detail";

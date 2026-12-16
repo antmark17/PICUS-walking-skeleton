@@ -107,9 +107,10 @@ class TerritorialDemoIntegrationTest {
         var found = matching.findCandidates(request).candidates().stream()
                 .filter(c -> java.util.Set.of(same, near, far, requester).contains(c.provider().id())).toList();
         SecurityContextHolder.clearContext();
-        assertEquals(java.util.List.of(same, near, far), found.stream().map(c -> c.provider().id()).toList());
-        assertEquals(java.util.List.of(GeographicArea.SAME_MUNICIPALITY, GeographicArea.ADJACENT_MUNICIPALITY,
-                GeographicArea.OTHER_MUNICIPALITY), found.stream().map(c -> c.area()).toList());
+        // Napoli non confina con Eboli: l'OPT lontana non e un candidato, per quanto libera.
+        assertEquals(java.util.List.of(same, near), found.stream().map(c -> c.provider().id()).toList());
+        assertEquals(java.util.List.of(GeographicArea.SAME_MUNICIPALITY, GeographicArea.ADJACENT_MUNICIPALITY),
+                found.stream().map(c -> c.area()).toList());
     }
 
     @Autowired it.picus.identity.application.OptAccountManagementService accounts;

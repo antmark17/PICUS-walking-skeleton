@@ -18,8 +18,8 @@
  <table class="comm-table"><caption class="sr-only" th:text="${sent ? 'Storico delle comunicazioni inviate' : 'Comunicazioni ricevute dal Banco'}"></caption>
  <thead><tr><th scope="col">Oggetto</th><th scope="col">Mittente</th><th scope="col">Data di invio</th><th scope="col" th:if="${sent}">Destinatari</th><th scope="col"><span class="sr-only">Dettaglio</span></th></tr></thead>
  <tbody><tr th:each="row : ${rows}" data-comm-row th:attr="data-search=|${row.subject()} ${row.sender()}|,data-date=${row.sentAt()}">
-  <td class="comm-subject"><svg th:replace="~{communications/ui :: icon('mail')}"></svg><a th:href="@{${base + '/' + row.id()}}" th:text="${row.subject()}"></a></td><td data-label="Mittente" th:text="${row.sender()}"></td><td data-label="Inviata il" class="comm-time" th:text="${picusUi.dateTime(row.sentAt())}"></td>
-  <td th:if="${sent}" class="comm-muted comm-recipient-hint">Nel dettaglio dell’invio</td><td class="comm-row-action"><a th:href="@{${base + '/' + row.id()}}" th:attr="aria-label=|Apri ${row.subject()}|">Apri<svg th:replace="~{communications/ui :: icon('next')}"></svg></a></td>
+  <td class="comm-subject"><svg th:replace="~{communications/ui :: icon('mail')}"></svg><a th:href="@{${base + '/' + row.id()}}" th:text="${row.subject()}"></a></td><td data-label="Mittente">Banco Alimentare</td><td data-label="Inviata il" class="comm-time" th:text="${picusUi.dateTime(row.sentAt())}"></td>
+  <td th:if="${sent}" class="comm-muted comm-recipient-hint" data-label="Destinatari" th:text="${row.targetLabel()}"></td><td class="comm-row-action"><a th:href="@{${base + '/' + row.id()}}" th:attr="aria-label=|Apri ${row.subject()}|">Apri<svg th:replace="~{communications/ui :: icon('next')}"></svg></a></td>
  </tr></tbody></table>
 </div>
 <div th:fragment="noResults" class="comm-empty" data-no-results hidden><h3>Nessun risultato</h3><p>Prova un’altra ricerca o azzera i filtri.</p><button class="secondary-button" type="button" data-reset>Azzera filtri</button></div>

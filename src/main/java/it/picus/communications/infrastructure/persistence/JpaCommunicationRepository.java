@@ -89,5 +89,5 @@ public class JpaCommunicationRepository implements CommunicationRepository {
                 .getResultList().stream().findFirst().map(a -> new Download(a.filename, a.content));
     }
     private Group toGroup(CommunicationGroupEntity e) { return new Group(e.id, e.name, e.role, e.members, e.version); }
-    private Summary summary(CommunicationMessageEntity e) { return new Summary(e.id, e.subject, e.sender, e.sentAt); }
+    private Summary summary(CommunicationMessageEntity e) { return new Summary(e.id, e.subject, e.sender, e.sentAt, e.targetLabel); }
 }

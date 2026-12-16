@@ -20,7 +20,6 @@
                         <h2>Organizzazioni sul territorio</h2>
                         <p class="v361-total" data-list-total data-noun="organizzazioni" th:text="|${#lists.size(organizations)} organizzazioni|"></p>
                     </div>
-                    <p class="v361-total" th:if="${unassigned > 0}" th:text="|${unassigned} fuori Campania, senza comune operativo|"></p>
                 </div>
                 <th:block th:unless="${#lists.isEmpty(organizations)}">
                     <div class="v361-chips" role="group" aria-label="Filtra per precisione geografica">
@@ -41,7 +40,7 @@
                             <option th:each="m : ${choices}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
                         </select>
                         <select class="g3-input" data-list-filter="origin" aria-label="Origine">
-                            <option value="">Ufficiali e demo</option><option value="official">Elenco ufficiale</option><option value="other">Demo e inserite</option>
+                            <option value="">Origine: tutte</option><option value="official">Elenco ufficiale</option><option value="other">Aggiunte in PICUS</option>
                         </select>
                         <button type="button" class="secondary-button" data-list-reset hidden>Azzera filtri</button>
                     </div>
@@ -90,7 +89,7 @@
                                         <span class="v366-item-text">
                                             <strong th:text="${o.name}"></strong>
                                             <span th:text="${(o.geo.city == '' ? 'Comune non indicato' : o.geo.city) + (o.geo.address == '' ? '' : ', ' + o.geo.address)}"></span>
-                                            <span class="v366-item-meta" th:text="${o.geo.precisionLabel() + (o.geo.official ? '' : '. Demo o inserita') + (o.municipalityCode == '' ? (o.geo.province == 'PZ' ? '. Fuori Campania, comune non disponibile' : '. Comune da assegnare') : '')}"></span>
+                                            <span class="v366-item-meta" th:text="${o.geo.precisionLabel() + (o.geo.official ? '' : '. Aggiunta in PICUS') + (o.municipalityCode == '' ? '. Senza comune operativo' : '')}"></span>
                                         </span>
                                     </button>
                                 </li>

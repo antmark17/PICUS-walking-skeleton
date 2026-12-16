@@ -694,3 +694,4 @@
 .picus-app .v3510-requests .v3510-state[data-state="ANNULLATA"],.picus-app .v3510-detail .v3510-header-state[data-state="ANNULLATA"] {color:#991b1b;}
 .picus-app .v3510-detail #g3-workflow-content[data-request-status="ANNULLATA"] .v359-task-hero {background:#fff1f1;border-color:#e7b9b9;}
 .picus-app .v3510-detail #g3-workflow-content[data-request-status="ANNULLATA"] .v359-task-hero :is(.v359-task-title,.v359-task-kicker) {color:#991b1b;}
+@media (max-width:600px){.picus-app .v3510-detail .v3510-header-state{padding-inline-start:0;border-inline-start:0}}

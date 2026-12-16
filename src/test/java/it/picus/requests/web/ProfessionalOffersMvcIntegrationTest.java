@@ -75,7 +75,7 @@ class ProfessionalOffersMvcIntegrationTest {
         mvc.perform(get(BANCO + "/" + personal.id()).session(banco)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Approva")))
                 .andExpect(content().string(containsString("g3-professional-summary")))
-                .andExpect(content().string(containsString("Vico Equense (demo)")))
+                .andExpect(content().string(containsString("Vico Equense")))
                 .andExpect(content().string(containsString("In attesa di approvazione")))
                 .andExpect(content().string(containsString("Lunedì")))
                 .andExpect(content().string(not(containsString("Candidabile nel matching"))))
@@ -114,17 +114,40 @@ class ProfessionalOffersMvcIntegrationTest {
         mvc.perform(post("/banco/requests/" + requestId + "/start").session(banco).with(csrf())).andExpect(status().is3xxRedirection());
         var search = mvc.perform(get(workflow).session(banco)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("data-candidate-choose=\"" + personal.id() + "\"")))
-                .andExpect(content().string(containsString("data-candidate-choose=\"" + remote.id() + "\""))).andReturn();
-        var matching = (MatchingResult) model(search, "matching");
-        var candidate = matching.remoteFallback().stream().filter(c -> c.offerId().equals(remote.id())).findFirst().orElseThrow();
+                .andExpect(content().string(not(containsString("data-candidate-choose=\"" + remote.id() + "\"")))).andReturn();
+        var territorial = ((MatchingResult) model(search, "matching")).candidates().stream()
+                .filter(c -> c.offerId().equals(personal.id())).findFirst().orElseThrow();
         var detail = (BancoRequestDetailView) model(search, "detail");
+        long remoteVersion = offers(BANCO, banco).stream().filter(o -> o.id().equals(remote.id())).findFirst().orElseThrow().version();
+        // Con un erogatore sul territorio il Centro PICUS non e proponibile, neppure con una richiesta HTTP diretta.
         mvc.perform(post(workflow + "/propose").session(banco).with(csrf())
-                .param("offerId", remote.id().toString()).param("offerVersion", "" + candidate.offerVersion())
+                .param("offerId", remote.id().toString()).param("offerVersion", "" + remoteVersion)
                 .param("cycle", "" + detail.currentSearchCycle()).param("selectionReason", "BANCO_OPERATIONAL_CHOICE")
                 .param("acknowledged", "true"))
+                .andExpect(redirectedUrl(workflow)).andExpect(flash().attributeExists("workflowError"));
+        mvc.perform(post(workflow + "/propose").session(banco).with(csrf())
+                .param("offerId", personal.id().toString()).param("offerVersion", "" + territorial.offerVersion())
+                .param("cycle", "" + detail.currentSearchCycle()).param("selectionReason", "FOLLOW_RECOMMENDATION")
+                .param("acknowledged", "true"))
+                .andExpect(redirectedUrl(workflow)).andExpect(flash().attributeExists("workflowSuccess"));
+        var first = ((BancoRequestDetailView) model(mvc.perform(get(workflow).session(banco)).andExpect(status().isOk()).andReturn(), "detail"))
+                .proposals().getFirst().proposal();
+        mvc.perform(post("/operator/proposals/" + first.id() + "/decline").session(operator).with(csrf())
+                .param("version", "" + first.version()).param("reason", "SCHEDULE_NOT_COMPATIBLE"))
+                .andExpect(redirectedUrl("/operator/proposals")).andExpect(flash().attributeExists("workflowSuccess"));
+        // Rifiutata l'unica alternativa territoriale, compare il ripiego da remoto.
+        var fallback = mvc.perform(get(workflow).session(banco)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-candidate-choose=\"" + remote.id() + "\""))).andReturn();
+        var candidate = ((MatchingResult) model(fallback, "matching")).remoteFallback().stream()
+                .filter(c -> c.offerId().equals(remote.id())).findFirst().orElseThrow();
+        mvc.perform(post(workflow + "/propose").session(banco).with(csrf())
+                .param("offerId", remote.id().toString()).param("offerVersion", "" + candidate.offerVersion())
+                .param("cycle", "" + ((BancoRequestDetailView) model(fallback, "detail")).currentSearchCycle())
+                .param("selectionReason", "FOLLOW_RECOMMENDATION").param("acknowledged", "true"))
                 .andExpect(redirectedUrl(workflow)).andExpect(flash().attributeExists("workflowSuccess"));
         var proposed = (BancoRequestDetailView) model(mvc.perform(get(workflow).session(banco)).andExpect(status().isOk()).andReturn(), "detail");
-        var proposal = proposed.proposals().getFirst().proposal();
+        var proposal = proposed.proposals().stream().map(p -> p.proposal())
+                .filter(p -> p.offerId().equals(remote.id())).findFirst().orElseThrow();
         mvc.perform(get("/operator/proposals").session(other)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Centro PICUS")));
         mvc.perform(post("/operator/proposals/" + proposal.id() + "/accept").session(other).with(csrf()).param("version", "" + proposal.version()))

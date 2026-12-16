@@ -197,5 +197,3 @@ body.picus-app :is(.dashboard-status, .status-pill) {
 
 /* V35.20b title hierarchy: one PICUS title color for pages and dialogs. */
 .picus-app :is(dialog.g3-modal,dialog.g3-signal-dialog,dialog.v3510-action-dialog) > header h2{color:#064e3b}
-.picus-app .picus-simulated{margin:0;padding:6px 16px;background:var(--brand-orange-soft);color:var(--brand-orange-ink);border-bottom:1px solid var(--brand-orange);font:600 13px/18px var(--font);text-align:center}
-.picus-app .picus-simulated{margin:0;padding:6px 16px;background:var(--brand-orange-soft);color:var(--brand-orange-ink);border-bottom:1px solid var(--brand-orange);font:600 13px/18px var(--font);text-align:center}

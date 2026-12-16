@@ -27,7 +27,7 @@ public final class CommunicationModels {
         public Download { bytes = bytes.clone(); }
         @Override public byte[] bytes() { return bytes.clone(); }
     }
-    public record Summary(UUID id, String subject, String sender, Instant sentAt) {}
+    public record Summary(UUID id, String subject, String sender, Instant sentAt, String targetLabel) {}
     public record Detail(Summary summary, String body, String targetLabel, List<Recipient> recipients,
                          List<AttachmentInfo> attachments) {
         public Detail { recipients = List.copyOf(recipients); attachments = List.copyOf(attachments); }

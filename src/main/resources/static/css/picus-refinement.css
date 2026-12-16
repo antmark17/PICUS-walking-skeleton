@@ -1487,11 +1487,6 @@
 .picus-app .sidebar { background:var(--sidebar); }
 .picus-app .sidebar .sidebar-account { background:transparent; }
 .picus-app .sidebar .nav-item:not(.active):hover { background:#EAF3E9; color:var(--foreground); }
-/* One accent for each page, not a coloured border on every card. */
-.picus-app .main > .content > .page-heading {
-  border-inline-start:3px solid var(--g34103-orange);
-  padding-inline-start:12px;
-}
 /* Dashboard activity headings: small consistent brand mark, no tinted blocks. */
 .picus-app .main .content .g3-dashboard-list-panel > h2::before {
   content:""; display:inline-block; width:12px; height:3px;

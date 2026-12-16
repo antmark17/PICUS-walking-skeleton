@@ -16,18 +16,41 @@ class ProviderRankingPolicyTest {
     private final ProviderRankingPolicy policy = new ProviderRankingPolicy();
     private static final UUID MEASURE = UUID.fromString("77000000-0000-4000-8000-000000000001");
 
-    @Test void ranksByGeographyThenProviderTypeAndKeepsRemoteSeparate() {
+    @Test void ranksSameMunicipalityBeforeAdjacentAndOperatorsBeforeOptAtEqualProximity() {
         var optLocal = candidate(5, ProviderKind.OPT, "HOME", 90);
-        var operatorLocal = candidate(4, ProviderKind.PROGRAM_OPERATOR, "NEIGHBOR", 20);
-        var optOther = candidate(3, ProviderKind.OPT, "FAR", 0);
-        var operatorOther = candidate(2, ProviderKind.PROGRAM_OPERATOR, "FAR", 0);
-        var remote = candidate(1, ProviderKind.PICUS_REMOTE, null, 0);
-        var result = rank(List.of(remote, operatorOther, optOther, operatorLocal, optLocal), Set.of());
-        assertEquals(List.of(optLocal.supply().provider(), operatorLocal.supply().provider(),
-                        operatorOther.supply().provider(), optOther.supply().provider()),
+        var operatorNear = candidate(4, ProviderKind.PROGRAM_OPERATOR, "NEIGHBOR", 20);
+        var optNear = candidate(3, ProviderKind.OPT, "NEIGHBOR", 0);
+        var operatorLocal = candidate(2, ProviderKind.PROGRAM_OPERATOR, "HOME", 99);
+        var result = rank(List.of(optNear, operatorNear, optLocal, operatorLocal), Set.of());
+        assertEquals(List.of(operatorLocal.supply().provider(), optLocal.supply().provider(),
+                        operatorNear.supply().provider(), optNear.supply().provider()),
                 result.candidates().stream().map(ProviderCandidateDto::provider).toList());
-        assertEquals(RankingTier.PICUS_REMOTE, result.remoteFallback().getFirst().tier());
         assertTrue(result.loadOrderingComplete());
+    }
+    @Test void providersOutsideTheSameOrAnAdjacentMunicipalityAreNeverCandidates() {
+        var operatorFar = candidate(1, ProviderKind.PROGRAM_OPERATOR, "FAR", 0);
+        var optFar = candidate(2, ProviderKind.OPT, "NEIGHBOR-OF-NEIGHBOR", 0);
+        var optNear = candidate(3, ProviderKind.OPT, "NEIGHBOR", 7);
+        var result = rank(List.of(operatorFar, optFar, optNear), Set.of());
+        assertEquals(List.of(optNear.supply().provider()), result.candidates().stream().map(ProviderCandidateDto::provider).toList());
+        var onlyFar = rank(List.of(operatorFar, optFar), Set.of());
+        assertTrue(onlyFar.candidates().isEmpty());
+        assertTrue(onlyFar.remoteFallback().isEmpty());
+    }
+    @Test void remoteCentreIsProposedOnlyWhenNoTerritorialProviderIsAvailable() {
+        var near = candidate(1, ProviderKind.OPT, "NEIGHBOR", 3);
+        var far = candidate(2, ProviderKind.PROGRAM_OPERATOR, "FAR", 0);
+        var remote = candidate(3, ProviderKind.PICUS_REMOTE, null, 0);
+        assertTrue(rank(List.of(remote, near, far), Set.of()).remoteFallback().isEmpty());
+        var afterRefusal = rank(List.of(remote, near, far), Set.of(near.supply().provider()));
+        assertTrue(afterRefusal.candidates().isEmpty());
+        assertEquals(List.of(remote.supply().provider()), afterRefusal.remoteFallback().stream().map(ProviderCandidateDto::provider).toList());
+        assertEquals(RankingTier.PICUS_REMOTE, afterRefusal.remoteFallback().getFirst().tier());
+    }
+    @Test void unknownLoadOfAnExcludedProviderDoesNotMakeTheOrderProvisional() {
+        var near = candidate(1, ProviderKind.OPT, "NEIGHBOR", 3);
+        var far = new RankableProvider(candidate(2, ProviderKind.OPT, "FAR", 0).supply(), OptionalLong.empty());
+        assertTrue(rank(List.of(near, far), Set.of()).loadOrderingComplete());
     }
     @Test void sameTownOperatorWithOneAppointmentBeatsNeighbouringOptWithFive() {
         var neighbourOpt = candidate(1, ProviderKind.OPT, "NEIGHBOR", 5);
@@ -36,6 +59,15 @@ class ProviderRankingPolicyTest {
         assertEquals(homeOperator.supply().provider(), result.getFirst().provider());
         assertEquals(RankingTier.LOCAL_PROGRAM_OPERATOR, result.getFirst().tier());
         assertEquals(ProviderRankingPolicy.Criterion.TERRITORY, ProviderRankingPolicy.decidedBy(result.get(0), result.get(1), true));
+    }
+    @Test void neighbouringOptLeadsWhenTheSameTownOperatorIsNotEligible() {
+        var neighbourOpt = candidate(1, ProviderKind.OPT, "NEIGHBOR", 5);
+        var homeOperator = candidate(2, ProviderKind.PROGRAM_OPERATOR, "HOME", 1);
+        var declined = rank(List.of(neighbourOpt, homeOperator), Set.of(homeOperator.supply().provider())).candidates();
+        assertEquals(List.of(neighbourOpt.supply().provider()), declined.stream().map(ProviderCandidateDto::provider).toList());
+        var base = homeOperator.supply();
+        var inactive = loaded(change(base, false, true, MEASURE, base.recipient(), base.municipalityCode(), base.availability()), 1);
+        assertEquals(neighbourOpt.supply().provider(), rank(List.of(neighbourOpt, inactive), Set.of()).candidates().getFirst().provider());
     }
     @Test void typeThenWorkloadNeverOvertakeTerritory() {
         var homeOptBusy = candidate(1, ProviderKind.OPT, "HOME", 50);
@@ -61,12 +93,6 @@ class ProviderRankingPolicyTest {
                 result.candidates().stream().map(ProviderCandidateDto::provider).toList());
         var reverse = new ArrayList<>(input); Collections.reverse(reverse);
         assertEquals(result, rank(reverse, Set.of()));
-    }
-    @Test void onlyDirectNeighborsAreLocalAndNoDistanceIsInventedForOthers() {
-        var farther = candidate(1, ProviderKind.OPT, "NEIGHBOR-OF-NEIGHBOR", 0);
-        var result = rank(List.of(farther), Set.of());
-        assertEquals(RankingTier.OTHER_OPT, result.candidates().getFirst().tier());
-        assertEquals(GeographicArea.OTHER_MUNICIPALITY, result.candidates().getFirst().area());
     }
     @Test void excludesInactiveUnapprovedWrongMeasureAndPreviouslyDeclinedProvider() {
         var active = candidate(1, ProviderKind.OPT, "HOME", 0);
@@ -124,7 +150,10 @@ class ProviderRankingPolicyTest {
         var result = rank(List.of(right, left), Set.of());
 
         var expectedFirst = leftRank <= rightRank ? left.supply().provider() : right.supply().provider();
-        assertEquals(expectedFirst, result.candidates().getFirst().provider());
+        var offered = Stream.concat(result.candidates().stream(), result.remoteFallback().stream()).toList();
+        assertEquals(expectedFirst, offered.getFirst().provider());
+        // Il Centro PICUS (rango 4) compare solo se nessuno dei due e un erogatore territoriale.
+        assertEquals(leftRank == 4 && rightRank == 4 ? 2 : 0, result.remoteFallback().size());
         assertEquals(result, rank(List.of(left, right), Set.of()), "L'ordine non deve dipendere dall'input");
     }
 
@@ -139,7 +168,7 @@ class ProviderRankingPolicyTest {
             case 1 -> candidate(number, ProviderKind.OPT, "HOME", 0);
             case 2 -> candidate(number, ProviderKind.PROGRAM_OPERATOR, "NEIGHBOR", 0);
             case 3 -> candidate(number, ProviderKind.OPT, "NEIGHBOR", 0);
-            case 4 -> candidate(number, ProviderKind.PROGRAM_OPERATOR, "FAR", 0);
+            case 4 -> candidate(number, ProviderKind.PICUS_REMOTE, null, 0);
             default -> throw new IllegalArgumentException("Rank di test non valido");
         };
     }

@@ -106,6 +106,21 @@ pom.xml                        Maven build definition
 
 ## Getting started
 
+### Avvio dell'ambiente accademico completo (consigliato)
+
+Un solo comando, in PowerShell, dalla cartella del progetto:
+
+```powershell
+$env:PICUS_DEMO_PASSWORD = '<almeno 12 caratteri>'
+.\tools\start-picus.ps1            # http://localhost:8136/login
+```
+
+Il primo avvio crea sul database `.local-data/academic/` le 344 OPT ufficiali, il territorio ISTAT (550 comuni, 1508 adiacenze), le posizioni già calcolate, il catalogo, le offerte, gli account e gli scenari simulati. Gli avvii successivi riusano i dati. `-Reset` mette da parte il database (non lo cancella) e lo ricrea. Utenti: `banco`, `opt_demo_01`, `operator_internal`, `operator_external`.
+
+Offerte, richieste, appuntamenti e comunicazioni di questo ambiente sono **simulati**. Non servono chiavi API. L'archivio ANNCSU è facoltativo (senza, la verifica degli indirizzi risulta non disponibile); le tessere cartografiche Esri richiedono la rete.
+
+Le sezioni seguenti descrivono gli altri profili.
+
 Install JDK 21 and Git. Maven is provided by the repository's wrapper; a separate Maven installation is not required. Run the following commands from the repository root.
 
 ```bash
@@ -208,7 +223,7 @@ The initializer accepts only its dedicated file-based JDBC URL or its designated
 4. The matching policy filters offers and ranks eligible candidates. BANCO selects an appropriate provider and sends a proposal.
 5. The proposal and appointment workflows allow the relevant actors to coordinate the service and record the outcome.
 
-Matching requires a compatible active and approved offer, declared availability, a valid delivery mode and, for in-person services, a venue. The requesting OPT itself and providers excluded in the current search cycle are not candidates. For non-remote providers, a registered municipality is required. Geographic proximity affects ranking rather than automatically excluding candidates from other municipalities. Specific appointment availability is checked separately during scheduling.
+Matching requires a compatible active and approved offer, declared availability, a valid delivery mode and, for in-person services, a venue. The requesting OPT itself and providers excluded in the current search cycle are not candidates. For non-remote providers, a registered municipality is required. Territorial providers are candidates only when they are in the requesting OPT's municipality or in a directly adjacent one. Order: program operators in the same municipality, provider OPTs in the same municipality, adjacent program operators, adjacent provider OPTs; within a band, fewer assigned appointments first, then a stable tie-break. The PICUS remote centre is offered only when no territorial alternative is available. Specific appointment availability is checked separately during scheduling.
 
 ### Reporting and statistics
 

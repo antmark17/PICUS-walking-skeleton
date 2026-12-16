@@ -58,7 +58,7 @@ public class CommunicationService implements CommunicationUseCases {
                 || !preview.targetLabel().equals(current.targetLabel())) throw stale();
         if (current.recipients().isEmpty()) throw new IllegalArgumentException("Nessun destinatario autorizzato");
         var validatedFiles = AttachmentPolicy.validate(attachments);
-        var summary = new Summary(preview.token(), text(subject, 200), sender, Instant.now());
+        var summary = new Summary(preview.token(), text(subject, 200), sender, Instant.now(), current.targetLabel());
         repository.publish(new CommunicationRepository.Message(summary, text(body, 10000),
                 current.targetLabel(), current.recipients()), validatedFiles);
         return summary.id();

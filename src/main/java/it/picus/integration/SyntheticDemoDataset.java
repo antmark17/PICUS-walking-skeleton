@@ -38,7 +38,6 @@ import org.springframework.stereotype.Component;
 public class SyntheticDemoDataset {
     private static final Logger LOG = LoggerFactory.getLogger(SyntheticDemoDataset.class);
     static final String USERNAME_PREFIX = "opt_demo_";
-    static final String VENUE_PREFIX = "Sede simulata, ";
     private static final long SEED = 2026L;
     private static final Map<String, Integer> QUOTA = new LinkedHashMap<>();
     static { QUOTA.put("SA", 14); QUOTA.put("NA", 12); QUOTA.put("CE", 5); QUOTA.put("AV", 4); QUOTA.put("BN", 3); }
@@ -52,8 +51,12 @@ public class SyntheticDemoDataset {
             DemoCatalogSeed.FOOD_EDUCATION, DemoCatalogSeed.FAMILY_BUDGET, DemoCatalogSeed.ADULT_EDUCATION,
             DemoCatalogSeed.JOB_SEARCH, DemoCatalogSeed.FIRST_MEDICAL_ASSISTANCE, DemoCatalogSeed.LEGAL_PROTECTION);
 
-    /** Ranking scenario (food education, a measure no existing professional offers; requester in Salerno, requester in Salerno): same-town programme operator against a busier neighbouring OPT. */
-    private static final String REQUESTER_TOWN = "065116", NEIGHBOR_TOWN = "065099", EXTERNAL_TOWN = "065037", REQUESTERS_TOWN = "063049";
+    /**
+     * Ranking scenario (food education, a measure no existing professional offers): a Salerno requester sees a same-town
+     * programme operator against a busier neighbouring OPT. The workload comes from requests of other Salerno OPTs,
+     * because a provider can only serve its own or a directly adjacent municipality.
+     */
+    private static final String REQUESTER_TOWN = "065116", NEIGHBOR_TOWN = "065099", EXTERNAL_TOWN = "065037";
     static final int NEIGHBOR_LOAD = 5;
 
     private final RequestUseCases requests;
@@ -95,10 +98,12 @@ public class SyntheticDemoDataset {
         }
     }
 
-    static boolean dedicated(String url) { return url.startsWith("jdbc:h2:mem:") || url.contains("picus-video"); }
+    static boolean dedicated(String url) {
+        return url.startsWith("jdbc:h2:mem:") || url.contains("picus-video") || url.contains("picus-academic");
+    }
 
     public int populate() {
-        if (!dedicated(url)) throw new IllegalStateException("Dataset simulato: usare solo un database dedicato (picus-video)");
+        if (!dedicated(url)) throw new IllegalStateException("Dataset simulato: usare solo un database dedicato (picus-video o picus-academic)");
         var previous = SecurityContextHolder.getContext();
         try {
             int added = 0, number = 0;
@@ -135,7 +140,7 @@ public class SyntheticDemoDataset {
      * Everything goes through the public use cases. Returns false when already present or not applicable.
      */
     public boolean rankingScenario() {
-        if (!dedicated(url)) throw new IllegalStateException("Dataset simulato: usare solo un database dedicato (picus-video)");
+        if (!dedicated(url)) throw new IllegalStateException("Dataset simulato: usare solo un database dedicato (picus-video o picus-academic)");
         var previous = SecurityContextHolder.getContext();
         try {
             UUID measure = DemoCatalogSeed.FOOD_EDUCATION;
@@ -143,9 +148,9 @@ public class SyntheticDemoDataset {
             if (professionals.listForBanco().stream().anyMatch(o -> o.operatorId().equals(DemoOperatorIds.INTERNAL)
                     && o.measureId().equals(measure))) return false;
             var synthetic = offers.listForBanco().stream().filter(o -> o.measureId().equals(measure)
-                    && o.venue().orElse("").startsWith(VENUE_PREFIX)).toList();
+                    && synthetic(o.organizationId())).toList();
             var neighbor = synthetic.stream().filter(o -> o.municipalityCode().filter(NEIGHBOR_TOWN::equals).isPresent()).findFirst();
-            var requesters = synthetic.stream().filter(o -> o.municipalityCode().filter(REQUESTERS_TOWN::equals).isPresent())
+            var requesters = synthetic.stream().filter(o -> o.municipalityCode().filter(REQUESTER_TOWN::equals).isPresent())
                     .map(o -> accounts.findAccount(o.organizationId()).orElseThrow().username()).sorted().toList();
             if (neighbor.isEmpty() || requesters.isEmpty()) return false;
             var internal = professional("operator_internal", measure, REQUESTER_TOWN);
@@ -165,7 +170,7 @@ public class SyntheticDemoDataset {
     private ProfessionalOfferView professional(String username, UUID measure, String town) {
         as(username);
         var offer = professionals.submitMine(new ProfessionalOfferCommand(measure, town, Set.of(DeliveryMode.IN_PERSON),
-                VENUE_PREFIX + "sportello professionale", weekdays(), List.of()));
+                "Sportello professionale", weekdays(), List.of()));
         as("banco");
         return professionals.approve(offer.id(), offer.version());
     }
@@ -184,8 +189,8 @@ public class SyntheticDemoDataset {
         proposals.accept(proposal.id(), proposal.version());
         as("banco");
         appointments.create(request, new CreateAppointmentCommand(proposal.id(), new AppointmentDetails(day, LocalTime.of(10, 0),
-                LocalTime.of(11, 0), DeliveryMode.IN_PERSON, town, VENUE_PREFIX + "scenario dimostrativo",
-                "Referente dimostrativo", "0000000000", "")));
+                LocalTime.of(11, 0), DeliveryMode.IN_PERSON, town, "Sede operativa",
+                "Referente di sede", "0000000000", "")));
     }
 
     private static List<WeeklyAvailability> weekdays() {
@@ -194,7 +199,12 @@ public class SyntheticDemoDataset {
     }
 
     private static String venue(Organization o) {
-        return VENUE_PREFIX + (o.address() == null || o.address().isBlank() ? o.city() : o.address());
+        return o.address() == null || o.address().isBlank() ? o.city() : o.address();
+    }
+
+    /** Simulated data is recognised by its account, never by a label shown to users. */
+    private boolean synthetic(UUID organizationId) {
+        return accounts.findAccount(organizationId).map(a -> a.username().startsWith(USERNAME_PREFIX)).orElse(false);
     }
 
     private record Selected(Organization organization, boolean scenario) {}

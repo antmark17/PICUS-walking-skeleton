@@ -176,6 +176,8 @@ PicusRemoteCandidateSource
 
 ### Ranking priorities
 
+> **Superata dalla V36.8 (requisito del committente).** Sono ammessi solo erogatori dello stesso comune della OPT richiedente o di un comune direttamente confinante; ordine: operatori stesso comune, OPT stesso comune, operatori confinanti, OPT confinanti, Centro PICUS da remoto (solo se non resta alcuna alternativa territoriale), poi rifiuto del Banco. Le fasce `OTHER_*` e l’area `OTHER_MUNICIPALITY` non vengono più prodotte. Vedi `docs/V36.8-FINAL-PRODUCT-REVIEW.md`.
+
 | Priority | Provider category |
 |---:|---|
 | 1 | Local OPT |

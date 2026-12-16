@@ -39,10 +39,13 @@ public class BancoWorkflowController {
 
     private final OrganizationGeography geography;
     private final TerritoryLookup places;
+    private final java.time.Clock clock;
     public BancoWorkflowController(OrganizationGeography geography, TerritoryLookup places,
             RequestReadUseCases reads, RequestLifecycleUseCases lifecycle,
             MatchingUseCases matching, ProposalUseCases proposals, AppointmentUseCases appointments,
-            TerritoryUseCases territories, OrganizationLookup organizations, OperatorDirectory operators, RequestUseCases requests) {
+            TerritoryUseCases territories, OrganizationLookup organizations, OperatorDirectory operators, RequestUseCases requests,
+            @org.springframework.beans.factory.annotation.Qualifier("appointmentClock") java.time.Clock clock) {
+        this.clock = clock;
         this.geography = geography; this.places = places;
         this.reads=reads; this.requests=requests; this.lifecycle=lifecycle; this.matching=matching; this.proposals=proposals;
         this.appointments=appointments; this.territories=territories; this.organizations=organizations; this.operators=operators;
@@ -67,6 +70,10 @@ public class BancoWorkflowController {
         model.addAttribute("processing", processing);
         model.addAttribute("terminal", detail.request().status().terminal());
         model.addAttribute("openChanges", state.openChanges());
+        // La prestazione si conferma solo dopo la fine dell'appuntamento: stessa regola del dominio.
+        var localNow = LocalDateTime.ofInstant(clock.instant(), ZoneId.of("Europe/Rome"));
+        model.addAttribute("upcomingAppointments", detail.appointments().stream().filter(a -> !localNow.isAfter(LocalDateTime.of(a.details().date(),
+                a.details().endTime() != null ? a.details().endTime() : a.details().startTime()))).map(a -> a.id()).toList());
         var municipalities = territories.listMunicipalities();
         model.addAttribute("municipalities", municipalities);
         Map<String,String> municipalityNames = new HashMap<>();
@@ -167,7 +174,12 @@ public class BancoWorkflowController {
         var reasons = new HashMap<UUID,String>();
         for (int i = 0; i < candidates.size(); i++) {
             var c = candidates.get(i);
-            if (candidates.size() == 1) { reasons.put(c.offerId(), "È l’unico erogatore idoneo per questa richiesta."); continue; }
+            if (c.area() == GeographicArea.REMOTE) {
+                // La policy propone il Centro PICUS solo quando il territorio non offre alternative.
+                reasons.put(c.offerId(), "Nel comune della OPT e in quelli confinanti non c’è un erogatore disponibile: resta il servizio da remoto.");
+                continue;
+            }
+            if (candidates.size() == 1) { reasons.put(c.offerId(), "È l’unico erogatore disponibile nel comune della OPT o nei comuni confinanti."); continue; }
             var higher = i == 0 ? c : candidates.getFirst();
             var lower = i == 0 ? candidates.get(1) : c;
             var criterion = ProviderRankingPolicy.decidedBy(higher, lower, loadsComplete);

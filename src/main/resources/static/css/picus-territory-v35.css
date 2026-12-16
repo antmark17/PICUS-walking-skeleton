@@ -12,15 +12,9 @@
 .picus-app .v366-result-name{border:0;background:transparent;padding:0;min-height:24px;text-align:left;font:600 13px/18px var(--font);color:var(--foreground);cursor:pointer}
 .picus-app .v366-result-name:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .picus-app .v356-recommended-label{font-weight:600;color:var(--brand-green-ink)}
-.picus-app .v565-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
 @container (max-width:760px){.picus-app .v356-territory .v366-layout{grid-template-columns:minmax(0,1fr)}.picus-app .v356-territory .v366-map{height:320px}}
 
 /* V36.7 - candidate board: map first, selected candidate beside it, compact ranked list. */
-.picus-app .v367-rule{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;padding:0;list-style:none;counter-reset:rule}
-.picus-app .v367-rule li{display:flex;align-items:baseline;gap:6px;padding:6px 10px;border-radius:6px;background:var(--brand-green-soft);font-size:12px;counter-increment:rule}
-.picus-app .v367-rule li::before{content:counter(rule) ".";font-weight:700;color:var(--brand-green-ink)}
-.picus-app .v367-rule strong{color:var(--brand-green-ink)}
-.picus-app .v367-rule span{color:var(--muted-foreground)}
 .picus-app .v367-board{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
 .picus-app #g3-workflow-content .v359-matching{container:matching / inline-size}
 .picus-app .v367-board.is-enhanced{grid-template-areas:"detail" "map" "rank"}

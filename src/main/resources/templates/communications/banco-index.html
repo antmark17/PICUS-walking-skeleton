@@ -20,7 +20,7 @@
  <section class="comm-panel comm-selection"><h2>Seleziona i destinatari</h2><p class="comm-muted">Invia all’intera categoria oppure a un gruppo. L’anteprima include soltanto gli account autorizzati.</p>
  <form class="g3-form" method="post" data-recipient-selection th:action="@{/banco/communications/preview}">
  <label>Categoria<select data-native-select name="role" required><option value="OPT">OPT</option><option value="OPERATORE">Operatori</option></select></label>
- <label>Gruppo destinatari<select data-native-select name="groupId"><option value="">Intera categoria</option><option th:each="g : ${groups}" th:value="${g.id()}" th:attr="data-role=${g.role()}" th:text="|${g.name()} · ${g.role()}|"></option></select></label>
+ <label>Gruppo destinatari<select data-native-select name="groupId"><option value="">Intera categoria</option><option th:each="g : ${groups}" th:value="${g.id()}" th:attr="data-role=${g.role()}" th:text="${g.name() + (#strings.toString(g.role()) == 'OPT' ? ' (OPT)' : ' (operatori)')}"></option></select></label>
  <p class="comm-muted">Per scegliere singoli account, crea un gruppo nella <a th:href="@{/banco/communications/groups}">gestione gruppi</a>.</p>
  <footer class="comm-actions"><a class="secondary-button" th:href="@{/banco/communications}">Annulla</a><button class="primary-button" type="submit">Anteprima destinatari<svg th:replace="~{communications/ui :: icon('next')}"></svg></button></footer></form></section>
 </th:block>

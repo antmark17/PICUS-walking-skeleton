@@ -31,7 +31,7 @@
             <option th:each="m : ${municipalities}" th:if="${@territoryService.canonicalCode(m.code) == m.code}" th:value="${m.code}" th:text="${picusUi.municipality(m.name)}"></option>
           </select>
           <select class="g3-input" data-list-filter="origin" aria-label="Origine">
-            <option value="">Ufficiali e demo</option><option value="official">Elenco ufficiale</option><option value="other">Demo e inserite</option>
+            <option value="">Origine: tutte</option><option value="official">Elenco ufficiale</option><option value="other">Aggiunte in PICUS</option>
           </select>
           <select class="g3-input" data-list-filter="precision" aria-label="Stato geografico">
             <option value="">Posizione: tutte</option><option value="precise">Precisa</option><option value="approx">Approssimativa</option><option value="confirm">Da confermare</option><option value="none">Senza posizione</option>
@@ -59,7 +59,7 @@
               <td class="v361-primary">
                 <a class="v361-name" th:href="@{/banco/organizations/registry/{id}(id=${organization.id()})}" th:text="${organization.name()}"></a>
                 <span class="v361-sub" th:text="${(#strings.isEmpty(organization.address()) ? 'Indirizzo non indicato' : organization.address()) + (#strings.isEmpty(organization.city()) ? '' : ', ' + organization.city()) + (place.province() == '' ? '' : ' (' + place.province() + ')')}"></span>
-                <span class="v361-sub" th:text="${(place.official() ? 'Elenco ufficiale. ' : 'Demo o inserita. ') + place.precisionLabel()}"></span>
+                <span class="v361-sub" th:text="${(place.official() ? 'Elenco ufficiale. ' : 'Aggiunta in PICUS. ') + place.precisionLabel()}"></span>
               </td>
               <td data-label="Comune operativo">
                 <th:block th:if="${territory != null}" th:with="m=${@territoryService.findMunicipality(territory.municipalityCode()).orElse(null)}"><th:block th:if="${m != null}" th:text="${picusUi.municipality(m.name)}"></th:block></th:block>

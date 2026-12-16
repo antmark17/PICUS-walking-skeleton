@@ -1,6 +1,6 @@
 <!doctype html><html lang="it" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/app-layout :: layout(~{::main}, 'Catalogo', 'BANCO', 'catalog')}"><head><title>Catalogo</title></head><body><main class="main" id="main-content" tabindex="-1"><div class="content dashboard-content v363-catalog v364c-catalog-shell">
 <div class="page-heading"><h1>Catalogo e offerte</h1><p>Gestisci misure e disponibilità.</p></div>
-<nav class="g3-tabs v363-tabs" aria-label="Catalogo e offerte"><a th:href="@{/banco/catalog}" aria-current="page">Catalogo</a><a th:href="@{/banco/providers}">Erogatori OPT</a><a th:href="@{/banco/professional-offers}">Professionisti e PICUS</a></nav>
+<nav class="g3-tabs v363-tabs" aria-label="Catalogo e offerte"><a th:href="@{/banco/catalog}" aria-current="page">Catalogo</a><a th:href="@{/banco/providers}">Erogatori OPT</a><a th:href="@{/banco/professional-offers}">Operatori e Centro PICUS</a></nav>
 <th:block th:replace="~{fragments/banco-forms :: feedback}"/>
 <th:block th:if="${param.create == null and param.edit == null}">
 <section class="dashboard-panel v363-register" data-offer-collection="measures"><div class="dashboard-heading"><div><h2>Catalogo delle misure</h2><p class="v363-help">Le misure attive sono consultabili dalle OPT.</p></div><a class="primary-button" th:href="@{/banco/catalog(create=1)}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuova misura</a></div>

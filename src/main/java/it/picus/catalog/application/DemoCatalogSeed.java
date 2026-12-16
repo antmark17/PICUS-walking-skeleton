@@ -58,7 +58,7 @@ public class DemoCatalogSeed implements ApplicationRunner {
                 new Measure(ADULT_EDUCATION, "Sostegno educativo agli adulti",
                         "Interventi di sostegno educativo rivolti agli adulti.", true, false, null),
                 new Measure(JOB_SEARCH, "Orientamento alla ricerca di lavoro",
-                        "Orientamento e supporto nella ricerca di opportunita di lavoro.", true, false, null),
+                        "Orientamento e supporto nella ricerca di opportunità di lavoro.", true, false, null),
                 new Measure(FIRST_MEDICAL_ASSISTANCE, "Prima assistenza medica",
                         "Prima assistenza e orientamento verso i servizi sanitari.", true, false, null),
                 new Measure(LEGAL_PROTECTION, "Tutela legale",

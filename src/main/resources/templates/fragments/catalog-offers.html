@@ -9,8 +9,8 @@
   <p class="v363-result" role="status" data-offer-results></p>
 </div>
 <div th:fragment="state(o)" class="v363-version v363c-meta">
-  <small th:text="|Versione ${o.version()} · Invio ${picusUi.dateTime(o.submittedAt())}|"></small>
-  <small th:if="${o.decidedAt().isPresent()}" th:text="|Decisione ${picusUi.dateTime(o.decidedAt().get())}|"></small>
+  <small th:text="|Inviata il ${picusUi.dateTime(o.submittedAt())}|"></small>
+  <small th:if="${o.decidedAt().isPresent()}" th:text="|Decisa il ${picusUi.dateTime(o.decidedAt().get())}|"></small>
   <p th:if="${o.status().name() == 'PENDING_APPROVAL' and o.eligible()}">La versione approvata resta operativa. Qui è mostrata la proposta.</p>
   <p th:if="${o.status().name() == 'APPROVED' and !o.eligible()}">Non disponibile per la ricerca degli erogatori.</p>
   <p th:if="${o.reason().isPresent()}"><span th:text="${o.reason().get().name() == 'OPT_WITHDRAWAL' ? 'Ritiro dell’offerta' : picusUi.label(o.reason().get())}"></span></p>
