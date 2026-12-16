@@ -5,7 +5,7 @@
   <div class="v3519b-summary" th:attr="data-tone=${request.statoClasse != 'processing' ? (request.statoLabel == 'Completata' ? 'positive' : ((request.statoLabel == 'Annullata' or request.statoLabel == 'Rifiutata') ? 'negative' : 'neutral')) : 'neutral'}">
     <th:block th:if="${request.statoClasse == 'processing' and #lists.isEmpty(publishedAppointments)}"><span class="v3519c-summary-label">Situazione:</span> <strong>In attesa del Banco</strong><p>Gli appuntamenti saranno visibili dopo la pubblicazione del Banco.</p></th:block>
     <th:block th:if="${request.statoClasse == 'processing' and not #lists.isEmpty(publishedAppointments)}"><span class="v3519c-summary-label">Situazione:</span> <strong>Appuntamenti pubblicati</strong><p>Consulta i dettagli e, se necessario, segnala modifiche al Banco.</p></th:block>
-    <th:block th:unless="${request.statoClasse == 'processing'}"><span class="v3519c-summary-label">Esito:</span> <strong th:text="|Richiesta ${#strings.toLowerCase(request.statoLabel)}|">Richiesta chiusa</strong><p>Puoi consultare gli appuntamenti e lo storico della richiesta.</p></th:block>
+    <th:block th:unless="${request.statoClasse == 'processing'}"><span class="v3519c-summary-label">Esito:</span> <strong th:text="|Richiesta ${#strings.toLowerCase(request.statoLabel)}|">Richiesta chiusa</strong><p th:if="${noProvider == true}">Il Banco non ha trovato un erogatore idoneo per questa misura.</p></th:block>
   </div>
 </section>
 <nav class="v3519-sections" aria-label="Sezioni della richiesta" data-opt-tabs><a href="#opt-appointments" id="opt-tab-appointments">Appuntamenti</a><a href="#opt-history" id="opt-tab-history">Avanzamento</a><a href="#opt-signals" id="opt-tab-signals">Segnalazioni</a></nav>

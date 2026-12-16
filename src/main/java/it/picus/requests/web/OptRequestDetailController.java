@@ -50,6 +50,7 @@ public class OptRequestDetailController {
             var detail = reads.getMine(id);
             model.addAttribute("publishedAppointments", detail.appointments());
             model.addAttribute("timeline", detail.timeline());
+            model.addAttribute("noProvider", detail.timeline().stream().anyMatch(event -> event.noSuitableProvider()));
             model.addAttribute("myChanges", detail.myChanges());
         } else {
             model.addAttribute("publishedAppointments", java.util.List.of());

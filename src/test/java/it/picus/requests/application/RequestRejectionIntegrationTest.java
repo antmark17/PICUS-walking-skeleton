@@ -19,6 +19,7 @@ import static org.mockito.Mockito.doReturn;
 @SpringBootTest
 @Transactional
 class RequestRejectionIntegrationTest extends AbstractLifecycleScenario {
+    @org.springframework.beans.factory.annotation.Autowired RequestReadUseCases reads;
     @MockitoSpyBean MatchingService matching;
     @Test void completeSearchAndExplicitBancoReviewAllowRefusalWithHistoryAndTerminalGuards() {
         lifecycle.replaceProvider(first.requestId(), expected(), LifecycleReason.PROVIDER_UNAVAILABLE);
@@ -33,6 +34,10 @@ class RequestRejectionIntegrationTest extends AbstractLifecycleScenario {
         assertThrows(ProposalConflictException.class, () -> proposals.restartSearch(first.requestId(), 1, ProposalReason.AVAILABILITY_RECHECK));
         assertThrows(LifecycleConflictException.class, () -> lifecycle.cancelRequest(first.requestId(), expected, LifecycleReason.OPT_WITHDRAWAL));
         optA(); assertEquals(RequestStatus.RIFIUTATA, requests.getMine(first.requestId()).status());
+        var rejection = reads.timelineMine(first.requestId()).getLast();
+        assertTrue(rejection.noSuitableProvider());
+        optB();
+        assertThrows(RequestNotFoundException.class, () -> reads.timelineMine(first.requestId()));
     }
     @Test void remainingDirectCandidatePreventsRefusal() {
         var candidate = matching.findCandidates(first.requestId()).candidates().getFirst();

@@ -19,6 +19,26 @@
   function createMap(holder, center, zoom, onTileError) {
     const map = window.L.map(holder, { scrollWheelZoom: false, minZoom: 8, maxZoom: 17 }).setView(center, zoom);
     window.PicusMap.tiles(map, onTileError);
+    const tools = window.L.control({position: 'topright'});
+    tools.onAdd = () => {
+      const bar = el('div', 'leaflet-bar appt-tools');
+      window.L.DomEvent.disableClickPropagation(bar);
+      function action(label, symbol, run) {
+        const button = el('button', '', symbol);
+        button.type = 'button';
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        button.addEventListener('click', run);
+        bar.append(button);
+      }
+      action('Ricentra la mappa', '◎', () => map.setView(holder.picusCenter || center, zoom));
+      if (document.fullscreenEnabled) {
+        action('Attiva o disattiva lo schermo intero', '⛶', () =>
+          document.fullscreenElement === holder ? document.exitFullscreen() : holder.requestFullscreen());
+      }
+      return bar;
+    };
+    tools.addTo(map);
     // Il contenitore puo essere stato appena mostrato in un pannello o in un dettaglio.
     new ResizeObserver(() => { if (holder.clientWidth) map.invalidateSize({ pan: false }); }).observe(holder);
     return map;
@@ -32,22 +52,27 @@
     host.replaceChildren();
     const latitude = coordinate(host.dataset.lat), longitude = coordinate(host.dataset.lon);
     const approximate = host.dataset.approx === 'true';
-    const link = el('a', 'appt-external', 'Apri in OpenStreetMap');
+    const link = el('a', 'secondary-button appt-external', 'Apri in Google Maps');
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    if (latitude === null || longitude === null) {
-      link.textContent = 'Cerca l’indirizzo su OpenStreetMap';
-      link.href = 'https://www.openstreetmap.org/search?query=' + encodeURIComponent(host.dataset.label || '');
-      host.append(link);
+    const located = latitude !== null && longitude !== null;
+    const query = located && !approximate ? `${latitude},${longitude}` : host.dataset.label;
+    link.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query || '');
+    const actions = el('div', 'appt-actions');
+    if (query) actions.append(link);
+    const calendar = host.nextElementSibling?.matches('.appt-ics') ? host.nextElementSibling
+      : host.parentElement.nextElementSibling?.matches('.appt-ics') ? host.parentElement.nextElementSibling : null;
+    if (calendar) actions.append(calendar);
+    if (!located) {
+      host.append(el('p', 'appt-precision', 'Posizione non verificata. Cerca per indirizzo.'), actions);
       return;
     }
-    link.href = `https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`;
     const note = el('p', 'appt-precision', approximate ? 'Posizione approssimativa: fa fede l’indirizzo.' : '');
-    if (!window.L || !window.PicusMap) { host.append(note, link); return; }
+    if (!window.L || !window.PicusMap) { host.append(note, actions); return; }
     const holder = el('div', 'appt-map');
-    holder.setAttribute('role', 'img');
+    holder.setAttribute('role', 'region');
     holder.setAttribute('aria-label', 'Mappa del luogo: ' + (host.dataset.label || ''));
-    host.append(holder, note, link);
+    host.append(holder, note, actions);
     const map = createMap(holder, [latitude, longitude], approximate ? 15 : 16,
       () => { note.textContent = 'Cartografia non disponibile: fa fede l’indirizzo.'; });
     window.L.marker([latitude, longitude], { icon: marker(approximate), keyboard: false }).addTo(map);
@@ -88,9 +113,11 @@
     function drawPin(point, approximate) {
       if (!map) return;
       if (!pin) {
+        map.getContainer().picusCenter = point;
         pin = window.L.marker(point, { draggable: true, icon: marker(approximate), title: 'Trascina per correggere' }).addTo(map);
         pin.on('dragend', () => pick(pin.getLatLng()));
       } else {
+        map.getContainer().picusCenter = point;
         pin.setLatLng(point).setIcon(marker(approximate));
       }
     }

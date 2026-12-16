@@ -365,7 +365,11 @@ public class BancoWorkflowController {
     }
     private static void requireConfirmation(boolean confirmed) { if(!confirmed) throw new IllegalArgumentException("Conferma esplicita obbligatoria"); }
     private static void warnings(AppointmentResult result,RedirectAttributes flash) {
-        if(!result.warnings().isEmpty()) flash.addFlashAttribute("appointmentWarnings",result.warnings().stream().map(w->w.code().name()).toList());
+        if(!result.warnings().isEmpty()) flash.addFlashAttribute("appointmentWarnings",result.warnings().stream().map(w -> switch (w.code()) {
+            case END_TIME_UNSPECIFIED -> "Orario di fine non indicato.";
+            case PROVIDER_OVERLAP -> "L’erogatore ha già un appuntamento in questo orario.";
+            case POSSIBLE_OVERLAP_END_UNKNOWN -> "Verifica gli orari. Due appuntamenti potrebbero sovrapporsi.";
+        }).toList());
     }
     private String appointmentAction(UUID id, RedirectAttributes flash, String target, AppointmentForm form, Runnable work) {
         return action(id, flash, () -> {
